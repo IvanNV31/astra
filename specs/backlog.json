@@ -1,0 +1,1960 @@
+{
+  "repository": "IvanNV31/astra",
+  "referenceRoot": "/Users/ivan/astra",
+  "referenceCommit": "7a0a973938140fb78447838e685dfa0c3f42524c",
+  "date": "2026-11-30",
+  "timezone": "America/Panama",
+  "phase": "wireframe",
+  "milestones": [
+    {
+      "week": 1,
+      "title": "Semana 1 · Wireframe base y listas",
+      "due": "2026-12-07T04:59:59Z",
+      "number": 1,
+      "url": "https://github.com/IvanNV31/astra/milestone/1"
+    },
+    {
+      "week": 2,
+      "title": "Semana 2 · Wireframe completo y revisión",
+      "due": "2026-12-14T04:59:59Z",
+      "number": 2,
+      "url": "https://github.com/IvanNV31/astra/milestone/2"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "AST-001",
+      "title": "Preparar inventario completo y backlog de dos semanas",
+      "date": "2026-11-30",
+      "week": 1,
+      "screens": [],
+      "acceptance": [
+        "Contrastar rutas, estados de navegación y componentes del prototipo.",
+        "Publicar inventario, dos milestones e issues con referencias, dependencias y criterios.",
+        "Mantener una correspondencia verificable entre cada superficie y su issue."
+      ],
+      "sources": [
+        "components/AstraApp.tsx",
+        "ASTRA_PANTALLAS.md"
+      ],
+      "dependencies": [],
+      "labels": [
+        "docs",
+        "planning"
+      ],
+      "issue": 1,
+      "url": "https://github.com/IvanNV31/astra/issues/1"
+    },
+    {
+      "id": "AST-002",
+      "title": "Inicializar la aplicación para el wireframe",
+      "date": "2026-11-30",
+      "week": 1,
+      "screens": [],
+      "acceptance": [
+        "Crear la base Next.js con App Router y TypeScript en el repositorio nuevo.",
+        "Configurar comandos de desarrollo, build y lint; documentar cómo ejecutarlos.",
+        "Preparar fixtures locales y un índice desde el que abrir todas las pantallas.",
+        "Configurar CI de lint y build con un PR inicial verificable."
+      ],
+      "sources": [
+        "package.json",
+        "app/layout.tsx"
+      ],
+      "dependencies": [
+        "AST-001"
+      ],
+      "labels": [
+        "feature",
+        "infra",
+        "wireframe"
+      ],
+      "issue": 2,
+      "url": "https://github.com/IvanNV31/astra/issues/2"
+    },
+    {
+      "id": "AST-003",
+      "title": "Construir componentes base y navegación móvil/escritorio",
+      "date": "2026-11-30",
+      "week": 1,
+      "screens": [
+        {
+          "id": "NAV-01",
+          "name": "Shell móvil",
+          "kind": "estructura",
+          "variants": "Header, buscador, tab bar de cinco accesos y volver."
+        },
+        {
+          "id": "NAV-02",
+          "name": "Shell de escritorio",
+          "kind": "estructura",
+          "variants": "Riel lateral, contenido central y panel de resumen derecho."
+        }
+      ],
+      "acceptance": [
+        "Crear botones, inputs, filtros, tarjeta 2:3, estrellas con medias, avatar y hoja modal reutilizables.",
+        "Permitir navegar Inicio, Listas, Calendario, Descubrir y Perfil, preservando la selección.",
+        "Comprobar foco, Escape y retorno del foco de los diálogos."
+      ],
+      "sources": [
+        "components/AstraApp.tsx",
+        "components/DesktopSidePanel.tsx",
+        "components/StarRow.tsx",
+        "app/globals.css"
+      ],
+      "dependencies": [
+        "AST-002"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 3,
+      "url": "https://github.com/IvanNV31/astra/issues/3"
+    },
+    {
+      "id": "AST-004",
+      "title": "Wireframe de inicio de sesión",
+      "date": "2026-11-30",
+      "week": 1,
+      "screens": [
+        {
+          "id": "AUTH-01",
+          "name": "Iniciar sesión",
+          "kind": "pantalla",
+          "variants": "Correo y contraseña; visibilidad de contraseña, Google y acceso por código simulados."
+        }
+      ],
+      "acceptance": [
+        "Enlazar registro y recuperación; simular entrada correcta, credenciales incorrectas y carga."
+      ],
+      "sources": [
+        "app/login/page.tsx"
+      ],
+      "dependencies": [
+        "AST-003"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 4,
+      "url": "https://github.com/IvanNV31/astra/issues/4"
+    },
+    {
+      "id": "AST-005",
+      "title": "Wireframe de registro",
+      "date": "2026-11-30",
+      "week": 1,
+      "screens": [
+        {
+          "id": "AUTH-02",
+          "name": "Crear cuenta",
+          "kind": "pantalla",
+          "variants": "Usuario, correo, contraseña, confirmación y Google simulado."
+        }
+      ],
+      "acceptance": [
+        "Mostrar validación de usuario/correo y confirmación; volver al login conservando navegación coherente."
+      ],
+      "sources": [
+        "app/login/page.tsx"
+      ],
+      "dependencies": [
+        "AST-004"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 5,
+      "url": "https://github.com/IvanNV31/astra/issues/5"
+    },
+    {
+      "id": "AST-006",
+      "title": "Wireframe de acceso mediante código de correo",
+      "date": "2026-12-01",
+      "week": 1,
+      "screens": [
+        {
+          "id": "AUTH-03",
+          "name": "Acceso por código",
+          "kind": "flujo",
+          "variants": "Solicitud y verificación de seis dígitos; reenvío y cambio de correo."
+        }
+      ],
+      "acceptance": [
+        "Recorrer solicitud → código → inicio con fixtures, incluyendo código inválido y reenvío."
+      ],
+      "sources": [
+        "app/login/page.tsx"
+      ],
+      "dependencies": [
+        "AST-004"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 6,
+      "url": "https://github.com/IvanNV31/astra/issues/6"
+    },
+    {
+      "id": "AST-007",
+      "title": "Wireframe de recuperación de contraseña",
+      "date": "2026-12-01",
+      "week": 1,
+      "screens": [
+        {
+          "id": "AUTH-04",
+          "name": "Solicitar recuperación",
+          "kind": "pantalla",
+          "variants": "Correo y confirmación del envío simulado."
+        },
+        {
+          "id": "AUTH-05",
+          "name": "Verificar recuperación",
+          "kind": "pantalla",
+          "variants": "Código, reenvío y error de verificación."
+        },
+        {
+          "id": "AUTH-06",
+          "name": "Cambiar contraseña",
+          "kind": "pantalla",
+          "variants": "Nueva contraseña y confirmación; éxito y retorno al login."
+        }
+      ],
+      "acceptance": [
+        "Completar los tres pasos sin enviar correos ni modificar cuentas; representar contraseñas no coincidentes."
+      ],
+      "sources": [
+        "app/login/page.tsx"
+      ],
+      "dependencies": [
+        "AST-004"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 7,
+      "url": "https://github.com/IvanNV31/astra/issues/7"
+    },
+    {
+      "id": "AST-008",
+      "title": "Wireframe de Inicio y colección Puntuadas",
+      "date": "2026-12-01",
+      "week": 1,
+      "screens": [
+        {
+          "id": "HOME-01",
+          "name": "Inicio / Puntuadas",
+          "kind": "pantalla",
+          "variants": "Dashboard actual y variante anterior condicionada por dashboard23; continuar viendo, radar y colección."
+        },
+        {
+          "id": "HOME-02",
+          "name": "Ordenar colección",
+          "kind": "hoja",
+          "variants": "Recientes, nota, título y año; selección persistente en sesión."
+        },
+        {
+          "id": "HOME-03",
+          "name": "Tu año en Astra",
+          "kind": "sección",
+          "variants": "Resumen anual dentro de Inicio, selector de año y desglose; no es una ruta independiente."
+        }
+      ],
+      "acceptance": [
+        "Abrir títulos desde la colección y enlazar Viendo, Por ver, Favoritas y Descubrir.",
+        "Representar estadísticas, resumen anual y confirmación de quitar de continuar viendo con datos locales."
+      ],
+      "sources": [
+        "components/AstraApp.tsx"
+      ],
+      "dependencies": [
+        "AST-003"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 8,
+      "url": "https://github.com/IvanNV31/astra/issues/8"
+    },
+    {
+      "id": "AST-009",
+      "title": "Wireframe de títulos Viendo",
+      "date": "2026-12-01",
+      "week": 1,
+      "screens": [
+        {
+          "id": "COL-01",
+          "name": "Viendo",
+          "kind": "pantalla",
+          "variants": "Filtros, búsqueda y tarjetas de títulos en curso."
+        }
+      ],
+      "acceptance": [
+        "Navegar desde Inicio, abrir ficha y simular quitar un título; cubrir colección vacía."
+      ],
+      "sources": [
+        "components/AstraApp.tsx"
+      ],
+      "dependencies": [
+        "AST-008"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 9,
+      "url": "https://github.com/IvanNV31/astra/issues/9"
+    },
+    {
+      "id": "AST-010",
+      "title": "Wireframe de lista Por ver",
+      "date": "2026-12-02",
+      "week": 1,
+      "screens": [
+        {
+          "id": "COL-02",
+          "name": "Por ver",
+          "kind": "pantalla",
+          "variants": "Buscador local, filtros y acciones de quitar."
+        }
+      ],
+      "acceptance": [
+        "Añadir/quitar fixtures y actualizar el contador visible; abrir una ficha desde la lista."
+      ],
+      "sources": [
+        "components/AstraApp.tsx"
+      ],
+      "dependencies": [
+        "AST-003"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 10,
+      "url": "https://github.com/IvanNV31/astra/issues/10"
+    },
+    {
+      "id": "AST-011",
+      "title": "Wireframe de Favoritas",
+      "date": "2026-12-02",
+      "week": 1,
+      "screens": [
+        {
+          "id": "COL-03",
+          "name": "Favoritas de la colección",
+          "kind": "pantalla",
+          "variants": "Acceso desde Listas o Inicio, filtros y buscador."
+        }
+      ],
+      "acceptance": [
+        "Alternar favoritos con estado compartido entre tarjeta y ficha; cubrir estado vacío."
+      ],
+      "sources": [
+        "components/AstraApp.tsx"
+      ],
+      "dependencies": [
+        "AST-003"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 11,
+      "url": "https://github.com/IvanNV31/astra/issues/11"
+    },
+    {
+      "id": "AST-012",
+      "title": "Wireframe de Descubrir y sus recomendaciones",
+      "date": "2026-12-02",
+      "week": 1,
+      "screens": [
+        {
+          "id": "DISC-01",
+          "name": "Descubrir",
+          "kind": "pantalla",
+          "variants": "Pestañas Para ti, Tus amigos y Tendencias; selección destacada y carruseles."
+        }
+      ],
+      "acceptance": [
+        "Conservar variantes móvil/escritorio del destacado y navegación entre pestañas.",
+        "Simular otra historia, no me interesa, deshacer y restaurar ocultos; abrir ficha y añadir a Por ver."
+      ],
+      "sources": [
+        "components/DiscoverExperience.tsx",
+        "components/AstraApp.tsx"
+      ],
+      "dependencies": [
+        "AST-003"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 12,
+      "url": "https://github.com/IvanNV31/astra/issues/12"
+    },
+    {
+      "id": "AST-013",
+      "title": "Wireframe de búsqueda de catálogo",
+      "date": "2026-12-02",
+      "week": 1,
+      "screens": [
+        {
+          "id": "DISC-02",
+          "name": "Resultados de búsqueda",
+          "kind": "pantalla",
+          "variants": "Historial, filtros por tipo, resultados, sin resultados y carga."
+        }
+      ],
+      "acceptance": [
+        "Buscar sobre fixtures por título; conservar distinción entre buscar catálogo y buscar colección."
+      ],
+      "sources": [
+        "components/AstraApp.tsx",
+        "components/SearchBar.tsx"
+      ],
+      "dependencies": [
+        "AST-012"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 13,
+      "url": "https://github.com/IvanNV31/astra/issues/13"
+    },
+    {
+      "id": "AST-014",
+      "title": "Wireframe de filtros de Descubrir",
+      "date": "2026-12-03",
+      "week": 1,
+      "screens": [
+        {
+          "id": "DISC-03",
+          "name": "Filtros de descubrimiento",
+          "kind": "hoja",
+          "variants": "Tipo, género, plataforma, país, años, duración y ocultar vistos."
+        }
+      ],
+      "acceptance": [
+        "Abrir, aplicar y restablecer filtros; mostrar resumen y ausencia de resultados con datos locales."
+      ],
+      "sources": [
+        "components/AstraApp.tsx",
+        "components/DiscoverExperience.tsx"
+      ],
+      "dependencies": [
+        "AST-012"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 14,
+      "url": "https://github.com/IvanNV31/astra/issues/14"
+    },
+    {
+      "id": "AST-015",
+      "title": "Wireframe de ¿Qué vemos hoy?",
+      "date": "2026-12-03",
+      "week": 1,
+      "screens": [
+        {
+          "id": "DISC-04",
+          "name": "¿Qué vemos hoy?",
+          "kind": "hoja",
+          "variants": "Tipo, tiempo disponible, plataforma y tres opciones simuladas."
+        }
+      ],
+      "acceptance": [
+        "Obtener otras opciones sin repetir dentro de la sesión; representar carga, agotamiento y reintento."
+      ],
+      "sources": [
+        "components/DiscoverExperience.tsx"
+      ],
+      "dependencies": [
+        "AST-012"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 15,
+      "url": "https://github.com/IvanNV31/astra/issues/15"
+    },
+    {
+      "id": "AST-016",
+      "title": "Wireframe de ficha de película",
+      "date": "2026-12-03",
+      "week": 1,
+      "screens": [
+        {
+          "id": "TITLE-01",
+          "name": "Ficha de película",
+          "kind": "pantalla",
+          "variants": "Póster, backdrop, metadatos, sinopsis, acciones, comunidad y amigos."
+        },
+        {
+          "id": "TITLE-02",
+          "name": "Dónde ver",
+          "kind": "sección",
+          "variants": "Disponibilidad por país y grupos de plataformas, incluida expansión de más plataformas."
+        }
+      ],
+      "acceptance": [
+        "Mostrar póster completo 2:3 y acciones para puntuar, guardar, favorito y volver.",
+        "Representar tráiler, colección relacionada, ratings de comunidad y plataformas sin llamadas externas."
+      ],
+      "sources": [
+        "components/AstraApp.tsx"
+      ],
+      "dependencies": [
+        "AST-013"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 16,
+      "url": "https://github.com/IvanNV31/astra/issues/16"
+    },
+    {
+      "id": "AST-017",
+      "title": "Wireframe de ficha de serie y anime",
+      "date": "2026-12-03",
+      "week": 1,
+      "screens": [
+        {
+          "id": "TITLE-03",
+          "name": "Ficha de serie / anime",
+          "kind": "pantalla",
+          "variants": "Temporadas, episodios, promedios y estado por ver/viendo/vista."
+        },
+        {
+          "id": "TITLE-04",
+          "name": "Información de episodio",
+          "kind": "hoja",
+          "variants": "Número, fecha, descripción y estado del episodio."
+        },
+        {
+          "id": "TITLE-05",
+          "name": "Progreso por temporadas",
+          "kind": "diálogo",
+          "variants": "Seleccionar temporadas completadas; carga, error y guardar."
+        }
+      ],
+      "acceptance": [
+        "Expandir temporadas, abrir episodios y simular progreso; comprobar variantes serie y anime.",
+        "Conservar diferencias de los paneles de puntuación entre móvil y escritorio."
+      ],
+      "sources": [
+        "components/AstraApp.tsx",
+        "components/SeasonProgressDialog.tsx"
+      ],
+      "dependencies": [
+        "AST-016"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 17,
+      "url": "https://github.com/IvanNV31/astra/issues/17"
+    },
+    {
+      "id": "AST-018",
+      "title": "Wireframe de puntuación y reseña de película",
+      "date": "2026-12-04",
+      "week": 1,
+      "screens": [
+        {
+          "id": "RATE-01",
+          "name": "Puntuar película",
+          "kind": "hoja",
+          "variants": "RatingSheet móvil y RateModal de escritorio; medias estrellas, reseña y publicación simulada."
+        }
+      ],
+      "acceptance": [
+        "Cambiar nota y reseña; reflejar la nota en tarjeta y ficha; simular guardar y error."
+      ],
+      "sources": [
+        "components/AstraApp.tsx",
+        "components/StarRow.tsx"
+      ],
+      "dependencies": [
+        "AST-016"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 18,
+      "url": "https://github.com/IvanNV31/astra/issues/18"
+    },
+    {
+      "id": "AST-019",
+      "title": "Wireframe de puntuación de series y episodios",
+      "date": "2026-12-04",
+      "week": 1,
+      "screens": [
+        {
+          "id": "RATE-02",
+          "name": "Puntuar serie / anime",
+          "kind": "hoja",
+          "variants": "Nota global, por temporada y por episodio; promedio y selector de temporada."
+        }
+      ],
+      "acceptance": [
+        "Probar medias estrellas y promedios con fixtures de varias temporadas; cubrir temporada sin datos."
+      ],
+      "sources": [
+        "components/AstraApp.tsx"
+      ],
+      "dependencies": [
+        "AST-017",
+        "AST-018"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 19,
+      "url": "https://github.com/IvanNV31/astra/issues/19"
+    },
+    {
+      "id": "AST-020",
+      "title": "Wireframe de lectura de reseñas y privacidad de título",
+      "date": "2026-12-04",
+      "week": 1,
+      "screens": [
+        {
+          "id": "RATE-03",
+          "name": "Leer mi reseña",
+          "kind": "diálogo",
+          "variants": "Reseña completa y cierre."
+        },
+        {
+          "id": "RATE-04",
+          "name": "Leer reseña de un amigo",
+          "kind": "diálogo",
+          "variants": "Avatar, puntuación y contenido; acceso al perfil."
+        },
+        {
+          "id": "RATE-05",
+          "name": "Visibilidad del título",
+          "kind": "panel",
+          "variants": "Control expandible en puntuación, con personas y permisos simulados."
+        }
+      ],
+      "acceptance": [
+        "Abrir reseñas desde la ficha y volver al contexto; simular título visible/oculto para personas concretas."
+      ],
+      "sources": [
+        "components/AstraApp.tsx"
+      ],
+      "dependencies": [
+        "AST-018"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 20,
+      "url": "https://github.com/IvanNV31/astra/issues/20"
+    },
+    {
+      "id": "AST-021",
+      "title": "Wireframe del hub Mis listas",
+      "date": "2026-12-04",
+      "week": 1,
+      "screens": [
+        {
+          "id": "LIST-01",
+          "name": "Mis listas",
+          "kind": "pantalla",
+          "variants": "Listas de sistema, propias, compartidas y fijadas."
+        }
+      ],
+      "acceptance": [
+        "Abrir listas, iniciar creación y acceder a Por ver y Favoritas; mostrar hub vacío."
+      ],
+      "sources": [
+        "components/ListsOverlay.tsx"
+      ],
+      "dependencies": [
+        "AST-003"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 21,
+      "url": "https://github.com/IvanNV31/astra/issues/21"
+    },
+    {
+      "id": "AST-022",
+      "title": "Wireframe de crear y editar una lista",
+      "date": "2026-12-05",
+      "week": 1,
+      "screens": [
+        {
+          "id": "LIST-02",
+          "name": "Crear lista",
+          "kind": "pantalla",
+          "variants": "Nombre, descripción, formato y apariencia."
+        },
+        {
+          "id": "LIST-03",
+          "name": "Editar lista",
+          "kind": "pantalla",
+          "variants": "Mismo formulario precargado y permisos de propietario."
+        },
+        {
+          "id": "LIST-04",
+          "name": "Cambiar portada",
+          "kind": "hoja",
+          "variants": "Color o foto y previsualización; simular carga."
+        }
+      ],
+      "acceptance": [
+        "Crear/editar fixtures y regresar a la lista; validar nombre obligatorio; representar colección, ranking y tier list."
+      ],
+      "sources": [
+        "components/ListsOverlay.tsx"
+      ],
+      "dependencies": [
+        "AST-021"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 22,
+      "url": "https://github.com/IvanNV31/astra/issues/22"
+    },
+    {
+      "id": "AST-023",
+      "title": "Wireframe de añadir títulos a una lista",
+      "date": "2026-12-05",
+      "week": 1,
+      "screens": [
+        {
+          "id": "LIST-05",
+          "name": "Seleccionar títulos al crear lista",
+          "kind": "pantalla",
+          "variants": "Estado formTitles, selección sobre borrador."
+        },
+        {
+          "id": "LIST-06",
+          "name": "Añadir títulos a lista existente",
+          "kind": "pantalla",
+          "variants": "Estado addTitles, búsqueda y selección."
+        }
+      ],
+      "acceptance": [
+        "Buscar y añadir fixtures sin duplicados; conservar el borrador al volver al formulario."
+      ],
+      "sources": [
+        "components/ListsOverlay.tsx"
+      ],
+      "dependencies": [
+        "AST-022",
+        "AST-013"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 23,
+      "url": "https://github.com/IvanNV31/astra/issues/23"
+    },
+    {
+      "id": "AST-024",
+      "title": "Wireframe del selector Guardar en listas",
+      "date": "2026-12-05",
+      "week": 1,
+      "screens": [
+        {
+          "id": "LIST-07",
+          "name": "Guardar título en listas",
+          "kind": "hoja",
+          "variants": "Modo picker desde la ficha, selección de una o varias listas."
+        }
+      ],
+      "acceptance": [
+        "Indicar pertenencia y permitir añadir/quitar el título; volver a la misma ficha."
+      ],
+      "sources": [
+        "components/ListsOverlay.tsx",
+        "components/AstraApp.tsx"
+      ],
+      "dependencies": [
+        "AST-021",
+        "AST-016"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 24,
+      "url": "https://github.com/IvanNV31/astra/issues/24"
+    },
+    {
+      "id": "AST-025",
+      "title": "Wireframe de detalle de lista personal y compartida",
+      "date": "2026-12-05",
+      "week": 1,
+      "screens": [
+        {
+          "id": "LIST-08",
+          "name": "Detalle de lista colección",
+          "kind": "pantalla",
+          "variants": "Propia y compartida; vistas de pósters/filas, portada, filtros, orden y permisos."
+        }
+      ],
+      "acceptance": [
+        "Mostrar datos de propietario, participantes y contenidos; alternar filas/pósters y acciones según rol simulado."
+      ],
+      "sources": [
+        "components/ListsOverlay.tsx"
+      ],
+      "dependencies": [
+        "AST-022",
+        "AST-023"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 25,
+      "url": "https://github.com/IvanNV31/astra/issues/25"
+    },
+    {
+      "id": "AST-026",
+      "title": "Wireframe de lista Ranking",
+      "date": "2026-12-06",
+      "week": 1,
+      "screens": [
+        {
+          "id": "LIST-09",
+          "name": "Detalle de lista ranking",
+          "kind": "pantalla",
+          "variants": "Orden numerado; reorganización móvil y escritorio."
+        }
+      ],
+      "acceptance": [
+        "Reordenar fixtures con controles accesibles y reflejar el nuevo orden."
+      ],
+      "sources": [
+        "components/ListsOverlay.tsx"
+      ],
+      "dependencies": [
+        "AST-025"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 26,
+      "url": "https://github.com/IvanNV31/astra/issues/26"
+    },
+    {
+      "id": "AST-027",
+      "title": "Wireframe de Tier list",
+      "date": "2026-12-06",
+      "week": 1,
+      "screens": [
+        {
+          "id": "LIST-10",
+          "name": "Tablero Tier list",
+          "kind": "pantalla",
+          "variants": "Niveles S, A, B, C, D y sin clasificar."
+        },
+        {
+          "id": "LIST-11",
+          "name": "Asignar nivel",
+          "kind": "selector",
+          "variants": "Selector de tier y movimiento de un título entre niveles."
+        }
+      ],
+      "acceptance": [
+        "Asignar y cambiar niveles con ratón y teclado; mostrar niveles vacíos."
+      ],
+      "sources": [
+        "components/ListsOverlay.tsx"
+      ],
+      "dependencies": [
+        "AST-025"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 27,
+      "url": "https://github.com/IvanNV31/astra/issues/27"
+    },
+    {
+      "id": "AST-028",
+      "title": "Wireframe de compartir lista y gestionar miembros",
+      "date": "2026-12-06",
+      "week": 1,
+      "screens": [
+        {
+          "id": "LIST-12",
+          "name": "Compartir y gestionar acceso",
+          "kind": "pantalla",
+          "variants": "Buscar @usuario, miembros, invitaciones y niveles de acceso."
+        }
+      ],
+      "acceptance": [
+        "Simular invitación, cambio de permiso y retirada de acceso; representar propietario, editor y lector."
+      ],
+      "sources": [
+        "components/ListsOverlay.tsx"
+      ],
+      "dependencies": [
+        "AST-025"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 28,
+      "url": "https://github.com/IvanNV31/astra/issues/28"
+    },
+    {
+      "id": "AST-029",
+      "title": "Wireframe de comparación de puntuaciones en lista",
+      "date": "2026-12-06",
+      "week": 1,
+      "screens": [
+        {
+          "id": "LIST-13",
+          "name": "Comparar puntuaciones de participantes",
+          "kind": "diálogo",
+          "variants": "Notas por persona, promedio, diferencias, temporadas y recordatorio simulado."
+        }
+      ],
+      "acceptance": [
+        "Usar fixtures de 2–5 participantes, notas ausentes y desacuerdo; abrir detalle por título y simular recordatorio."
+      ],
+      "sources": [
+        "components/ListsOverlay.tsx"
+      ],
+      "dependencies": [
+        "AST-025",
+        "AST-019"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 29,
+      "url": "https://github.com/IvanNV31/astra/issues/29"
+    },
+    {
+      "id": "AST-030",
+      "title": "Wireframe de mi perfil",
+      "date": "2026-12-07",
+      "week": 2,
+      "screens": [
+        {
+          "id": "PROF-01",
+          "name": "Mi perfil",
+          "kind": "pantalla",
+          "variants": "Avatar, banner, bio, estadísticas, favoritas, actividad y reseñas; móvil/escritorio."
+        },
+        {
+          "id": "PROF-02",
+          "name": "Elegir @usuario por primera vez",
+          "kind": "formulario",
+          "variants": "Alta inicial de perfil y validación de usuario."
+        }
+      ],
+      "acceptance": [
+        "Enlazar editar, ajustes, conexiones, favoritas y publicaciones; representar perfil incompleto."
+      ],
+      "sources": [
+        "components/SocialScreen.tsx"
+      ],
+      "dependencies": [
+        "AST-003"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 30,
+      "url": "https://github.com/IvanNV31/astra/issues/30"
+    },
+    {
+      "id": "AST-031",
+      "title": "Wireframe de edición de perfil y recorte de imágenes",
+      "date": "2026-12-07",
+      "week": 2,
+      "screens": [
+        {
+          "id": "PROF-03",
+          "name": "Editar perfil",
+          "kind": "pantalla",
+          "variants": "Usuario, nombre, bio, país, géneros, estados de ánimo, plataformas y tipos preferidos."
+        },
+        {
+          "id": "PROF-04",
+          "name": "Ajustar avatar o banner",
+          "kind": "diálogo",
+          "variants": "Recorte/posición, subida simulada y selector de gustos."
+        }
+      ],
+      "acceptance": [
+        "Guardar fixtures y reflejarlos en el perfil; cancelar recorte y representar usuario ocupado."
+      ],
+      "sources": [
+        "components/SocialScreen.tsx"
+      ],
+      "dependencies": [
+        "AST-030"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 31,
+      "url": "https://github.com/IvanNV31/astra/issues/31"
+    },
+    {
+      "id": "AST-032",
+      "title": "Wireframe de favoritas y publicaciones del perfil",
+      "date": "2026-12-07",
+      "week": 2,
+      "screens": [
+        {
+          "id": "PROF-05",
+          "name": "Ver todas mis favoritas",
+          "kind": "pantalla",
+          "variants": "Vista propia del perfil, filtros y tarjetas."
+        },
+        {
+          "id": "PROF-06",
+          "name": "Ver todas mis publicaciones",
+          "kind": "pantalla",
+          "variants": "Listado de actividad/publicaciones con volver."
+        }
+      ],
+      "acceptance": [
+        "Abrir ambos listados desde el perfil, con contenido y vacíos, y volver sin perder contexto."
+      ],
+      "sources": [
+        "components/SocialScreen.tsx"
+      ],
+      "dependencies": [
+        "AST-030"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 32,
+      "url": "https://github.com/IvanNV31/astra/issues/32"
+    },
+    {
+      "id": "AST-033",
+      "title": "Wireframe de perfil público y colección ajena",
+      "date": "2026-12-07",
+      "week": 2,
+      "screens": [
+        {
+          "id": "PROF-07",
+          "name": "Perfil de otra persona / colección",
+          "kind": "pantalla",
+          "variants": "Perfil público, títulos y publicaciones; variante amigo y perfil restringido."
+        }
+      ],
+      "acceptance": [
+        "Abrir desde avatar o búsqueda y mostrar seguir/solicitado/aceptar; respetar restricciones simuladas."
+      ],
+      "sources": [
+        "components/SocialScreen.tsx"
+      ],
+      "dependencies": [
+        "AST-030"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 33,
+      "url": "https://github.com/IvanNV31/astra/issues/33"
+    },
+    {
+      "id": "AST-034",
+      "title": "Wireframe de conexiones y búsqueda de usuarios",
+      "date": "2026-12-07",
+      "week": 2,
+      "screens": [
+        {
+          "id": "SOC-01",
+          "name": "Conexiones",
+          "kind": "pantalla",
+          "variants": "Pestañas Solicitudes, Seguidores, Siguiendo y Amigos; buscador e historial."
+        }
+      ],
+      "acceptance": [
+        "Recorrer las cuatro pestañas y simular aceptar, rechazar, seguir y quitar; abrir un perfil."
+      ],
+      "sources": [
+        "components/SocialScreen.tsx"
+      ],
+      "dependencies": [
+        "AST-030",
+        "AST-033"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 34,
+      "url": "https://github.com/IvanNV31/astra/issues/34"
+    },
+    {
+      "id": "AST-035",
+      "title": "Wireframe de ajustes y preferencias de escritorio",
+      "date": "2026-12-08",
+      "week": 2,
+      "screens": [
+        {
+          "id": "SET-01",
+          "name": "Menú de ajustes",
+          "kind": "pantalla",
+          "variants": "Grupos de opciones móvil y menú de opciones de escritorio; cerrar sesión."
+        },
+        {
+          "id": "SET-02",
+          "name": "Preferencias de escritorio",
+          "kind": "pantalla",
+          "variants": "Vista agrupada de idioma, región, apariencia, accesibilidad e importación condicionada."
+        }
+      ],
+      "acceptance": [
+        "Navegar a cada opción y volver al menú; simular cierre de sesión y restricciones por rol."
+      ],
+      "sources": [
+        "components/SocialScreen.tsx"
+      ],
+      "dependencies": [
+        "AST-030"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 35,
+      "url": "https://github.com/IvanNV31/astra/issues/35"
+    },
+    {
+      "id": "AST-036",
+      "title": "Wireframe de privacidad del perfil",
+      "date": "2026-12-08",
+      "week": 2,
+      "screens": [
+        {
+          "id": "SET-03",
+          "name": "Privacidad",
+          "kind": "pantalla",
+          "variants": "Controles de visibilidad de perfil y actividad según el prototipo."
+        }
+      ],
+      "acceptance": [
+        "Cambiar preferencias localmente y representar guardado/error; conectar restricciones con perfil ajeno simulado."
+      ],
+      "sources": [
+        "components/SocialScreen.tsx"
+      ],
+      "dependencies": [
+        "AST-035"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 36,
+      "url": "https://github.com/IvanNV31/astra/issues/36"
+    },
+    {
+      "id": "AST-037",
+      "title": "Wireframe de apariencia",
+      "date": "2026-12-08",
+      "week": 2,
+      "screens": [
+        {
+          "id": "SET-04",
+          "name": "Apariencia",
+          "kind": "pantalla",
+          "variants": "Tema claro/oscuro y paletas Arturo, Sol, Antares, Vega, Sirio y Zubén."
+        }
+      ],
+      "acceptance": [
+        "Representar selección y vista previa de tema; mantener estética de wireframe y controles comprensibles."
+      ],
+      "sources": [
+        "components/SocialScreen.tsx"
+      ],
+      "dependencies": [
+        "AST-035"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 37,
+      "url": "https://github.com/IvanNV31/astra/issues/37"
+    },
+    {
+      "id": "AST-038",
+      "title": "Wireframe de idioma y región",
+      "date": "2026-12-08",
+      "week": 2,
+      "screens": [
+        {
+          "id": "SET-05",
+          "name": "Idioma y región",
+          "kind": "pantalla",
+          "variants": "Selector EN/ES y país para disponibilidad en plataformas."
+        }
+      ],
+      "acceptance": [
+        "Representar ambos idiomas y la región seleccionada; no requerir traducción completa del wireframe en esta tarea."
+      ],
+      "sources": [
+        "components/SocialScreen.tsx"
+      ],
+      "dependencies": [
+        "AST-035"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 38,
+      "url": "https://github.com/IvanNV31/astra/issues/38"
+    },
+    {
+      "id": "AST-039",
+      "title": "Wireframe de accesibilidad",
+      "date": "2026-12-08",
+      "week": 2,
+      "screens": [
+        {
+          "id": "SET-06",
+          "name": "Accesibilidad",
+          "kind": "pantalla",
+          "variants": "Escala de texto, visión del color, reducción de movimiento y opciones visuales de navegación."
+        }
+      ],
+      "acceptance": [
+        "Representar controles y vista previa; comprobar navegación por teclado y tamaño de texto aumentado."
+      ],
+      "sources": [
+        "components/SocialScreen.tsx"
+      ],
+      "dependencies": [
+        "AST-035"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 39,
+      "url": "https://github.com/IvanNV31/astra/issues/39"
+    },
+    {
+      "id": "AST-040",
+      "title": "Wireframe de preferencias de notificaciones",
+      "date": "2026-12-09",
+      "week": 2,
+      "screens": [
+        {
+          "id": "SET-07",
+          "name": "Notificaciones y recordatorios",
+          "kind": "pantalla",
+          "variants": "Permiso, categorías y recordatorios de eventos del calendario."
+        }
+      ],
+      "acceptance": [
+        "Simular permiso concedido, denegado y no compatible; editar preferencias sin solicitar permisos del dispositivo."
+      ],
+      "sources": [
+        "components/SocialScreen.tsx"
+      ],
+      "dependencies": [
+        "AST-035"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 40,
+      "url": "https://github.com/IvanNV31/astra/issues/40"
+    },
+    {
+      "id": "AST-041",
+      "title": "Wireframe del feed Comunidad",
+      "date": "2026-12-09",
+      "week": 2,
+      "screens": [
+        {
+          "id": "SOC-02",
+          "name": "Comunidad / feed",
+          "kind": "pantalla",
+          "variants": "Publicaciones, adjuntos, likes, republicaciones, borrado y paginación simulada."
+        }
+      ],
+      "acceptance": [
+        "Acceder desde Descubrir, abrir títulos y perfiles y simular acciones sobre publicaciones."
+      ],
+      "sources": [
+        "components/FeedScreen.tsx",
+        "components/AstraApp.tsx"
+      ],
+      "dependencies": [
+        "AST-012",
+        "AST-033"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 41,
+      "url": "https://github.com/IvanNV31/astra/issues/41"
+    },
+    {
+      "id": "AST-042",
+      "title": "Wireframe de publicar y adjuntar contenido",
+      "date": "2026-12-09",
+      "week": 2,
+      "screens": [
+        {
+          "id": "SOC-03",
+          "name": "Redactar publicación",
+          "kind": "panel",
+          "variants": "Texto, foto, título adjunto y referencia a temporada/episodio."
+        },
+        {
+          "id": "SOC-04",
+          "name": "Elegir título para publicación",
+          "kind": "selector",
+          "variants": "Colección propia y búsqueda de catálogo."
+        }
+      ],
+      "acceptance": [
+        "Componer/cancelar/publicar un fixture; validar contenido y mostrar error y progreso simulados."
+      ],
+      "sources": [
+        "components/FeedScreen.tsx"
+      ],
+      "dependencies": [
+        "AST-041",
+        "AST-013"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 42,
+      "url": "https://github.com/IvanNV31/astra/issues/42"
+    },
+    {
+      "id": "AST-043",
+      "title": "Wireframe del centro de notificaciones",
+      "date": "2026-12-09",
+      "week": 2,
+      "screens": [
+        {
+          "id": "SYS-01",
+          "name": "Centro de notificaciones",
+          "kind": "hoja",
+          "variants": "Actividad, invitaciones de listas e invitaciones de cine; badge de no leídas."
+        }
+      ],
+      "acceptance": [
+        "Simular leer, aceptar y rechazar invitaciones, y abrir su destino; cubrir sin notificaciones."
+      ],
+      "sources": [
+        "components/NotificationsCenter.tsx"
+      ],
+      "dependencies": [
+        "AST-028",
+        "AST-041"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 43,
+      "url": "https://github.com/IvanNV31/astra/issues/43"
+    },
+    {
+      "id": "AST-044",
+      "title": "Wireframe de calendario y recordatorios por título",
+      "date": "2026-12-10",
+      "week": 2,
+      "screens": [
+        {
+          "id": "CAL-01",
+          "name": "Calendario",
+          "kind": "pantalla",
+          "variants": "Mes, selección de fecha, agenda, estrenos y alternancia con Mis planes."
+        },
+        {
+          "id": "CAL-02",
+          "name": "Recordatorio de un título",
+          "kind": "hoja",
+          "variants": "Por defecto, personalizado o desactivado; anticipaciones."
+        }
+      ],
+      "acceptance": [
+        "Cambiar mes/fecha y abrir ficha desde agenda; cubrir día vacío y error de carga.",
+        "Guardar recordatorios en fixtures sin programar notificaciones reales."
+      ],
+      "sources": [
+        "components/AstraApp.tsx"
+      ],
+      "dependencies": [
+        "AST-017"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 44,
+      "url": "https://github.com/IvanNV31/astra/issues/44"
+    },
+    {
+      "id": "AST-045",
+      "title": "Wireframe de Mis planes y selector de plan",
+      "date": "2026-12-10",
+      "week": 2,
+      "screens": [
+        {
+          "id": "PLAN-01",
+          "name": "Mis planes",
+          "kind": "pantalla",
+          "variants": "Próxima sesión, invitaciones, grupos de planes y ritmos de visionado."
+        },
+        {
+          "id": "PLAN-02",
+          "name": "Elegir tipo de plan",
+          "kind": "hoja",
+          "variants": "Crear sesión de cine o ritmo para ponerse al día."
+        }
+      ],
+      "acceptance": [
+        "Abrir editores/detalles desde Calendario; representar lista vacía y ver todos."
+      ],
+      "sources": [
+        "components/MyPlans.tsx"
+      ],
+      "dependencies": [
+        "AST-044"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 45,
+      "url": "https://github.com/IvanNV31/astra/issues/45"
+    },
+    {
+      "id": "AST-046",
+      "title": "Wireframe de crear una sesión de cine",
+      "date": "2026-12-10",
+      "week": 2,
+      "screens": [
+        {
+          "id": "PLAN-03",
+          "name": "Crear sesión / plan de cine",
+          "kind": "hoja",
+          "variants": "Nombre, fecha, hora, título y selección de acompañante."
+        }
+      ],
+      "acceptance": [
+        "Validar campos y simular crear/invitar; reflejar el plan en Mis planes."
+      ],
+      "sources": [
+        "components/CinemaPlans.tsx"
+      ],
+      "dependencies": [
+        "AST-045"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 46,
+      "url": "https://github.com/IvanNV31/astra/issues/46"
+    },
+    {
+      "id": "AST-047",
+      "title": "Wireframe de detalle y reprogramación de plan",
+      "date": "2026-12-10",
+      "week": 2,
+      "screens": [
+        {
+          "id": "PLAN-04",
+          "name": "Detalle de sesión de cine",
+          "kind": "hoja",
+          "variants": "Invitado, confirmado, propuestas, rechazado y cancelación; anfitrión/invitado."
+        },
+        {
+          "id": "PLAN-05",
+          "name": "Cambiar o proponer fecha",
+          "kind": "panel",
+          "variants": "Formulario contextual de reprogramación y confirmación de cancelación."
+        }
+      ],
+      "acceptance": [
+        "Simular aceptar, rechazar, proponer, mantener fecha y cancelar, mostrando el estado resultante."
+      ],
+      "sources": [
+        "components/CinemaPlans.tsx"
+      ],
+      "dependencies": [
+        "AST-046"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 47,
+      "url": "https://github.com/IvanNV31/astra/issues/47"
+    },
+    {
+      "id": "AST-048",
+      "title": "Wireframe de crear y ajustar ritmo de visionado",
+      "date": "2026-12-11",
+      "week": 2,
+      "screens": [
+        {
+          "id": "PACE-01",
+          "name": "Crear / ajustar ritmo",
+          "kind": "hoja",
+          "variants": "Serie, temporada, fecha inicial, días, hora, minutos y fecha objetivo; selección de inicio."
+        }
+      ],
+      "acceptance": [
+        "Representar ritmos propios y por objetivo, validar combinaciones y simular guardar."
+      ],
+      "sources": [
+        "components/CatchUpPlans.tsx"
+      ],
+      "dependencies": [
+        "AST-045"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 48,
+      "url": "https://github.com/IvanNV31/astra/issues/48"
+    },
+    {
+      "id": "AST-049",
+      "title": "Wireframe de detalle de ritmo y progreso",
+      "date": "2026-12-11",
+      "week": 2,
+      "screens": [
+        {
+          "id": "PACE-02",
+          "name": "Detalle de ritmo",
+          "kind": "hoja",
+          "variants": "Bloques de episodios, avance, pausado/finalizado y ajuste; confirmar eliminación."
+        }
+      ],
+      "acceptance": [
+        "Simular completar bloque, deshacer, pausar, reanudar y eliminar; enlazar al editor."
+      ],
+      "sources": [
+        "components/CatchUpPlans.tsx"
+      ],
+      "dependencies": [
+        "AST-048"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 49,
+      "url": "https://github.com/IvanNV31/astra/issues/49"
+    },
+    {
+      "id": "AST-050",
+      "title": "Wireframe de reproducción individual",
+      "date": "2026-12-11",
+      "week": 2,
+      "screens": [
+        {
+          "id": "CINE-01",
+          "name": "Reproducción individual",
+          "kind": "diálogo",
+          "variants": "Selección de fuente/servidor, temporada y episodio, continuar y error de reproductor."
+        }
+      ],
+      "acceptance": [
+        "Mostrar reproductor como bloque simulado y controles locales; no cargar streams externos.",
+        "Abrir desde ficha/continuar viendo y representar recuperación tras error."
+      ],
+      "sources": [
+        "components/MoviePlayback.tsx"
+      ],
+      "dependencies": [
+        "AST-017"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 50,
+      "url": "https://github.com/IvanNV31/astra/issues/50"
+    },
+    {
+      "id": "AST-051",
+      "title": "Wireframe de invitación a sala compartida",
+      "date": "2026-12-11",
+      "week": 2,
+      "screens": [
+        {
+          "id": "CINE-02",
+          "name": "Invitar a ver juntos",
+          "kind": "pantalla/diálogo",
+          "variants": "/cinema/nueva y ruta interceptada; amigo, título y temporada/episodio."
+        }
+      ],
+      "acceptance": [
+        "Representar página completa y diálogo sobre ficha; simular crear sala y amigos no disponibles."
+      ],
+      "sources": [
+        "components/CinemaRoomInvite.tsx",
+        "components/CinemaInviteDialog.tsx",
+        "app/(app)/cinema/nueva/page.tsx",
+        "app/(app)/@cinema/(.)cinema/nueva/page.tsx"
+      ],
+      "dependencies": [
+        "AST-050",
+        "AST-034"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 51,
+      "url": "https://github.com/IvanNV31/astra/issues/51"
+    },
+    {
+      "id": "AST-052",
+      "title": "Wireframe de sala de cine compartida y chat",
+      "date": "2026-12-12",
+      "week": 2,
+      "screens": [
+        {
+          "id": "CINE-03",
+          "name": "Sala de cine compartida",
+          "kind": "pantalla",
+          "variants": "/cinema/[id], anfitrión/invitado, espera/listos, controles y siguiente episodio."
+        },
+        {
+          "id": "CINE-04",
+          "name": "Chat de sala",
+          "kind": "panel",
+          "variants": "Mensajes, badge, envío simulado y errores; sala cerrada, expirada o abandonada."
+        }
+      ],
+      "acceptance": [
+        "Recorrer estados de sala con fixtures y chat local; no conectar Realtime ni reproductores externos."
+      ],
+      "sources": [
+        "components/CinemaRoom.tsx",
+        "app/(app)/cinema/[id]/page.tsx"
+      ],
+      "dependencies": [
+        "AST-051"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 52,
+      "url": "https://github.com/IvanNV31/astra/issues/52"
+    },
+    {
+      "id": "AST-053",
+      "title": "Wireframe del panel de administración",
+      "date": "2026-12-12",
+      "week": 2,
+      "screens": [
+        {
+          "id": "ADMIN-01",
+          "name": "Administración de usuarios",
+          "kind": "pantalla",
+          "variants": "Búsqueda de usuario y permiso de importación; acceso restringido a administrador."
+        }
+      ],
+      "acceptance": [
+        "Cambiar rol desde fixtures para comprobar acceso permitido/denegado; simular conceder/quitar importación."
+      ],
+      "sources": [
+        "components/SocialScreen.tsx"
+      ],
+      "dependencies": [
+        "AST-035"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 53,
+      "url": "https://github.com/IvanNV31/astra/issues/53"
+    },
+    {
+      "id": "AST-054",
+      "title": "Wireframe del flujo de importación",
+      "date": "2026-12-12",
+      "week": 2,
+      "screens": [
+        {
+          "id": "IMPORT-01",
+          "name": "Entrada a Importar",
+          "kind": "pantalla",
+          "variants": "Acceso desde ajustes y estado de permiso."
+        },
+        {
+          "id": "IMPORT-02",
+          "name": "Seleccionar archivo",
+          "kind": "paso",
+          "variants": "Entrada CSV/XLSX y sesión pendiente simulada."
+        },
+        {
+          "id": "IMPORT-03",
+          "name": "Mapear columnas",
+          "kind": "paso",
+          "variants": "Nombre, tipo, nota y reseña; cabecera y previsualización."
+        },
+        {
+          "id": "IMPORT-04",
+          "name": "Resolver títulos",
+          "kind": "paso",
+          "variants": "Progreso y errores simulados."
+        },
+        {
+          "id": "IMPORT-05",
+          "name": "Revisar coincidencias y resultado",
+          "kind": "paso",
+          "variants": "Ambiguos, no encontrados, descartar, seleccionar y terminar."
+        }
+      ],
+      "acceptance": [
+        "Recorrer el flujo con un archivo de ejemplo local y reiniciar/reanudar fixtures; no escribir en Supabase."
+      ],
+      "sources": [
+        "components/ImportDialog.tsx",
+        "components/SocialScreen.tsx"
+      ],
+      "dependencies": [
+        "AST-053",
+        "AST-013"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 54,
+      "url": "https://github.com/IvanNV31/astra/issues/54"
+    },
+    {
+      "id": "AST-055",
+      "title": "Wireframe de instalación PWA",
+      "date": "2026-12-12",
+      "week": 2,
+      "screens": [
+        {
+          "id": "SYS-02",
+          "name": "Guía de instalación",
+          "kind": "diálogo",
+          "variants": "iOS, Android y escritorio; pasos manuales, prompt disponible e instalado."
+        }
+      ],
+      "acceptance": [
+        "Poder previsualizar las tres variantes sin depender del dispositivo; simular omitir y completar."
+      ],
+      "sources": [
+        "components/InstallTutorial.tsx"
+      ],
+      "dependencies": [
+        "AST-003"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 55,
+      "url": "https://github.com/IvanNV31/astra/issues/55"
+    },
+    {
+      "id": "AST-056",
+      "title": "Wireframe de novedades y aviso inicial de notificaciones",
+      "date": "2026-12-13",
+      "week": 2,
+      "screens": [
+        {
+          "id": "SYS-03",
+          "name": "Novedades de versión",
+          "kind": "diálogo",
+          "variants": "Variante Astra y Astra Cinema según permiso; aviso de actualización."
+        },
+        {
+          "id": "SYS-04",
+          "name": "Aviso inicial de notificaciones",
+          "kind": "diálogo",
+          "variants": "Permitir o posponer, sin solicitar permiso real."
+        }
+      ],
+      "acceptance": [
+        "Abrir cada variante desde el índice de revisión y cerrar sin bloquear la navegación."
+      ],
+      "sources": [
+        "components/ReleaseNotesModal.tsx",
+        "components/AstraApp.tsx"
+      ],
+      "dependencies": [
+        "AST-003"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 56,
+      "url": "https://github.com/IvanNV31/astra/issues/56"
+    },
+    {
+      "id": "AST-057",
+      "title": "Wireframe de evento Mundial 2026",
+      "date": "2026-12-13",
+      "week": 2,
+      "screens": [
+        {
+          "id": "EVENT-01",
+          "name": "Ficha del Mundial 2026",
+          "kind": "variante",
+          "variants": "Título especial de tipo deportes, partidos por fase y puntuación de partidos."
+        }
+      ],
+      "acceptance": [
+        "Abrir desde Descubrir y desde el índice de revisión aunque la fecha real no active el evento.",
+        "Mostrar fases y partidos con fixtures; conservar la distinción entre deporte, serie y película."
+      ],
+      "sources": [
+        "components/AstraApp.tsx",
+        "lib/worldCup2026.ts"
+      ],
+      "dependencies": [
+        "AST-017",
+        "AST-019"
+      ],
+      "labels": [
+        "ui",
+        "wireframe"
+      ],
+      "issue": 57,
+      "url": "https://github.com/IvanNV31/astra/issues/57"
+    },
+    {
+      "id": "AST-058",
+      "title": "Verificar navegación completa y cerrar el wireframe",
+      "date": "2026-12-13",
+      "week": 2,
+      "screens": [],
+      "acceptance": [
+        "Recorrer todos los IDs del inventario desde el índice de revisión y sus accesos de producto.",
+        "Comprobar móvil 390px, tablet 768px y escritorio 1440px, sin desbordamientos que oculten acciones.",
+        "Verificar teclado, foco, volver, cierre de overlays y estados aplicables.",
+        "Ejecutar lint/build y pruebas pertinentes de flujos; dejar evidencia real y pendientes conocidos.",
+        "Actualizar README, CHANGELOG y un único hito de AI Development Log al cierre de esta fase."
+      ],
+      "sources": [
+        "ASTRA_PANTALLAS.md",
+        "components/AstraApp.tsx"
+      ],
+      "dependencies": [
+        "AST-002",
+        "AST-003",
+        "AST-004",
+        "AST-005",
+        "AST-006",
+        "AST-007",
+        "AST-008",
+        "AST-009",
+        "AST-010",
+        "AST-011",
+        "AST-012",
+        "AST-013",
+        "AST-014",
+        "AST-015",
+        "AST-016",
+        "AST-017",
+        "AST-018",
+        "AST-019",
+        "AST-020",
+        "AST-021",
+        "AST-022",
+        "AST-023",
+        "AST-024",
+        "AST-025",
+        "AST-026",
+        "AST-027",
+        "AST-028",
+        "AST-029",
+        "AST-030",
+        "AST-031",
+        "AST-032",
+        "AST-033",
+        "AST-034",
+        "AST-035",
+        "AST-036",
+        "AST-037",
+        "AST-038",
+        "AST-039",
+        "AST-040",
+        "AST-041",
+        "AST-042",
+        "AST-043",
+        "AST-044",
+        "AST-045",
+        "AST-046",
+        "AST-047",
+        "AST-048",
+        "AST-049",
+        "AST-050",
+        "AST-051",
+        "AST-052",
+        "AST-053",
+        "AST-054",
+        "AST-055",
+        "AST-056",
+        "AST-057"
+      ],
+      "labels": [
+        "test",
+        "ui",
+        "wireframe"
+      ],
+      "issue": 58,
+      "url": "https://github.com/IvanNV31/astra/issues/58"
+    }
+  ]
+}
