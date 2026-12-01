@@ -1,12 +1,10 @@
 # Astra
 
-Reconstrucción de Astra, una PWA para registrar y organizar películas, series y anime.
+Astra es una aplicación web para llevar un registro de las películas, series y anime que ves. Puedes organizar tu colección, anotar lo que quieres ver y guardar tus puntuaciones y reseñas.
 
 ## Etapa actual
 
-Preparación del repositorio e inventario de la UI. El primer entregable de desarrollo será un wireframe navegable con datos de prueba, construido pantalla por pantalla durante dos semanas.
-
-El wireframe conservará la estructura, jerarquía y navegación de la referencia. Usará bloques neutros para pósters e imágenes, controles sencillos y contenido de ejemplo. Cada funcionalidad simulada deberá identificarse como tal.
+La etapa actual se centra en construir un wireframe navegable para revisar las pantallas y los recorridos de Astra con datos de ejemplo.
 
 ## Referencia
 
@@ -19,5 +17,3 @@ El prototipo existente en `/Users/ivan/astra` se consulta únicamente como refer
 - [Backlog y enlaces a GitHub](specs/backlog.md)
 - [AI Development Log](specs/ai-log.md)
 - [Convenciones de trabajo](AGENTS.md)
-
-Todavía no hay una aplicación ejecutable ni dependencias instaladas. El arranque técnico tiene su propio issue.
