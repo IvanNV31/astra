@@ -7,14 +7,14 @@
     {
       "week": 1,
       "title": "Semana 1 · Flujo principal con datos reales",
-      "due": "2026-12-07T04:59:59Z",
+      "due": "2026-12-06T00:00:00Z",
       "number": 1,
       "url": "https://github.com/IvanNV31/astra/milestone/1"
     },
     {
       "week": 2,
       "title": "Semana 2 · Integración, calidad y entrega",
-      "due": "2026-12-14T04:59:59Z",
+      "due": "2026-12-13T00:00:00Z",
       "number": 2,
       "url": "https://github.com/IvanNV31/astra/milestone/2"
     }
