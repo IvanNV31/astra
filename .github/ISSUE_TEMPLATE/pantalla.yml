@@ -1,0 +1,21 @@
+name: Pantalla o flujo
+description: Definir una pantalla del wireframe o una mejora concreta.
+body:
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objetivo y pantallas
+      description: Indicar IDs del inventario y comportamiento esperado.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Criterios de aceptación
+      placeholder: "- [ ] Resultado observable"
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: Referencia, variantes y dependencias
