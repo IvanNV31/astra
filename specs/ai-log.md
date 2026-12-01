@@ -10,4 +10,15 @@ Se registran únicamente hitos relevantes y correcciones humanas reales. No es u
 - **Decisiones de Iván:** comenzar por un wireframe, avanzar pantalla por pantalla, incluir todas las pantallas en el inventario y preparar issues antes del código.
 - **Propuesta del agente:** distribución de tareas entre el 30 de noviembre y el 13 de diciembre, agrupación de variantes e índice de revisión. No se presenta como aprobación humana.
 - **Correcciones humanas:** no hubo correcciones adicionales de este inventario al registrarse el hito.
-- **Problemas:** README y ASTRA_PANTALLAS describen una versión anterior; existen vistas por estado y por permisos que no aparecen como rutas. La comprobación realizada es estática; la verificación visual sigue pendiente.
+- **Problemas:** existen vistas por estado y por permisos que no se corresponden con rutas independientes. La comprobación de planificación fue estática; la validación visual se realiza al implementar cada pantalla.
+
+## 2026-11-30 · Primer wireframe navegable
+
+- **Agente / rol:** Codex, Frontend y QA. Trabajo de un agente.
+- **Instrucción resumida:** comenzar por las pantallas principales y una configuración fácil de implementar, usando los issues existentes.
+- **Resultado:** aplicación Next.js/TypeScript con navegación móvil/escritorio, Inicio, Listas, Descubrir, Calendario, Perfil y configuración básica. Fichas, puntuaciones, favoritos y listas utilizan datos locales; las preferencias se conservan al recargar.
+- **Decisiones de Iván:** mantener configuración y colores sencillos; trabajar con el backlog existente; redactar el proyecto como desarrollo de Astra.
+- **Propuesta del agente:** paleta neutra, dos temas, componentes compartidos y persistencia local para probar los recorridos.
+- **Validación:** lint, TypeScript, build y ocho pruebas unitarias correctos. Revisión en navegador de búsqueda, puntuación, listas, calendario, configuración, recarga y reinicio; capturas en `docs/qa/`.
+- **Correcciones humanas:** no crear nuevos issues. Se cerró el duplicado y se continuó con los existentes.
+- **Problemas y límites:** este corte tiene acceso y catálogo de ejemplo. Las pantallas secundarias y las integraciones reales permanecen pendientes en su backlog.

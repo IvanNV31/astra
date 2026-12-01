@@ -52,7 +52,7 @@
       "acceptance": [
         "Crear la base Next.js con App Router y TypeScript en el repositorio nuevo.",
         "Configurar comandos de desarrollo, build y lint; documentar cómo ejecutarlos.",
-        "Preparar fixtures locales y un índice desde el que abrir todas las pantallas.",
+        "Preparar fixtures locales y un índice de las vistas disponibles, ampliable al resto del inventario.",
         "Configurar CI de lint y build con un PR inicial verificable."
       ],
       "sources": [
@@ -1220,11 +1220,12 @@
           "id": "SET-04",
           "name": "Apariencia",
           "kind": "pantalla",
-          "variants": "Tema claro/oscuro y paletas Arturo, Sol, Antares, Vega, Sirio y Zubén."
+          "variants": "Tema claro/oscuro con una paleta neutra; configuración sencilla en este primer corte."
         }
       ],
       "acceptance": [
-        "Representar selección y vista previa de tema; mantener estética de wireframe y controles comprensibles."
+        "Representar selección de tema claro/oscuro con estilos neutros y guardar la preferencia en el navegador.",
+        "Verificar ambos temas en móvil y escritorio sin añadir paletas personalizadas."
       ],
       "sources": [
         "specs/screens.md",

@@ -276,7 +276,7 @@ Una fila identifica una superficie revisable: pantalla, paso, hoja, diálogo, pa
 
 | ID | Superficie | Tipo | Variantes y contenido |
 |---|---|---|---|
-| SET-04 | Apariencia | pantalla | Tema claro/oscuro y paletas Arturo, Sol, Antares, Vega, Sirio y Zubén. |
+| SET-04 | Apariencia | pantalla | Tema claro/oscuro con paleta neutra; configuración sencilla en este primer corte. |
 
 
 ### AST-038 · idioma y región
