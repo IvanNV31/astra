@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- AST-006: esquema Supabase versionado, RLS por cuenta y permisos de listas para propietario/editor/lector.
+- Restricciones de identidad de catálogo, temporadas y medias estrellas; creación atómica de perfil desde Auth.
+- Pruebas pgTAP y de concurrencia del límite de cinco participantes, con validación de backend en CI.
+
 - Plan de entrega funcional completo en dos semanas, con calendario, backend, pruebas y despliegue.
 - Reutilización de los 58 issues: 40 tareas de entrega y 18 fuera de alcance, sin issues nuevos.
 - Specs iniciales de resultado, alcance, reglas, arquitectura, datos y API.

@@ -1,27 +1,33 @@
-# Modelo de datos · borrador
+# Modelo de datos · AST-006
 
-El esquema físico, índices y políticas se implementan en migraciones del issue #6. Este documento define relaciones iniciales, sin afirmar que las tablas ya existan.
+Esquema implementado en `supabase/migrations/20261201000100_astra_schema.sql` y políticas en `20261201000200_astra_rls.sql`, verificado en Postgres local. La aplicación al proyecto alojado queda pendiente de identificar y revisar ese entorno. Los tipos del esquema se generan en `lib/database.types.ts`.
 
 | Entidad | Datos / relaciones principales |
 |---|---|
-| profiles | ID de Auth como propietario, @usuario único, nombre y avatar |
-| titles | Proveedor, ID externo único dentro del proveedor, tipo/formato y metadatos normalizados |
-| title_seasons | Título, identificador de temporada y referencia del proveedor verificada |
-| catalog_cache | Clave de consulta/idioma/proveedor, respuesta pública y expiración |
-| ratings | Usuario, título y temporada aplicable; una nota válida por clave natural |
-| collection_states | Usuario/título, Por ver o seguimiento Viendo; sin duplicados |
+| profiles | `id` de Auth, `username` único en minúsculas (3–20), `display_name` (1–40), `avatar_path` opcional |
+| titles | UUID interno; clave única `(provider, media_type, external_id)`; `rating_mode`, nombre y metadatos JSON |
+| title_seasons | UUID, título, proveedor/ID externo y número opcional; FK compuesta `(title_id, id)` |
+| catalog_cache | PK `(provider, cache_key, language)`, payload y expiración indexada; solo backend |
+| ratings | UUID, usuario/título/temporada, `score` 1–5 en pasos exactos de 0,5; clave única con NULLS NOT DISTINCT |
+| collection_states | PK usuario/título; `in_watchlist` e `is_following` independientes |
 | favorites | Par usuario/título único |
-| lists | Propietario, nombre, descripción y metadatos de portada sencilla |
-| list_items | Par lista/título único y orden básico |
-| list_members | Lista/usuario, rol y estado de invitación; propietario y miembros autorizados |
-| recommendation_cache | Usuario, firma del historial, candidatos/explicaciones verificadas y expiración |
+| lists | UUID, propietario, nombre (1–50), descripción (0–160), fechas; portada visual pendiente |
+| list_items | PK lista/título, posición no negativa y fecha |
+| list_members | PK lista/usuario, rol `editor`/`viewer`, estado `invited`/`active`; propietario representado solo en `lists` |
+| recommendation_cache | PK usuario/firma SHA-256, payload y expiración indexada; lectura propia no caducada, escritura backend |
 
-Las notas de película y de temporada tienen restricciones distintas; la migración debe evitar duplicados también en las claves sin temporada. Los promedios se derivan de notas existentes, sin guardar cero como ausencia de nota.
+TMDB tiene espacios de IDs separados para películas y series: no basta con `(provider, external_id)`. AniList usa `media_type = anime`, con `rating_mode = title` para películas y `season` para series verificadas. El catálogo y las temporadas solo admiten escritura desde backend. El contrato de correspondencia de temporadas se concreta en #17: esta migración no inventa temporadas ni descarga datos de proveedores.
+
+Las notas de película y de temporada tienen restricciones distintas. La FK compuesta impide puntuar una temporada de otro título; un trigger exige presencia/ausencia de temporada según `rating_mode`. La identidad de catálogo y su unidad de puntuación son inmutables. `score` es numeric sin redondeo previo: un valor como 4,49 se rechaza en vez de convertirse en 4,5. Los promedios se derivarán de notas existentes en #19, sin guardar cero como ausencia de nota.
+
+Un trigger crea el perfil dentro de la transacción de registro de Auth, normalizando `username` de sus metadatos. Un nombre inválido o repetido revierte también la creación de cuenta. Sin metadatos, usa un identificador válido basado en UUID; la edición del perfil se integra en #31. Las cuentas previas a la migración necesitan conciliación antes del despliegue.
 
 El calendario se deriva de `collection_states` y metadatos de emisiones del catálogo con caché. No necesita tablas de planes, salas, chats, feed ni suscripciones push.
 
 ## Acceso
 
-Datos personales: solo propietario. Listas: propietario o miembro con permiso, con controles de escritura por rol. La consulta de comparación solo expone notas de los participantes y títulos de esa lista. El catálogo público no debe permitir escritura arbitraria de un cliente. Las operaciones de invitación y límite de miembros deben ser atómicas.
+Las once tablas tienen RLS y permisos explícitos. Datos personales: solo propietario. Listas: propietario o miembro activo, con escritura por rol. Un invitado solo puede leer su propia invitación, aceptarla sin cambiar rol o rechazarla eliminándola. El propietario gestiona invitaciones, pero no acepta en nombre del destinatario. El límite de cinco incluye al propietario; actualizar/bloquear la fila de lista evita superar ese máximo con aceptaciones simultáneas, incluso en REPEATABLE READ.
 
-Las políticas y sus pruebas se concretan en #6/#20; el contrato de temporadas de anime se verifica en #17.
+No hay lectura general de perfiles ni notas ajenas. La invitación por @usuario y la comparación acotada a participantes/títulos de la lista se implementarán en #28 y #29. Tampoco se implementan en este issue las operaciones de UI, los promedios, la sincronización de Por ver al puntuar ni el catálogo HTTP: sus issues conservan esos criterios.
+
+`npm run db:test` cubre restricciones y roles reales de Postgres con identidades de prueba; `db:test:concurrency` comprueba el máximo con dos conexiones simultáneas. Los fixtures se revierten o se eliminan al terminar. La cobertura de producto se amplía en #20. Instrucciones de entorno y despliegue: `supabase/README.md`.

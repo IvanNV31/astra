@@ -27,4 +27,6 @@ Las respuestas se normalizan por proveedor e ID externo. La caché pública de c
 
 El PR #61 implementa el primer wireframe y persistencia local de ejemplo. La arquitectura anterior es el objetivo de integración del plan, no una afirmación de que esos servicios ya estén configurados.
 
+AST-006 añade el esquema y las políticas de Supabase verificados en Postgres local, con migraciones, tipos generados, pgTAP y pruebas de concurrencia ejecutadas también por CI. El frontend aún no consulta esas tablas. La aplicación al proyecto alojado y su configuración permanecen pendientes hasta identificar y revisar ese entorno; `supabase/README.md` describe el procedimiento y las variables por entorno.
+
 Vercel hospeda la aplicación y Supabase el backend. Las migraciones, funciones y variables de cada entorno se versionan/documentan sin incluir secretos. El despliegue final requiere CI en verde y comprobación del recorrido principal. El diagrama final y la configuración realmente entregada se actualizan en #56.

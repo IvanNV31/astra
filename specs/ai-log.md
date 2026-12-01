@@ -29,3 +29,13 @@ Se registran únicamente hitos relevantes y correcciones humanas reales. No es u
 - **Corrección de Iván:** las dos semanas son para terminar el proyecto completo; el calendario sí entra y el Mundial no. Se confirma el alcance central, sin cine, red social ni administración.
 - **Resultado:** replanteados los mismos 58 números: 40 tareas activas con UI, backend, permisos, pruebas y despliegue; 18 fuera de alcance. Se reutilizan tareas para Supabase/RLS, catálogo, LLM, E2E, publicación, feedback y documentación. No se crean issues nuevos.
 - **Límite reconocido:** el PR #61 es un primer wireframe; no se presenta como una app ya conectada. La integración real se verifica por feature.
+
+## 2026-12-01 · AST-006: esquema Supabase y permisos
+
+- **Agente / rol:** Codex, Backend y QA. Trabajo de un agente, sin subagentes.
+- **Instrucción resumida:** Iván pidió continuar con el siguiente issue; se trabaja en #6, base necesaria para Auth y datos reales.
+- **Resultado:** dos migraciones con once tablas, restricciones, índices, RLS, permisos por propietario/editor/lector, perfil atómico desde Auth y bloqueo del límite de cinco participantes. CLI y configuración local versionados, tipos TypeScript generados y trabajo de CI para reconstrucción y pruebas de base.
+- **Validación local:** migraciones desde cero, SQL lint sin advertencias, 94 comprobaciones pgTAP, dos pruebas de concurrencia (READ COMMITTED y REPEATABLE READ), lint, TypeScript, ocho pruebas de la demo y build correctos. Evidencia y límites: `docs/qa/ast-006-supabase.md`.
+- **Correcciones técnicas:** identidad de TMDB incluye tipo para no mezclar película/serie con igual ID; las notas usan numeric sin redondeo previo; las funciones privilegiadas residen en esquema no expuesto y autorizan antes de comprobar capacidad.
+- **Información de Iván:** existe un proyecto de Supabase; consultó cómo cambiarle el nombre. No se interpreta como autorización para elegir o alterar un proyecto sin identificarlo.
+- **Problemas y límites:** pendiente identificar/revisar el proyecto alojado, aplicar migraciones y configurar ese entorno. Las pruebas usan Postgres real con claims de identidad de prueba, no sesiones HTTP de Auth. La UI continúa con datos de ejemplo. El audit de instalación informa vulnerabilidades de dependencias de frontend ya presentes; detalle en evidencia QA, sin crear issues nuevos.
