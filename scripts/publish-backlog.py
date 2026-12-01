@@ -20,7 +20,7 @@ def save(data):
 def issue_body(task, tasks):
     refs = {t['id']: t for t in tasks}
     lines = [f"Backlog ID: `{task['id']}`", '', '## Objetivo', '',
-             'Construir la UI como wireframe navegable a partir del prototipo de Astra.'
+             'Desarrollar la UI de Astra como wireframe navegable.'
              if task['screens'] else task['title'] + '.', '',
              f"Semana {task['week']} · Jornada sugerida: **{task['date']}** (America/Panama).",
              'Fecha de planificación; no indica trabajo realizado.', '', '## Superficies y variantes', '']
@@ -33,8 +33,8 @@ def issue_body(task, tasks):
         lines += ['- [ ] Acceso desde el índice de revisión y navegación de producto cuando exista.',
                   '- [ ] Datos locales de prueba; representar carga, vacío, error y permisos cuando apliquen.',
                   '- [ ] Revisar móvil y escritorio, acción principal, volver y teclado; adjuntar evidencia al PR.']
-    lines += ['', '## Referencia', '',
-              'Prototipo local de solo lectura: `/Users/ivan/astra`. Implementación nueva, sin copiar archivos completos ni credenciales.']
+    lines += ['', '## Especificación de UI', '',
+              'Especificación de pantallas: `specs/screens.md`. Componentes reutilizables y datos locales de prueba.']
     lines.extend('- `' + src + '`' for src in task['sources'])
     lines += ['', 'Inventario: `specs/screens.md`. Plan: `specs/ui-plan.md`.', '', '## Dependencias', '']
     lines.extend(f"- {refs[d]['url'] or d}" for d in task['dependencies'])
@@ -49,7 +49,7 @@ def render_backlog(data):
     ts = data['tasks']
     count = sum(len(t['screens']) for t in ts)
     lines = ['# Backlog de wireframes', '',
-             f"{len(ts)} issues planificados; {count} superficies identificadas mediante inspección estática. "
+             f"{len(ts)} issues planificados; {count} superficies de UI planificadas. "
              'Las variantes se agrupan en el mismo issue. Los números de GitHub son la referencia para ramas y PRs.', '',
              'No se ha implementado ninguna pantalla durante la preparación de este backlog.', '']
     for m in data['milestones']:

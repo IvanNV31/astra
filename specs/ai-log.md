@@ -1,6 +1,6 @@
 # AI Development Log
 
-Se registran únicamente hitos relevantes y correcciones humanas reales. No es un registro de cada comando. La referencia de diseño es el prototipo previo en `/Users/ivan/astra`; la nueva aplicación se reconstruirá desde cero.
+Se registran únicamente hitos relevantes y correcciones humanas reales. No es un registro de cada comando.
 
 ## 2026-11-30 · Inventario y preparación del backlog
 

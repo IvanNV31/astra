@@ -1,6 +1,6 @@
 # Backlog de wireframes
 
-58 issues planificados; 83 superficies identificadas mediante inspección estática. Las variantes se agrupan en el mismo issue. Los números de GitHub son la referencia para ramas y PRs.
+58 issues planificados; 83 superficies de UI planificadas. Las variantes se agrupan en el mismo issue. Los números de GitHub son la referencia para ramas y PRs.
 
 No se ha implementado ninguna pantalla durante la preparación de este backlog.
 

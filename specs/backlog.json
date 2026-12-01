@@ -1,7 +1,5 @@
 {
   "repository": "IvanNV31/astra",
-  "referenceRoot": "/Users/ivan/astra",
-  "referenceCommit": "7a0a973938140fb78447838e685dfa0c3f42524c",
   "date": "2026-11-30",
   "timezone": "America/Panama",
   "phase": "wireframe",
@@ -29,13 +27,13 @@
       "week": 1,
       "screens": [],
       "acceptance": [
-        "Contrastar rutas, estados de navegación y componentes del prototipo.",
+        "Definir rutas, estados de navegación y componentes de Astra.",
         "Publicar inventario, dos milestones e issues con referencias, dependencias y criterios.",
         "Mantener una correspondencia verificable entre cada superficie y su issue."
       ],
       "sources": [
-        "components/AstraApp.tsx",
-        "ASTRA_PANTALLAS.md"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [],
       "labels": [
@@ -58,8 +56,8 @@
         "Configurar CI de lint y build con un PR inicial verificable."
       ],
       "sources": [
-        "package.json",
-        "app/layout.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-001"
@@ -97,10 +95,8 @@
         "Comprobar foco, Escape y retorno del foco de los diálogos."
       ],
       "sources": [
-        "components/AstraApp.tsx",
-        "components/DesktopSidePanel.tsx",
-        "components/StarRow.tsx",
-        "app/globals.css"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-002"
@@ -129,7 +125,8 @@
         "Enlazar registro y recuperación; simular entrada correcta, credenciales incorrectas y carga."
       ],
       "sources": [
-        "app/login/page.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-003"
@@ -158,7 +155,8 @@
         "Mostrar validación de usuario/correo y confirmación; volver al login conservando navegación coherente."
       ],
       "sources": [
-        "app/login/page.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-004"
@@ -187,7 +185,8 @@
         "Recorrer solicitud → código → inicio con fixtures, incluyendo código inválido y reenvío."
       ],
       "sources": [
-        "app/login/page.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-004"
@@ -228,7 +227,8 @@
         "Completar los tres pasos sin enviar correos ni modificar cuentas; representar contraseñas no coincidentes."
       ],
       "sources": [
-        "app/login/page.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-004"
@@ -250,7 +250,7 @@
           "id": "HOME-01",
           "name": "Inicio / Puntuadas",
           "kind": "pantalla",
-          "variants": "Dashboard actual y variante anterior condicionada por dashboard23; continuar viendo, radar y colección."
+          "variants": "Inicio y variante de colección compacta; continuar viendo, radar y colección."
         },
         {
           "id": "HOME-02",
@@ -270,7 +270,8 @@
         "Representar estadísticas, resumen anual y confirmación de quitar de continuar viendo con datos locales."
       ],
       "sources": [
-        "components/AstraApp.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-003"
@@ -299,7 +300,8 @@
         "Navegar desde Inicio, abrir ficha y simular quitar un título; cubrir colección vacía."
       ],
       "sources": [
-        "components/AstraApp.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-008"
@@ -328,7 +330,8 @@
         "Añadir/quitar fixtures y actualizar el contador visible; abrir una ficha desde la lista."
       ],
       "sources": [
-        "components/AstraApp.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-003"
@@ -357,7 +360,8 @@
         "Alternar favoritos con estado compartido entre tarjeta y ficha; cubrir estado vacío."
       ],
       "sources": [
-        "components/AstraApp.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-003"
@@ -387,8 +391,8 @@
         "Simular otra historia, no me interesa, deshacer y restaurar ocultos; abrir ficha y añadir a Por ver."
       ],
       "sources": [
-        "components/DiscoverExperience.tsx",
-        "components/AstraApp.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-003"
@@ -417,8 +421,8 @@
         "Buscar sobre fixtures por título; conservar distinción entre buscar catálogo y buscar colección."
       ],
       "sources": [
-        "components/AstraApp.tsx",
-        "components/SearchBar.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-012"
@@ -447,8 +451,8 @@
         "Abrir, aplicar y restablecer filtros; mostrar resumen y ausencia de resultados con datos locales."
       ],
       "sources": [
-        "components/AstraApp.tsx",
-        "components/DiscoverExperience.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-012"
@@ -477,7 +481,8 @@
         "Obtener otras opciones sin repetir dentro de la sesión; representar carga, agotamiento y reintento."
       ],
       "sources": [
-        "components/DiscoverExperience.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-012"
@@ -513,7 +518,8 @@
         "Representar tráiler, colección relacionada, ratings de comunidad y plataformas sin llamadas externas."
       ],
       "sources": [
-        "components/AstraApp.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-013"
@@ -555,8 +561,8 @@
         "Conservar diferencias de los paneles de puntuación entre móvil y escritorio."
       ],
       "sources": [
-        "components/AstraApp.tsx",
-        "components/SeasonProgressDialog.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-016"
@@ -585,8 +591,8 @@
         "Cambiar nota y reseña; reflejar la nota en tarjeta y ficha; simular guardar y error."
       ],
       "sources": [
-        "components/AstraApp.tsx",
-        "components/StarRow.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-016"
@@ -615,7 +621,8 @@
         "Probar medias estrellas y promedios con fixtures de varias temporadas; cubrir temporada sin datos."
       ],
       "sources": [
-        "components/AstraApp.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-017",
@@ -657,7 +664,8 @@
         "Abrir reseñas desde la ficha y volver al contexto; simular título visible/oculto para personas concretas."
       ],
       "sources": [
-        "components/AstraApp.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-018"
@@ -686,7 +694,8 @@
         "Abrir listas, iniciar creación y acceder a Por ver y Favoritas; mostrar hub vacío."
       ],
       "sources": [
-        "components/ListsOverlay.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-003"
@@ -727,7 +736,8 @@
         "Crear/editar fixtures y regresar a la lista; validar nombre obligatorio; representar colección, ranking y tier list."
       ],
       "sources": [
-        "components/ListsOverlay.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-021"
@@ -762,7 +772,8 @@
         "Buscar y añadir fixtures sin duplicados; conservar el borrador al volver al formulario."
       ],
       "sources": [
-        "components/ListsOverlay.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-022",
@@ -792,8 +803,8 @@
         "Indicar pertenencia y permitir añadir/quitar el título; volver a la misma ficha."
       ],
       "sources": [
-        "components/ListsOverlay.tsx",
-        "components/AstraApp.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-021",
@@ -823,7 +834,8 @@
         "Mostrar datos de propietario, participantes y contenidos; alternar filas/pósters y acciones según rol simulado."
       ],
       "sources": [
-        "components/ListsOverlay.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-022",
@@ -853,7 +865,8 @@
         "Reordenar fixtures con controles accesibles y reflejar el nuevo orden."
       ],
       "sources": [
-        "components/ListsOverlay.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-025"
@@ -888,7 +901,8 @@
         "Asignar y cambiar niveles con ratón y teclado; mostrar niveles vacíos."
       ],
       "sources": [
-        "components/ListsOverlay.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-025"
@@ -917,7 +931,8 @@
         "Simular invitación, cambio de permiso y retirada de acceso; representar propietario, editor y lector."
       ],
       "sources": [
-        "components/ListsOverlay.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-025"
@@ -946,7 +961,8 @@
         "Usar fixtures de 2–5 participantes, notas ausentes y desacuerdo; abrir detalle por título y simular recordatorio."
       ],
       "sources": [
-        "components/ListsOverlay.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-025",
@@ -982,7 +998,8 @@
         "Enlazar editar, ajustes, conexiones, favoritas y publicaciones; representar perfil incompleto."
       ],
       "sources": [
-        "components/SocialScreen.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-003"
@@ -1017,7 +1034,8 @@
         "Guardar fixtures y reflejarlos en el perfil; cancelar recorte y representar usuario ocupado."
       ],
       "sources": [
-        "components/SocialScreen.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-030"
@@ -1052,7 +1070,8 @@
         "Abrir ambos listados desde el perfil, con contenido y vacíos, y volver sin perder contexto."
       ],
       "sources": [
-        "components/SocialScreen.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-030"
@@ -1081,7 +1100,8 @@
         "Abrir desde avatar o búsqueda y mostrar seguir/solicitado/aceptar; respetar restricciones simuladas."
       ],
       "sources": [
-        "components/SocialScreen.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-030"
@@ -1110,7 +1130,8 @@
         "Recorrer las cuatro pestañas y simular aceptar, rechazar, seguir y quitar; abrir un perfil."
       ],
       "sources": [
-        "components/SocialScreen.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-030",
@@ -1146,7 +1167,8 @@
         "Navegar a cada opción y volver al menú; simular cierre de sesión y restricciones por rol."
       ],
       "sources": [
-        "components/SocialScreen.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-030"
@@ -1168,14 +1190,15 @@
           "id": "SET-03",
           "name": "Privacidad",
           "kind": "pantalla",
-          "variants": "Controles de visibilidad de perfil y actividad según el prototipo."
+          "variants": "Controles de visibilidad de perfil y actividad previstos para el perfil."
         }
       ],
       "acceptance": [
         "Cambiar preferencias localmente y representar guardado/error; conectar restricciones con perfil ajeno simulado."
       ],
       "sources": [
-        "components/SocialScreen.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-035"
@@ -1204,7 +1227,8 @@
         "Representar selección y vista previa de tema; mantener estética de wireframe y controles comprensibles."
       ],
       "sources": [
-        "components/SocialScreen.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-035"
@@ -1233,7 +1257,8 @@
         "Representar ambos idiomas y la región seleccionada; no requerir traducción completa del wireframe en esta tarea."
       ],
       "sources": [
-        "components/SocialScreen.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-035"
@@ -1262,7 +1287,8 @@
         "Representar controles y vista previa; comprobar navegación por teclado y tamaño de texto aumentado."
       ],
       "sources": [
-        "components/SocialScreen.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-035"
@@ -1291,7 +1317,8 @@
         "Simular permiso concedido, denegado y no compatible; editar preferencias sin solicitar permisos del dispositivo."
       ],
       "sources": [
-        "components/SocialScreen.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-035"
@@ -1320,8 +1347,8 @@
         "Acceder desde Descubrir, abrir títulos y perfiles y simular acciones sobre publicaciones."
       ],
       "sources": [
-        "components/FeedScreen.tsx",
-        "components/AstraApp.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-012",
@@ -1357,7 +1384,8 @@
         "Componer/cancelar/publicar un fixture; validar contenido y mostrar error y progreso simulados."
       ],
       "sources": [
-        "components/FeedScreen.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-041",
@@ -1387,7 +1415,8 @@
         "Simular leer, aceptar y rechazar invitaciones, y abrir su destino; cubrir sin notificaciones."
       ],
       "sources": [
-        "components/NotificationsCenter.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-028",
@@ -1424,7 +1453,8 @@
         "Guardar recordatorios en fixtures sin programar notificaciones reales."
       ],
       "sources": [
-        "components/AstraApp.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-017"
@@ -1459,7 +1489,8 @@
         "Abrir editores/detalles desde Calendario; representar lista vacía y ver todos."
       ],
       "sources": [
-        "components/MyPlans.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-044"
@@ -1488,7 +1519,8 @@
         "Validar campos y simular crear/invitar; reflejar el plan en Mis planes."
       ],
       "sources": [
-        "components/CinemaPlans.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-045"
@@ -1523,7 +1555,8 @@
         "Simular aceptar, rechazar, proponer, mantener fecha y cancelar, mostrando el estado resultante."
       ],
       "sources": [
-        "components/CinemaPlans.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-046"
@@ -1552,7 +1585,8 @@
         "Representar ritmos propios y por objetivo, validar combinaciones y simular guardar."
       ],
       "sources": [
-        "components/CatchUpPlans.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-045"
@@ -1581,7 +1615,8 @@
         "Simular completar bloque, deshacer, pausar, reanudar y eliminar; enlazar al editor."
       ],
       "sources": [
-        "components/CatchUpPlans.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-048"
@@ -1611,7 +1646,8 @@
         "Abrir desde ficha/continuar viendo y representar recuperación tras error."
       ],
       "sources": [
-        "components/MoviePlayback.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-017"
@@ -1640,10 +1676,8 @@
         "Representar página completa y diálogo sobre ficha; simular crear sala y amigos no disponibles."
       ],
       "sources": [
-        "components/CinemaRoomInvite.tsx",
-        "components/CinemaInviteDialog.tsx",
-        "app/(app)/cinema/nueva/page.tsx",
-        "app/(app)/@cinema/(.)cinema/nueva/page.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-050",
@@ -1679,8 +1713,8 @@
         "Recorrer estados de sala con fixtures y chat local; no conectar Realtime ni reproductores externos."
       ],
       "sources": [
-        "components/CinemaRoom.tsx",
-        "app/(app)/cinema/[id]/page.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-051"
@@ -1709,7 +1743,8 @@
         "Cambiar rol desde fixtures para comprobar acceso permitido/denegado; simular conceder/quitar importación."
       ],
       "sources": [
-        "components/SocialScreen.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-035"
@@ -1762,8 +1797,8 @@
         "Recorrer el flujo con un archivo de ejemplo local y reiniciar/reanudar fixtures; no escribir en Supabase."
       ],
       "sources": [
-        "components/ImportDialog.tsx",
-        "components/SocialScreen.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-053",
@@ -1793,7 +1828,8 @@
         "Poder previsualizar las tres variantes sin depender del dispositivo; simular omitir y completar."
       ],
       "sources": [
-        "components/InstallTutorial.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-003"
@@ -1828,8 +1864,8 @@
         "Abrir cada variante desde el índice de revisión y cerrar sin bloquear la navegación."
       ],
       "sources": [
-        "components/ReleaseNotesModal.tsx",
-        "components/AstraApp.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-003"
@@ -1859,8 +1895,8 @@
         "Mostrar fases y partidos con fixtures; conservar la distinción entre deporte, serie y película."
       ],
       "sources": [
-        "components/AstraApp.tsx",
-        "lib/worldCup2026.ts"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-017",
@@ -1887,8 +1923,8 @@
         "Actualizar README, CHANGELOG y un único hito de AI Development Log al cierre de esta fase."
       ],
       "sources": [
-        "ASTRA_PANTALLAS.md",
-        "components/AstraApp.tsx"
+        "specs/screens.md",
+        "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-002",

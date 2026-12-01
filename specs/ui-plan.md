@@ -1,10 +1,10 @@
 # Plan de UI en dos semanas
 
-Petición de Iván: reconstruir primero la UI como wireframe y avanzar pantalla por pantalla. Este plan cubre dos semanas naturales, incluidos los fines de semana, del **30 de noviembre al 13 de diciembre de 2026**, en horario de Panamá. Es una secuencia de trabajo propuesta, no evidencia de trabajo completado ni una garantía de duración.
+Petición de Iván: desarrollar primero la UI como wireframe y avanzar pantalla por pantalla. Este plan cubre dos semanas naturales, incluidos los fines de semana, del **30 de noviembre al 13 de diciembre de 2026**, en horario de Panamá. Es una secuencia de trabajo propuesta, no evidencia de trabajo completado ni una garantía de duración.
 
 ## Entregable
 
-Un wireframe navegable con la jerarquía, estructura, proporciones y recorridos del prototipo. Se escribirán componentes nuevos, con bloques neutros para imágenes, fixtures locales y simulación de las acciones. Las pantallas condicionales tendrán acceso desde un índice de revisión. Las diferencias móvil/escritorio se conservarán.
+Un wireframe navegable con la jerarquía, estructura, proporciones y recorridos de Astra. Se escribirán componentes nuevos, con bloques neutros para imágenes, fixtures locales y simulación de las acciones. Las pantallas condicionales tendrán acceso desde un índice de revisión. Las diferencias móvil/escritorio se conservarán.
 
 La integración con Supabase, TMDB, AniList, LLM, correo, notificaciones reales, Realtime y reproductores queda para una fase posterior. El alcance completo de la app final se decidirá con el inventario; esta fase solo representa la UI. La propuesta estática de ADN queda documentada como propuesta, sin convertirla en una pantalla integrada.
 
