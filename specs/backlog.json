@@ -2,19 +2,19 @@
   "repository": "IvanNV31/astra",
   "date": "2026-11-30",
   "timezone": "America/Panama",
-  "phase": "wireframe",
+  "phase": "functional-delivery",
   "milestones": [
     {
       "week": 1,
-      "title": "Semana 1 · Wireframe base y listas",
-      "due": "2026-12-07T04:59:59Z",
+      "title": "Semana 1 · Flujo principal con datos reales",
+      "due": "2026-12-06T00:00:00Z",
       "number": 1,
       "url": "https://github.com/IvanNV31/astra/milestone/1"
     },
     {
       "week": 2,
-      "title": "Semana 2 · Wireframe completo y revisión",
-      "due": "2026-12-14T04:59:59Z",
+      "title": "Semana 2 · Integración, calidad y entrega",
+      "due": "2026-12-13T00:00:00Z",
       "number": 2,
       "url": "https://github.com/IvanNV31/astra/milestone/2"
     }
@@ -22,17 +22,19 @@
   "tasks": [
     {
       "id": "AST-001",
-      "title": "Preparar inventario completo y backlog de dos semanas",
+      "title": "Definir alcance, reglas, arquitectura y plan de entrega",
       "date": "2026-11-30",
       "week": 1,
       "screens": [],
       "acceptance": [
-        "Definir rutas, estados de navegación y componentes de Astra.",
-        "Publicar inventario, dos milestones e issues con referencias, dependencias y criterios.",
-        "Mantener una correspondencia verificable entre cada superficie y su issue."
+        "Documentar outcome, scope, reglas de negocio, criterios de aceptación, arquitectura, modelo de datos y contrato API en specs/.",
+        "Planificar la entrega funcional para el 13 de diciembre: interfaz, backend, pruebas, PWA y despliegue dentro de las dos semanas.",
+        "Mantener calendario dentro del alcance y cine, red social, administración y Mundial fuera.",
+        "Actualizar README, backlog y criterios sin crear issues adicionales ni inventar trabajo completado."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [],
@@ -41,38 +43,41 @@
         "planning"
       ],
       "issue": 1,
-      "url": "https://github.com/IvanNV31/astra/issues/1"
+      "url": "https://github.com/IvanNV31/astra/issues/1",
+      "status": "planned"
     },
     {
       "id": "AST-002",
-      "title": "Inicializar la aplicación para el wireframe",
+      "title": "Inicializar aplicación y CI de base",
       "date": "2026-11-30",
       "week": 1,
       "screens": [],
       "acceptance": [
-        "Crear la base Next.js con App Router y TypeScript en el repositorio nuevo.",
-        "Configurar comandos de desarrollo, build y lint; documentar cómo ejecutarlos.",
-        "Preparar fixtures locales y un índice de las vistas disponibles, ampliable al resto del inventario.",
-        "Configurar CI de lint y build con un PR inicial verificable."
+        "Crear la base Next.js App Router y TypeScript, con comandos dev, lint, typecheck, test y build.",
+        "Preparar datos de ejemplo e índice de vistas implementadas, ampliable conforme avance el desarrollo.",
+        "Ejecutar lint, tipos, pruebas y build en GitHub Actions para cada PR.",
+        "Documentar ejecución local y obtener un PR verificable con CI en verde."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-001"
       ],
       "labels": [
-        "feature",
         "infra",
-        "wireframe"
+        "feature",
+        "test"
       ],
       "issue": 2,
-      "url": "https://github.com/IvanNV31/astra/issues/2"
+      "url": "https://github.com/IvanNV31/astra/issues/2",
+      "status": "in-review"
     },
     {
       "id": "AST-003",
-      "title": "Construir componentes base y navegación móvil/escritorio",
+      "title": "Construir navegación y componentes base adaptables",
       "date": "2026-11-30",
       "week": 1,
       "screens": [
@@ -90,12 +95,13 @@
         }
       ],
       "acceptance": [
-        "Crear botones, inputs, filtros, tarjeta 2:3, estrellas con medias, avatar y hoja modal reutilizables.",
-        "Permitir navegar Inicio, Listas, Calendario, Descubrir y Perfil, preservando la selección.",
-        "Comprobar foco, Escape y retorno del foco de los diálogos."
+        "Crear navegación móvil/escritorio, botones, inputs, filtros, póster 2:3, estrellas con medias, avatares y diálogos.",
+        "Navegar entre Inicio, Listas, Calendario, Descubrir y Perfil, con retorno y foco coherentes.",
+        "Usar estilos neutros y preparar carga, vacío, error y éxito; comprobar teclado y cierre con Escape."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
@@ -103,190 +109,196 @@
       ],
       "labels": [
         "ui",
-        "wireframe"
+        "feature"
       ],
       "issue": 3,
-      "url": "https://github.com/IvanNV31/astra/issues/3"
+      "url": "https://github.com/IvanNV31/astra/issues/3",
+      "status": "in-review"
     },
     {
       "id": "AST-004",
-      "title": "Wireframe de inicio de sesión",
-      "date": "2026-11-30",
+      "title": "Integrar inicio y cierre de sesión con Supabase Auth",
+      "date": "2026-12-01",
       "week": 1,
       "screens": [
         {
           "id": "AUTH-01",
-          "name": "Iniciar sesión",
+          "name": "Iniciar/cerrar sesión",
           "kind": "pantalla",
-          "variants": "Correo y contraseña; visibilidad de contraseña, Google y acceso por código simulados."
+          "variants": "Correo y contraseña con Supabase Auth; sesión persistente y cierre seguro."
         }
       ],
       "acceptance": [
-        "Enlazar registro y recuperación; simular entrada correcta, credenciales incorrectas y carga."
+        "Iniciar sesión con correo/contraseña reales mediante Supabase Auth y cerrar la sesión.",
+        "Proteger datos y pantallas privadas; restaurar sesión tras recarga y manejar sesión expirada.",
+        "Mostrar carga y credenciales inválidas; limpiar estado privado al cerrar o cambiar de usuario.",
+        "Probar acceso autorizado y rechazo sin sesión, sin guardar contraseñas en localStorage."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-003"
+        "AST-003",
+        "AST-006"
       ],
       "labels": [
-        "ui",
-        "wireframe"
+        "feature",
+        "backend",
+        "test"
       ],
       "issue": 4,
-      "url": "https://github.com/IvanNV31/astra/issues/4"
+      "url": "https://github.com/IvanNV31/astra/issues/4",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
     },
     {
       "id": "AST-005",
-      "title": "Wireframe de registro",
-      "date": "2026-11-30",
+      "title": "Integrar registro y creación de perfil",
+      "date": "2026-12-01",
       "week": 1,
       "screens": [
         {
           "id": "AUTH-02",
-          "name": "Crear cuenta",
+          "name": "Registro",
           "kind": "pantalla",
-          "variants": "Usuario, correo, contraseña, confirmación y Google simulado."
+          "variants": "Correo, contraseña y @usuario único con creación de perfil."
         }
       ],
       "acceptance": [
-        "Mostrar validación de usuario/correo y confirmación; volver al login conservando navegación coherente."
+        "Registrar cuenta en Supabase Auth y crear el perfil asociado con @usuario único.",
+        "Validar correo, contraseña y usuario; mostrar conflictos y confirmación de correo cuando aplique.",
+        "Completar registro → sesión → perfil real y cubrir fallos sin dejar perfiles huérfanos."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-004"
+        "AST-003",
+        "AST-006"
       ],
       "labels": [
-        "ui",
-        "wireframe"
+        "feature",
+        "backend",
+        "test"
       ],
       "issue": 5,
-      "url": "https://github.com/IvanNV31/astra/issues/5"
+      "url": "https://github.com/IvanNV31/astra/issues/5",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
     },
     {
       "id": "AST-006",
-      "title": "Wireframe de acceso mediante código de correo",
+      "title": "Configurar Supabase, migraciones y Row Level Security",
       "date": "2026-12-01",
       "week": 1,
-      "screens": [
-        {
-          "id": "AUTH-03",
-          "name": "Acceso por código",
-          "kind": "flujo",
-          "variants": "Solicitud y verificación de seis dígitos; reenvío y cambio de correo."
-        }
-      ],
+      "screens": [],
       "acceptance": [
-        "Recorrer solicitud → código → inicio con fixtures, incluyendo código inválido y reenvío."
+        "Crear migraciones versionadas para perfiles, catálogo/caché, listas, miembros, calificaciones y favoritos.",
+        "Definir identidad del título por proveedor/ID y representación de temporadas; aplicar restricciones e índices.",
+        "Activar RLS en todas las tablas privadas y separar acceso de propietario, miembro y usuario externo.",
+        "Configurar entornos y secretos de servidor; aplicar migraciones reproducibles sin subir credenciales.",
+        "Verificar aislamiento entre dos cuentas y denegar lecturas/escrituras ajenas."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-004"
+        "AST-001"
       ],
       "labels": [
-        "ui",
-        "wireframe"
+        "backend",
+        "security",
+        "infra",
+        "test"
       ],
       "issue": 6,
-      "url": "https://github.com/IvanNV31/astra/issues/6"
+      "url": "https://github.com/IvanNV31/astra/issues/6",
+      "status": "planned"
     },
     {
       "id": "AST-007",
-      "title": "Wireframe de recuperación de contraseña",
-      "date": "2026-12-01",
+      "title": "Implementar catálogo TMDB y AniList con proxy y caché",
+      "date": "2026-12-02",
       "week": 1,
-      "screens": [
-        {
-          "id": "AUTH-04",
-          "name": "Solicitar recuperación",
-          "kind": "pantalla",
-          "variants": "Correo y confirmación del envío simulado."
-        },
-        {
-          "id": "AUTH-05",
-          "name": "Verificar recuperación",
-          "kind": "pantalla",
-          "variants": "Código, reenvío y error de verificación."
-        },
-        {
-          "id": "AUTH-06",
-          "name": "Cambiar contraseña",
-          "kind": "pantalla",
-          "variants": "Nueva contraseña y confirmación; éxito y retorno al login."
-        }
-      ],
+      "screens": [],
       "acceptance": [
-        "Completar los tres pasos sin enviar correos ni modificar cuentas; representar contraseñas no coincidentes."
+        "Implementar Edge Functions de búsqueda/detalle: TMDB REST y AniList GraphQL, con respuesta normalizada.",
+        "Guardar caché con TTL y clave por proveedor/ID/idioma; manejar paginación, timeout y límites del proveedor.",
+        "Mantener las API keys y claves privilegiadas fuera del cliente; validar parámetros y sesión donde corresponda.",
+        "Probar respuestas correctas, catálogo sin resultados, proveedor caído y uso de caché."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-004"
+        "AST-001",
+        "AST-006"
       ],
       "labels": [
-        "ui",
-        "wireframe"
+        "backend",
+        "feature",
+        "test"
       ],
       "issue": 7,
-      "url": "https://github.com/IvanNV31/astra/issues/7"
+      "url": "https://github.com/IvanNV31/astra/issues/7",
+      "status": "planned"
     },
     {
       "id": "AST-008",
-      "title": "Wireframe de Inicio y colección Puntuadas",
-      "date": "2026-12-01",
+      "title": "Conectar Inicio y colección Puntuadas a datos reales",
+      "date": "2026-12-04",
       "week": 1,
       "screens": [
         {
           "id": "HOME-01",
           "name": "Inicio / Puntuadas",
           "kind": "pantalla",
-          "variants": "Inicio y variante de colección compacta; continuar viendo, radar y colección."
+          "variants": "Colección y notas propias, con estados de carga/vacío/error."
         },
         {
           "id": "HOME-02",
           "name": "Ordenar colección",
           "kind": "hoja",
           "variants": "Recientes, nota, título y año; selección persistente en sesión."
-        },
-        {
-          "id": "HOME-03",
-          "name": "Tu año en Astra",
-          "kind": "sección",
-          "variants": "Resumen anual dentro de Inicio, selector de año y desglose; no es una ruta independiente."
         }
       ],
       "acceptance": [
-        "Abrir títulos desde la colección y enlazar Viendo, Por ver, Favoritas y Descubrir.",
-        "Representar estadísticas, resumen anual y confirmación de quitar de continuar viendo con datos locales."
+        "Consultar solo las calificaciones del usuario autenticado y mostrar notas, conteos y colección.",
+        "Buscar, filtrar y ordenar sin perder resultados; actualizar después de puntuar o borrar una nota.",
+        "Cubrir carga, usuario nuevo, error y recarga; no mezclar datos de otra sesión."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-003"
+        "AST-004",
+        "AST-018",
+        "AST-019"
       ],
       "labels": [
+        "feature",
         "ui",
-        "wireframe"
+        "backend"
       ],
       "issue": 8,
-      "url": "https://github.com/IvanNV31/astra/issues/8"
+      "url": "https://github.com/IvanNV31/astra/issues/8",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
     },
     {
       "id": "AST-009",
-      "title": "Wireframe de títulos Viendo",
-      "date": "2026-12-01",
+      "title": "Gestionar títulos Viendo para seguimiento y calendario",
+      "date": "2026-12-05",
       "week": 1,
       "screens": [
         {
@@ -297,26 +309,34 @@
         }
       ],
       "acceptance": [
-        "Navegar desde Inicio, abrir ficha y simular quitar un título; cubrir colección vacía."
+        "Persistir los títulos en seguimiento del usuario y permitir comenzar/dejar de seguir.",
+        "Mostrar la colección Viendo y enlazar ficha y calendario con datos del usuario.",
+        "Mantener estados coherentes con Por ver y Puntuadas según las reglas documentadas."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-008"
+        "AST-004",
+        "AST-006",
+        "AST-017"
       ],
       "labels": [
+        "feature",
         "ui",
-        "wireframe"
+        "backend"
       ],
       "issue": 9,
-      "url": "https://github.com/IvanNV31/astra/issues/9"
+      "url": "https://github.com/IvanNV31/astra/issues/9",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
     },
     {
       "id": "AST-010",
-      "title": "Wireframe de lista Por ver",
-      "date": "2026-12-02",
+      "title": "Integrar la lista personal Por ver",
+      "date": "2026-12-05",
       "week": 1,
       "screens": [
         {
@@ -327,26 +347,35 @@
         }
       ],
       "acceptance": [
-        "Añadir/quitar fixtures y actualizar el contador visible; abrir una ficha desde la lista."
+        "Guardar y quitar títulos de Por ver en Supabase para la cuenta actual.",
+        "Sincronizar tarjetas, ficha, contadores y colección tras una mutación y al recargar.",
+        "Probar colección vacía, duplicados y acceso no autorizado."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-003"
+        "AST-004",
+        "AST-006",
+        "AST-016"
       ],
       "labels": [
+        "feature",
         "ui",
-        "wireframe"
+        "backend",
+        "test"
       ],
       "issue": 10,
-      "url": "https://github.com/IvanNV31/astra/issues/10"
+      "url": "https://github.com/IvanNV31/astra/issues/10",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
     },
     {
       "id": "AST-011",
-      "title": "Wireframe de Favoritas",
-      "date": "2026-12-02",
+      "title": "Integrar favoritos personales",
+      "date": "2026-12-05",
       "week": 1,
       "screens": [
         {
@@ -357,25 +386,34 @@
         }
       ],
       "acceptance": [
-        "Alternar favoritos con estado compartido entre tarjeta y ficha; cubrir estado vacío."
+        "Persistir favorito/no favorito por usuario y título, sin duplicados.",
+        "Mantener corazón, conteo y colección de Favoritas coherentes entre vistas y recarga.",
+        "Probar aislamiento de favoritos entre dos cuentas."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-003"
+        "AST-004",
+        "AST-006",
+        "AST-016"
       ],
       "labels": [
+        "feature",
         "ui",
-        "wireframe"
+        "backend",
+        "test"
       ],
       "issue": 11,
-      "url": "https://github.com/IvanNV31/astra/issues/11"
+      "url": "https://github.com/IvanNV31/astra/issues/11",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
     },
     {
       "id": "AST-012",
-      "title": "Wireframe de Descubrir y sus recomendaciones",
+      "title": "Conectar Descubrir al catálogo real",
       "date": "2026-12-02",
       "week": 1,
       "screens": [
@@ -383,30 +421,37 @@
           "id": "DISC-01",
           "name": "Descubrir",
           "kind": "pantalla",
-          "variants": "Pestañas Para ti, Tus amigos y Tendencias; selección destacada y carruseles."
+          "variants": "Catálogo real, acceso a búsqueda, fichas y recomendaciones."
         }
       ],
       "acceptance": [
-        "Conservar variantes móvil/escritorio del destacado y navegación entre pestañas.",
-        "Simular otra historia, no me interesa, deshacer y restaurar ocultos; abrir ficha y añadir a Por ver."
+        "Mostrar películas, series y anime obtenidos del catálogo real y abrir su ficha.",
+        "Enlazar búsqueda, filtros básicos, añadir a Por ver y acceso a recomendaciones.",
+        "Cubrir carga, vacío y fallo del servicio sin presentar datos de prueba como datos reales."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-003"
+        "AST-003",
+        "AST-007",
+        "AST-013"
       ],
       "labels": [
+        "feature",
         "ui",
-        "wireframe"
+        "backend"
       ],
       "issue": 12,
-      "url": "https://github.com/IvanNV31/astra/issues/12"
+      "url": "https://github.com/IvanNV31/astra/issues/12",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
     },
     {
       "id": "AST-013",
-      "title": "Wireframe de búsqueda de catálogo",
+      "title": "Implementar búsqueda en TMDB y AniList",
       "date": "2026-12-02",
       "week": 1,
       "screens": [
@@ -418,85 +463,105 @@
         }
       ],
       "acceptance": [
-        "Buscar sobre fixtures por título; conservar distinción entre buscar catálogo y buscar colección."
+        "Buscar títulos en los dos proveedores a través de las Edge Functions y normalizar resultados.",
+        "Aplicar debounce/cancelación de búsquedas antiguas y paginación o carga adicional.",
+        "Distinguir búsqueda de catálogo y búsqueda local de colección; probar sin resultados y error."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-012"
+        "AST-003",
+        "AST-007"
       ],
       "labels": [
+        "feature",
         "ui",
-        "wireframe"
+        "backend",
+        "test"
       ],
       "issue": 13,
-      "url": "https://github.com/IvanNV31/astra/issues/13"
+      "url": "https://github.com/IvanNV31/astra/issues/13",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
     },
     {
       "id": "AST-014",
-      "title": "Wireframe de filtros de Descubrir",
-      "date": "2026-12-03",
+      "title": "Aplicar filtros básicos de catálogo y colección",
+      "date": "2026-12-02",
       "week": 1,
       "screens": [
         {
           "id": "DISC-03",
-          "name": "Filtros de descubrimiento",
-          "kind": "hoja",
-          "variants": "Tipo, género, plataforma, país, años, duración y ocultar vistos."
+          "name": "Filtros de tipo",
+          "kind": "controles",
+          "variants": "Todas / Películas / Series / Animes; sin plataformas de streaming."
         }
       ],
       "acceptance": [
-        "Abrir, aplicar y restablecer filtros; mostrar resumen y ausencia de resultados con datos locales."
+        "Filtrar Todas / Películas / Series / Animes sobre el origen de datos correspondiente.",
+        "Combinar tipo y consulta y restablecer filtros de manera predecible.",
+        "Comprobar que anime no aparezca duplicado como serie; no incluir filtros de plataformas de streaming."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-012"
+        "AST-013"
       ],
       "labels": [
+        "feature",
         "ui",
-        "wireframe"
+        "test"
       ],
       "issue": 14,
-      "url": "https://github.com/IvanNV31/astra/issues/14"
+      "url": "https://github.com/IvanNV31/astra/issues/14",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
     },
     {
       "id": "AST-015",
-      "title": "Wireframe de ¿Qué vemos hoy?",
-      "date": "2026-12-03",
-      "week": 1,
+      "title": "Mostrar recomendaciones personales explicadas",
+      "date": "2026-12-08",
+      "week": 2,
       "screens": [
         {
           "id": "DISC-04",
-          "name": "¿Qué vemos hoy?",
-          "kind": "hoja",
-          "variants": "Tipo, tiempo disponible, plataforma y tres opciones simuladas."
+          "name": "Recomendaciones personales",
+          "kind": "pantalla",
+          "variants": "Candidatos reales ordenados y explicados por el servicio LLM."
         }
       ],
       "acceptance": [
-        "Obtener otras opciones sin repetir dentro de la sesión; representar carga, agotamiento y reintento."
+        "Consultar recomendaciones reales basadas en las notas del usuario y mostrar una explicación por título.",
+        "Abrir ficha, guardar en Por ver y solicitar otra selección sin simular una respuesta del LLM.",
+        "Cubrir historial insuficiente, timeout, servicio no disponible y reintento."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-012"
+        "AST-004",
+        "AST-026"
       ],
       "labels": [
+        "feature",
         "ui",
-        "wireframe"
+        "backend"
       ],
       "issue": 15,
-      "url": "https://github.com/IvanNV31/astra/issues/15"
+      "url": "https://github.com/IvanNV31/astra/issues/15",
+      "status": "planned"
     },
     {
       "id": "AST-016",
-      "title": "Wireframe de ficha de película",
+      "title": "Conectar ficha de película al catálogo",
       "date": "2026-12-03",
       "week": 1,
       "screens": [
@@ -504,36 +569,37 @@
           "id": "TITLE-01",
           "name": "Ficha de película",
           "kind": "pantalla",
-          "variants": "Póster, backdrop, metadatos, sinopsis, acciones, comunidad y amigos."
-        },
-        {
-          "id": "TITLE-02",
-          "name": "Dónde ver",
-          "kind": "sección",
-          "variants": "Disponibilidad por país y grupos de plataformas, incluida expansión de más plataformas."
+          "variants": "Información real, sinopsis y acciones personales; sin comunidad ni reproductor."
         }
       ],
       "acceptance": [
-        "Mostrar póster completo 2:3 y acciones para puntuar, guardar, favorito y volver.",
-        "Representar tráiler, colección relacionada, ratings de comunidad y plataformas sin llamadas externas."
+        "Cargar póster, metadatos, sinopsis y datos disponibles del título real.",
+        "Enlazar puntuar, Por ver, Favoritas y guardar en listas con el estado real del usuario.",
+        "Resolver títulos sin imagen o información y errores de carga; conservar póster 2:3.",
+        "No incluir reproductores, estadísticas comunitarias ni plataformas de streaming."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
+        "AST-007",
         "AST-013"
       ],
       "labels": [
+        "feature",
         "ui",
-        "wireframe"
+        "backend"
       ],
       "issue": 16,
-      "url": "https://github.com/IvanNV31/astra/issues/16"
+      "url": "https://github.com/IvanNV31/astra/issues/16",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
     },
     {
       "id": "AST-017",
-      "title": "Wireframe de ficha de serie y anime",
+      "title": "Conectar fichas de series y anime con temporadas",
       "date": "2026-12-03",
       "week": 1,
       "screens": [
@@ -541,42 +607,38 @@
           "id": "TITLE-03",
           "name": "Ficha de serie / anime",
           "kind": "pantalla",
-          "variants": "Temporadas, episodios, promedios y estado por ver/viendo/vista."
-        },
-        {
-          "id": "TITLE-04",
-          "name": "Información de episodio",
-          "kind": "hoja",
-          "variants": "Número, fecha, descripción y estado del episodio."
-        },
-        {
-          "id": "TITLE-05",
-          "name": "Progreso por temporadas",
-          "kind": "diálogo",
-          "variants": "Seleccionar temporadas completadas; carga, error y guardar."
+          "variants": "Temporadas, promedio propio y seguimiento para calendario."
         }
       ],
       "acceptance": [
-        "Expandir temporadas, abrir episodios y simular progreso; comprobar variantes serie y anime.",
-        "Conservar diferencias de los paneles de puntuación entre móvil y escritorio."
+        "Obtener ficha y temporadas desde los proveedores y normalizarlas según el modelo de datos.",
+        "Documentar cómo se representa una temporada de anime en AniList, sin inventar números o equivalencias.",
+        "Mostrar notas por temporada y promedio propio; manejar temporadas sin datos o sin puntuar.",
+        "Exponer seguimiento para calendario; no añadir reproducción ni puntuación por episodio."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
+        "AST-007",
         "AST-016"
       ],
       "labels": [
+        "feature",
         "ui",
-        "wireframe"
+        "backend",
+        "test"
       ],
       "issue": 17,
-      "url": "https://github.com/IvanNV31/astra/issues/17"
+      "url": "https://github.com/IvanNV31/astra/issues/17",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
     },
     {
       "id": "AST-018",
-      "title": "Wireframe de puntuación y reseña de película",
+      "title": "Persistir calificaciones de películas",
       "date": "2026-12-04",
       "week": 1,
       "screens": [
@@ -588,99 +650,109 @@
         }
       ],
       "acceptance": [
-        "Cambiar nota y reseña; reflejar la nota en tarjeta y ficha; simular guardar y error."
+        "Guardar, actualizar y quitar notas de 1 a 5 con pasos de 0,5; distinguir quitar nota de una nota válida.",
+        "Aplicar validación en servidor/base de datos y políticas por usuario.",
+        "Actualizar ficha, colección y tarjetas, y conservar el resultado tras recarga.",
+        "Probar notas inválidas, duplicados y escritura de otro usuario."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
+        "AST-004",
+        "AST-006",
         "AST-016"
       ],
       "labels": [
+        "feature",
+        "backend",
         "ui",
-        "wireframe"
+        "test"
       ],
       "issue": 18,
-      "url": "https://github.com/IvanNV31/astra/issues/18"
+      "url": "https://github.com/IvanNV31/astra/issues/18",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
     },
     {
       "id": "AST-019",
-      "title": "Wireframe de puntuación de series y episodios",
+      "title": "Persistir notas por temporada y calcular promedios",
       "date": "2026-12-04",
       "week": 1,
       "screens": [
         {
           "id": "RATE-02",
-          "name": "Puntuar serie / anime",
-          "kind": "hoja",
-          "variants": "Nota global, por temporada y por episodio; promedio y selector de temporada."
+          "name": "Puntuar temporadas",
+          "kind": "diálogo",
+          "variants": "Nota por temporada y promedio; sin puntuación por episodio."
         }
       ],
       "acceptance": [
-        "Probar medias estrellas y promedios con fixtures de varias temporadas; cubrir temporada sin datos."
+        "Guardar una nota por usuario/título/temporada y actualizarla sin duplicados.",
+        "Calcular el promedio usando solo temporadas puntuadas, con el redondeo documentado.",
+        "Permitir quitar una nota sin convertir una temporada pendiente en cero.",
+        "Probar series, anime, una temporada, varias temporadas y ausencia de notas."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
+        "AST-006",
         "AST-017",
         "AST-018"
       ],
       "labels": [
+        "feature",
+        "backend",
         "ui",
-        "wireframe"
+        "test"
       ],
       "issue": 19,
-      "url": "https://github.com/IvanNV31/astra/issues/19"
+      "url": "https://github.com/IvanNV31/astra/issues/19",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
     },
     {
       "id": "AST-020",
-      "title": "Wireframe de lectura de reseñas y privacidad de título",
-      "date": "2026-12-04",
-      "week": 1,
-      "screens": [
-        {
-          "id": "RATE-03",
-          "name": "Leer mi reseña",
-          "kind": "diálogo",
-          "variants": "Reseña completa y cierre."
-        },
-        {
-          "id": "RATE-04",
-          "name": "Leer reseña de un amigo",
-          "kind": "diálogo",
-          "variants": "Avatar, puntuación y contenido; acceso al perfil."
-        },
-        {
-          "id": "RATE-05",
-          "name": "Visibilidad del título",
-          "kind": "panel",
-          "variants": "Control expandible en puntuación, con personas y permisos simulados."
-        }
-      ],
+      "title": "Probar reglas de negocio y seguridad RLS",
+      "date": "2026-12-10",
+      "week": 2,
+      "screens": [],
       "acceptance": [
-        "Abrir reseñas desde la ficha y volver al contexto; simular título visible/oculto para personas concretas."
+        "Añadir pruebas de escala de notas, promedios, notas ausentes y divergencia en listas.",
+        "Probar propietario, miembro con permiso y usuario externo mediante clientes reales de prueba.",
+        "Denegar cambios de propietario, lecturas privadas ajenas y escalación de permisos.",
+        "Ejecutar las pruebas en CI contra una base de prueba reproducible y documentar resultados."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-018"
+        "AST-006",
+        "AST-018",
+        "AST-019",
+        "AST-028",
+        "AST-029"
       ],
       "labels": [
-        "ui",
-        "wireframe"
+        "test",
+        "security",
+        "backend"
       ],
       "issue": 20,
-      "url": "https://github.com/IvanNV31/astra/issues/20"
+      "url": "https://github.com/IvanNV31/astra/issues/20",
+      "status": "planned"
     },
     {
       "id": "AST-021",
-      "title": "Wireframe del hub Mis listas",
-      "date": "2026-12-04",
+      "title": "Conectar Mis listas a la cuenta del usuario",
+      "date": "2026-12-05",
       "week": 1,
       "screens": [
         {
@@ -691,25 +763,33 @@
         }
       ],
       "acceptance": [
-        "Abrir listas, iniciar creación y acceder a Por ver y Favoritas; mostrar hub vacío."
+        "Consultar listas del sistema, propias y compartidas de la cuenta actual.",
+        "Mostrar conteos reales y enlazar al detalle sin exponer listas ajenas.",
+        "Actualizar el hub después de crear, compartir o modificar una lista."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-003"
+        "AST-004",
+        "AST-006",
+        "AST-022"
       ],
       "labels": [
+        "feature",
         "ui",
-        "wireframe"
+        "backend"
       ],
       "issue": 21,
-      "url": "https://github.com/IvanNV31/astra/issues/21"
+      "url": "https://github.com/IvanNV31/astra/issues/21",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
     },
     {
       "id": "AST-022",
-      "title": "Wireframe de crear y editar una lista",
+      "title": "Implementar creación y edición de listas",
       "date": "2026-12-05",
       "week": 1,
       "screens": [
@@ -724,35 +804,36 @@
           "name": "Editar lista",
           "kind": "pantalla",
           "variants": "Mismo formulario precargado y permisos de propietario."
-        },
-        {
-          "id": "LIST-04",
-          "name": "Cambiar portada",
-          "kind": "hoja",
-          "variants": "Color o foto y previsualización; simular carga."
         }
       ],
       "acceptance": [
-        "Crear/editar fixtures y regresar a la lista; validar nombre obligatorio; representar colección, ranking y tier list."
+        "Crear y editar nombre/descripción de listas, con validaciones y propietario asignado por la sesión.",
+        "Persistir cambios y permisos; manejar guardado, error y recarga.",
+        "Usar una portada sencilla derivada de los títulos; no añadir subidas ni paletas personalizadas para la lista."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-021"
+        "AST-004",
+        "AST-006"
       ],
       "labels": [
+        "feature",
         "ui",
-        "wireframe"
+        "backend"
       ],
       "issue": 22,
-      "url": "https://github.com/IvanNV31/astra/issues/22"
+      "url": "https://github.com/IvanNV31/astra/issues/22",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
     },
     {
       "id": "AST-023",
-      "title": "Wireframe de añadir títulos a una lista",
-      "date": "2026-12-05",
+      "title": "Añadir y quitar títulos en listas",
+      "date": "2026-12-06",
       "week": 1,
       "screens": [
         {
@@ -769,27 +850,34 @@
         }
       ],
       "acceptance": [
-        "Buscar y añadir fixtures sin duplicados; conservar el borrador al volver al formulario."
+        "Buscar y añadir títulos del catálogo a una lista, evitando entradas duplicadas.",
+        "Quitar un título sin borrar la calificación personal ni el título del catálogo.",
+        "Comprobar permisos del propietario/miembro en servidor y probar usuario externo."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-022",
-        "AST-013"
+        "AST-007",
+        "AST-022"
       ],
       "labels": [
+        "feature",
+        "backend",
         "ui",
-        "wireframe"
+        "test"
       ],
       "issue": 23,
-      "url": "https://github.com/IvanNV31/astra/issues/23"
+      "url": "https://github.com/IvanNV31/astra/issues/23",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
     },
     {
       "id": "AST-024",
-      "title": "Wireframe del selector Guardar en listas",
-      "date": "2026-12-05",
+      "title": "Integrar Guardar en listas desde la ficha",
+      "date": "2026-12-06",
       "week": 1,
       "screens": [
         {
@@ -800,28 +888,35 @@
         }
       ],
       "acceptance": [
-        "Indicar pertenencia y permitir añadir/quitar el título; volver a la misma ficha."
+        "Consultar pertenencia real del título a las listas accesibles para el usuario.",
+        "Añadir/quitar en una o varias listas y reflejar el resultado al volver a la ficha.",
+        "Manejar error de mutación y recarga sin mostrar una selección que no se haya guardado."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-021",
-        "AST-016"
+        "AST-016",
+        "AST-022",
+        "AST-023"
       ],
       "labels": [
+        "feature",
         "ui",
-        "wireframe"
+        "backend"
       ],
       "issue": 24,
-      "url": "https://github.com/IvanNV31/astra/issues/24"
+      "url": "https://github.com/IvanNV31/astra/issues/24",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
     },
     {
       "id": "AST-025",
-      "title": "Wireframe de detalle de lista personal y compartida",
-      "date": "2026-12-05",
-      "week": 1,
+      "title": "Completar detalle de lista personal y compartida",
+      "date": "2026-12-07",
+      "week": 2,
       "screens": [
         {
           "id": "LIST-08",
@@ -831,92 +926,105 @@
         }
       ],
       "acceptance": [
-        "Mostrar datos de propietario, participantes y contenidos; alternar filas/pósters y acciones según rol simulado."
+        "Cargar contenido, propietario, participantes y permisos desde Supabase.",
+        "Mostrar acciones según el rol y datos de calificación individual/promedio/diferencia.",
+        "Actualizar cambios de notas en listas compartidas mediante Realtime y limpiar la suscripción al salir.",
+        "Probar dos cuentas reales y estados de carga, vacío, error y acceso denegado."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-022",
-        "AST-023"
+        "AST-023",
+        "AST-028",
+        "AST-029"
       ],
       "labels": [
+        "feature",
         "ui",
-        "wireframe"
+        "backend",
+        "test"
       ],
       "issue": 25,
-      "url": "https://github.com/IvanNV31/astra/issues/25"
+      "url": "https://github.com/IvanNV31/astra/issues/25",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
     },
     {
       "id": "AST-026",
-      "title": "Wireframe de lista Ranking",
-      "date": "2026-12-06",
-      "week": 1,
-      "screens": [
-        {
-          "id": "LIST-09",
-          "name": "Detalle de lista ranking",
-          "kind": "pantalla",
-          "variants": "Orden numerado; reorganización móvil y escritorio."
-        }
-      ],
+      "title": "Implementar recomendaciones con Edge Function y LLM",
+      "date": "2026-12-08",
+      "week": 2,
+      "screens": [],
       "acceptance": [
-        "Reordenar fixtures con controles accesibles y reflejar el nuevo orden."
+        "Leer las notas de la cuenta autenticada y obtener candidatos reales del catálogo.",
+        "Usar un LLM desde la Edge Function para ordenar y explicar candidatos, con salida estructurada validada.",
+        "Excluir títulos ya puntuados y comprobar identidad de cada recomendación antes de mostrarla.",
+        "Guardar secretos solo en servidor; limitar peticiones y manejar timeout/fallo sin fabricar explicaciones.",
+        "Probar historial insuficiente y caída del proveedor y documentar variables/costos operativos."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-025"
+        "AST-006",
+        "AST-007",
+        "AST-018",
+        "AST-019"
       ],
       "labels": [
-        "ui",
-        "wireframe"
+        "backend",
+        "feature",
+        "test"
       ],
       "issue": 26,
-      "url": "https://github.com/IvanNV31/astra/issues/26"
+      "url": "https://github.com/IvanNV31/astra/issues/26",
+      "status": "planned"
     },
     {
       "id": "AST-027",
-      "title": "Wireframe de Tier list",
-      "date": "2026-12-06",
-      "week": 1,
-      "screens": [
-        {
-          "id": "LIST-10",
-          "name": "Tablero Tier list",
-          "kind": "pantalla",
-          "variants": "Niveles S, A, B, C, D y sin clasificar."
-        },
-        {
-          "id": "LIST-11",
-          "name": "Asignar nivel",
-          "kind": "selector",
-          "variants": "Selector de tier y movimiento de un título entre niveles."
-        }
-      ],
+      "title": "Completar CI y E2E del recorrido principal",
+      "date": "2026-12-10",
+      "week": 2,
+      "screens": [],
       "acceptance": [
-        "Asignar y cambiar niveles con ratón y teclado; mostrar niveles vacíos."
+        "Automatizar registro → buscar → puntuar → guardar → compartir → comparar → recomendaciones.",
+        "Añadir recorrido de seguimiento → calendario y verificación básica de instalación PWA.",
+        "Ejecutar lint, tipos, pruebas unitarias y E2E en PRs con datos/usuarios de prueba aislados.",
+        "Publicar reportes y bloquear entrega si falla un flujo principal; no depender de datos aleatorios del LLM."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-025"
+        "AST-004",
+        "AST-005",
+        "AST-013",
+        "AST-018",
+        "AST-019",
+        "AST-025",
+        "AST-026",
+        "AST-044",
+        "AST-055"
       ],
       "labels": [
-        "ui",
-        "wireframe"
+        "test",
+        "infra",
+        "backend"
       ],
       "issue": 27,
-      "url": "https://github.com/IvanNV31/astra/issues/27"
+      "url": "https://github.com/IvanNV31/astra/issues/27",
+      "status": "planned"
     },
     {
       "id": "AST-028",
-      "title": "Wireframe de compartir lista y gestionar miembros",
+      "title": "Compartir listas e invitar por @usuario",
       "date": "2026-12-06",
       "week": 1,
       "screens": [
@@ -928,77 +1036,282 @@
         }
       ],
       "acceptance": [
-        "Simular invitación, cambio de permiso y retirada de acceso; representar propietario, editor y lector."
+        "Invitar por @usuario sin construir un sistema de amigos ni perfiles públicos.",
+        "Aplicar los permisos y el máximo de participantes acordado (2–5 en la lista compartida).",
+        "Mostrar listas/invitaciones pendientes dentro de Mis listas y permitir la respuesta correspondiente.",
+        "Verificar autorización en servidor y evitar duplicados o miembros extra por condiciones de carrera."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-025"
+        "AST-006",
+        "AST-022",
+        "AST-030"
       ],
       "labels": [
+        "feature",
+        "backend",
         "ui",
-        "wireframe"
+        "security",
+        "test"
       ],
       "issue": 28,
-      "url": "https://github.com/IvanNV31/astra/issues/28"
+      "url": "https://github.com/IvanNV31/astra/issues/28",
+      "status": "planned"
     },
     {
       "id": "AST-029",
-      "title": "Wireframe de comparación de puntuaciones en lista",
-      "date": "2026-12-06",
-      "week": 1,
-      "screens": [
-        {
-          "id": "LIST-13",
-          "name": "Comparar puntuaciones de participantes",
-          "kind": "diálogo",
-          "variants": "Notas por persona, promedio, diferencias, temporadas y recordatorio simulado."
-        }
-      ],
-      "acceptance": [
-        "Usar fixtures de 2–5 participantes, notas ausentes y desacuerdo; abrir detalle por título y simular recordatorio."
-      ],
-      "sources": [
-        "specs/screens.md",
-        "specs/ui-plan.md"
-      ],
-      "dependencies": [
-        "AST-025",
-        "AST-019"
-      ],
-      "labels": [
-        "ui",
-        "wireframe"
-      ],
-      "issue": 29,
-      "url": "https://github.com/IvanNV31/astra/issues/29"
-    },
-    {
-      "id": "AST-030",
-      "title": "Wireframe de mi perfil",
+      "title": "Comparar notas individuales, promedio y divergencia",
       "date": "2026-12-07",
       "week": 2,
       "screens": [
         {
-          "id": "PROF-01",
-          "name": "Mi perfil",
-          "kind": "pantalla",
-          "variants": "Avatar, banner, bio, estadísticas, favoritas, actividad y reseñas; móvil/escritorio."
-        },
-        {
-          "id": "PROF-02",
-          "name": "Elegir @usuario por primera vez",
-          "kind": "formulario",
-          "variants": "Alta inicial de perfil y validación de usuario."
+          "id": "LIST-13",
+          "name": "Comparar puntuaciones de lista compartida",
+          "kind": "panel/diálogo",
+          "variants": "Notas individuales, promedio y diferencia máxima–mínima; sin recordatorios push."
         }
       ],
       "acceptance": [
-        "Enlazar editar, ajustes, conexiones, favoritas y publicaciones; representar perfil incompleto."
+        "Mostrar las notas de 2–5 participantes de una lista autorizada y distinguir quién no ha puntuado.",
+        "Calcular promedio de participantes con nota y diferencia máxima–mínima según business-rules.md.",
+        "Para series/anime, usar el promedio personal por temporadas sin ponderar más a quien tenga más temporadas.",
+        "Cubrir unanimidad, desacuerdo, una sola nota y ninguna nota; probar fórmulas y acceso autorizado."
       ],
       "sources": [
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
+        "specs/ui-plan.md"
+      ],
+      "dependencies": [
+        "AST-018",
+        "AST-019",
+        "AST-028"
+      ],
+      "labels": [
+        "feature",
+        "backend",
+        "ui",
+        "test"
+      ],
+      "issue": 29,
+      "url": "https://github.com/IvanNV31/astra/issues/29",
+      "status": "planned"
+    },
+    {
+      "id": "AST-030",
+      "title": "Conectar perfil mínimo y cierre de sesión",
+      "date": "2026-12-01",
+      "week": 1,
+      "screens": [
+        {
+          "id": "PROF-01",
+          "name": "Perfil mínimo",
+          "kind": "pantalla",
+          "variants": "Avatar, nombre, @usuario, configuración y cerrar sesión."
+        }
+      ],
+      "acceptance": [
+        "Mostrar avatar o iniciales, nombre y @usuario de la sesión autenticada.",
+        "Enlazar configuración y cerrar sesión de forma segura; representar perfil nuevo y error.",
+        "No incluir amigos, seguidores, publicaciones, perfil público ni estadísticas comunitarias."
+      ],
+      "sources": [
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
+        "specs/ui-plan.md"
+      ],
+      "dependencies": [
+        "AST-004",
+        "AST-006"
+      ],
+      "labels": [
+        "feature",
+        "ui",
+        "backend"
+      ],
+      "issue": 30,
+      "url": "https://github.com/IvanNV31/astra/issues/30",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
+    },
+    {
+      "id": "AST-031",
+      "title": "Editar perfil básico y gestionar avatar",
+      "date": "2026-12-07",
+      "week": 2,
+      "screens": [
+        {
+          "id": "PROF-03",
+          "name": "Editar perfil básico",
+          "kind": "formulario",
+          "variants": "Nombre, usuario y avatar; sin gustos, banner ni bio."
+        }
+      ],
+      "acceptance": [
+        "Guardar nombre y @usuario válido/único mediante la cuenta actual.",
+        "Permitir avatar sencillo con Storage y políticas por propietario, validando formato y tamaño.",
+        "Reflejar cambios al recargar y manejar usuario ocupado o fallo de subida; no añadir bio, gustos ni plataformas."
+      ],
+      "sources": [
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
+        "specs/ui-plan.md"
+      ],
+      "dependencies": [
+        "AST-006",
+        "AST-030"
+      ],
+      "labels": [
+        "feature",
+        "backend",
+        "ui",
+        "test"
+      ],
+      "issue": 31,
+      "url": "https://github.com/IvanNV31/astra/issues/31",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
+    },
+    {
+      "id": "AST-032",
+      "title": "Wireframe de favoritas y publicaciones del perfil",
+      "date": null,
+      "week": null,
+      "screens": [],
+      "acceptance": [],
+      "sources": [
         "specs/screens.md",
+        "specs/ui-plan.md"
+      ],
+      "dependencies": [],
+      "labels": [
+        "out-of-scope"
+      ],
+      "issue": 32,
+      "url": "https://github.com/IvanNV31/astra/issues/32",
+      "status": "out-of-scope",
+      "scopeNote": "Favoritas se cubre en #11; publicaciones y actividad social no entran en la entrega."
+    },
+    {
+      "id": "AST-033",
+      "title": "Wireframe de perfil público y colección ajena",
+      "date": null,
+      "week": null,
+      "screens": [],
+      "acceptance": [],
+      "sources": [
+        "specs/screens.md",
+        "specs/ui-plan.md"
+      ],
+      "dependencies": [],
+      "labels": [
+        "out-of-scope"
+      ],
+      "issue": 33,
+      "url": "https://github.com/IvanNV31/astra/issues/33",
+      "status": "out-of-scope",
+      "scopeNote": "Los perfiles públicos y colecciones ajenas quedan fuera del alcance."
+    },
+    {
+      "id": "AST-034",
+      "title": "Wireframe de conexiones y búsqueda de usuarios",
+      "date": null,
+      "week": null,
+      "screens": [],
+      "acceptance": [],
+      "sources": [
+        "specs/screens.md",
+        "specs/ui-plan.md"
+      ],
+      "dependencies": [],
+      "labels": [
+        "out-of-scope"
+      ],
+      "issue": 34,
+      "url": "https://github.com/IvanNV31/astra/issues/34",
+      "status": "out-of-scope",
+      "scopeNote": "Amigos, seguidores, solicitudes y búsqueda social quedan fuera; compartir listas se resuelve en #28."
+    },
+    {
+      "id": "AST-035",
+      "title": "Completar configuración sencilla",
+      "date": "2026-12-07",
+      "week": 2,
+      "screens": [
+        {
+          "id": "SET-01",
+          "name": "Configuración sencilla",
+          "kind": "pantalla",
+          "variants": "Nombre/usuario, claro/oscuro y reducción de movimiento."
+        }
+      ],
+      "acceptance": [
+        "Ofrecer solamente nombre/@usuario, tema claro/oscuro y reducción de movimiento.",
+        "Conectar la edición de cuenta al perfil real y mantener preferencias de interfaz locales.",
+        "Mostrar guardado y validación; excluir configuración social, administración, idiomas y paletas personalizadas."
+      ],
+      "sources": [
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
+        "specs/ui-plan.md"
+      ],
+      "dependencies": [
+        "AST-003",
+        "AST-031"
+      ],
+      "labels": [
+        "feature",
+        "ui"
+      ],
+      "issue": 35,
+      "url": "https://github.com/IvanNV31/astra/issues/35",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
+    },
+    {
+      "id": "AST-036",
+      "title": "Wireframe de privacidad del perfil",
+      "date": null,
+      "week": null,
+      "screens": [],
+      "acceptance": [],
+      "sources": [
+        "specs/screens.md",
+        "specs/ui-plan.md"
+      ],
+      "dependencies": [],
+      "labels": [
+        "out-of-scope"
+      ],
+      "issue": 36,
+      "url": "https://github.com/IvanNV31/astra/issues/36",
+      "status": "out-of-scope",
+      "scopeNote": "No se construye configuración de privacidad social; la protección obligatoria de datos se cubre con RLS en #6 y #20."
+    },
+    {
+      "id": "AST-037",
+      "title": "Aplicar tema claro/oscuro con estilos neutros",
+      "date": "2026-11-30",
+      "week": 1,
+      "screens": [
+        {
+          "id": "SET-04",
+          "name": "Tema claro/oscuro",
+          "kind": "control",
+          "variants": "Dos temas neutros y preferencia persistente local."
+        }
+      ],
+      "acceptance": [
+        "Elegir claro u oscuro y conservar la preferencia tras recargar.",
+        "Comprobar contraste y estados en móvil y escritorio con una paleta neutra, sin selector de colores avanzados."
+      ],
+      "sources": [
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
@@ -1006,816 +1319,410 @@
       ],
       "labels": [
         "ui",
-        "wireframe"
-      ],
-      "issue": 30,
-      "url": "https://github.com/IvanNV31/astra/issues/30"
-    },
-    {
-      "id": "AST-031",
-      "title": "Wireframe de edición de perfil y recorte de imágenes",
-      "date": "2026-12-07",
-      "week": 2,
-      "screens": [
-        {
-          "id": "PROF-03",
-          "name": "Editar perfil",
-          "kind": "pantalla",
-          "variants": "Usuario, nombre, bio, país, géneros, estados de ánimo, plataformas y tipos preferidos."
-        },
-        {
-          "id": "PROF-04",
-          "name": "Ajustar avatar o banner",
-          "kind": "diálogo",
-          "variants": "Recorte/posición, subida simulada y selector de gustos."
-        }
-      ],
-      "acceptance": [
-        "Guardar fixtures y reflejarlos en el perfil; cancelar recorte y representar usuario ocupado."
-      ],
-      "sources": [
-        "specs/screens.md",
-        "specs/ui-plan.md"
-      ],
-      "dependencies": [
-        "AST-030"
-      ],
-      "labels": [
-        "ui",
-        "wireframe"
-      ],
-      "issue": 31,
-      "url": "https://github.com/IvanNV31/astra/issues/31"
-    },
-    {
-      "id": "AST-032",
-      "title": "Wireframe de favoritas y publicaciones del perfil",
-      "date": "2026-12-07",
-      "week": 2,
-      "screens": [
-        {
-          "id": "PROF-05",
-          "name": "Ver todas mis favoritas",
-          "kind": "pantalla",
-          "variants": "Vista propia del perfil, filtros y tarjetas."
-        },
-        {
-          "id": "PROF-06",
-          "name": "Ver todas mis publicaciones",
-          "kind": "pantalla",
-          "variants": "Listado de actividad/publicaciones con volver."
-        }
-      ],
-      "acceptance": [
-        "Abrir ambos listados desde el perfil, con contenido y vacíos, y volver sin perder contexto."
-      ],
-      "sources": [
-        "specs/screens.md",
-        "specs/ui-plan.md"
-      ],
-      "dependencies": [
-        "AST-030"
-      ],
-      "labels": [
-        "ui",
-        "wireframe"
-      ],
-      "issue": 32,
-      "url": "https://github.com/IvanNV31/astra/issues/32"
-    },
-    {
-      "id": "AST-033",
-      "title": "Wireframe de perfil público y colección ajena",
-      "date": "2026-12-07",
-      "week": 2,
-      "screens": [
-        {
-          "id": "PROF-07",
-          "name": "Perfil de otra persona / colección",
-          "kind": "pantalla",
-          "variants": "Perfil público, títulos y publicaciones; variante amigo y perfil restringido."
-        }
-      ],
-      "acceptance": [
-        "Abrir desde avatar o búsqueda y mostrar seguir/solicitado/aceptar; respetar restricciones simuladas."
-      ],
-      "sources": [
-        "specs/screens.md",
-        "specs/ui-plan.md"
-      ],
-      "dependencies": [
-        "AST-030"
-      ],
-      "labels": [
-        "ui",
-        "wireframe"
-      ],
-      "issue": 33,
-      "url": "https://github.com/IvanNV31/astra/issues/33"
-    },
-    {
-      "id": "AST-034",
-      "title": "Wireframe de conexiones y búsqueda de usuarios",
-      "date": "2026-12-07",
-      "week": 2,
-      "screens": [
-        {
-          "id": "SOC-01",
-          "name": "Conexiones",
-          "kind": "pantalla",
-          "variants": "Pestañas Solicitudes, Seguidores, Siguiendo y Amigos; buscador e historial."
-        }
-      ],
-      "acceptance": [
-        "Recorrer las cuatro pestañas y simular aceptar, rechazar, seguir y quitar; abrir un perfil."
-      ],
-      "sources": [
-        "specs/screens.md",
-        "specs/ui-plan.md"
-      ],
-      "dependencies": [
-        "AST-030",
-        "AST-033"
-      ],
-      "labels": [
-        "ui",
-        "wireframe"
-      ],
-      "issue": 34,
-      "url": "https://github.com/IvanNV31/astra/issues/34"
-    },
-    {
-      "id": "AST-035",
-      "title": "Wireframe de ajustes y preferencias de escritorio",
-      "date": "2026-12-08",
-      "week": 2,
-      "screens": [
-        {
-          "id": "SET-01",
-          "name": "Menú de ajustes",
-          "kind": "pantalla",
-          "variants": "Grupos de opciones móvil y menú de opciones de escritorio; cerrar sesión."
-        },
-        {
-          "id": "SET-02",
-          "name": "Preferencias de escritorio",
-          "kind": "pantalla",
-          "variants": "Vista agrupada de idioma, región, apariencia, accesibilidad e importación condicionada."
-        }
-      ],
-      "acceptance": [
-        "Navegar a cada opción y volver al menú; simular cierre de sesión y restricciones por rol."
-      ],
-      "sources": [
-        "specs/screens.md",
-        "specs/ui-plan.md"
-      ],
-      "dependencies": [
-        "AST-030"
-      ],
-      "labels": [
-        "ui",
-        "wireframe"
-      ],
-      "issue": 35,
-      "url": "https://github.com/IvanNV31/astra/issues/35"
-    },
-    {
-      "id": "AST-036",
-      "title": "Wireframe de privacidad del perfil",
-      "date": "2026-12-08",
-      "week": 2,
-      "screens": [
-        {
-          "id": "SET-03",
-          "name": "Privacidad",
-          "kind": "pantalla",
-          "variants": "Controles de visibilidad de perfil y actividad previstos para el perfil."
-        }
-      ],
-      "acceptance": [
-        "Cambiar preferencias localmente y representar guardado/error; conectar restricciones con perfil ajeno simulado."
-      ],
-      "sources": [
-        "specs/screens.md",
-        "specs/ui-plan.md"
-      ],
-      "dependencies": [
-        "AST-035"
-      ],
-      "labels": [
-        "ui",
-        "wireframe"
-      ],
-      "issue": 36,
-      "url": "https://github.com/IvanNV31/astra/issues/36"
-    },
-    {
-      "id": "AST-037",
-      "title": "Wireframe de apariencia",
-      "date": "2026-12-08",
-      "week": 2,
-      "screens": [
-        {
-          "id": "SET-04",
-          "name": "Apariencia",
-          "kind": "pantalla",
-          "variants": "Tema claro/oscuro con una paleta neutra; configuración sencilla en este primer corte."
-        }
-      ],
-      "acceptance": [
-        "Representar selección de tema claro/oscuro con estilos neutros y guardar la preferencia en el navegador.",
-        "Verificar ambos temas en móvil y escritorio sin añadir paletas personalizadas."
-      ],
-      "sources": [
-        "specs/screens.md",
-        "specs/ui-plan.md"
-      ],
-      "dependencies": [
-        "AST-035"
-      ],
-      "labels": [
-        "ui",
-        "wireframe"
+        "feature"
       ],
       "issue": 37,
-      "url": "https://github.com/IvanNV31/astra/issues/37"
+      "url": "https://github.com/IvanNV31/astra/issues/37",
+      "status": "in-review"
     },
     {
       "id": "AST-038",
       "title": "Wireframe de idioma y región",
-      "date": "2026-12-08",
-      "week": 2,
-      "screens": [
-        {
-          "id": "SET-05",
-          "name": "Idioma y región",
-          "kind": "pantalla",
-          "variants": "Selector EN/ES y país para disponibilidad en plataformas."
-        }
-      ],
-      "acceptance": [
-        "Representar ambos idiomas y la región seleccionada; no requerir traducción completa del wireframe en esta tarea."
-      ],
+      "date": null,
+      "week": null,
+      "screens": [],
+      "acceptance": [],
       "sources": [
         "specs/screens.md",
         "specs/ui-plan.md"
       ],
-      "dependencies": [
-        "AST-035"
-      ],
+      "dependencies": [],
       "labels": [
-        "ui",
-        "wireframe"
+        "out-of-scope"
       ],
       "issue": 38,
-      "url": "https://github.com/IvanNV31/astra/issues/38"
+      "url": "https://github.com/IvanNV31/astra/issues/38",
+      "status": "out-of-scope",
+      "scopeNote": "La aplicación se entrega en español; idiomas adicionales y región de streaming quedan fuera."
     },
     {
       "id": "AST-039",
-      "title": "Wireframe de accesibilidad",
-      "date": "2026-12-08",
+      "title": "Revisar accesibilidad y adaptación de pantallas",
+      "date": "2026-12-10",
       "week": 2,
       "screens": [
         {
           "id": "SET-06",
-          "name": "Accesibilidad",
-          "kind": "pantalla",
-          "variants": "Escala de texto, visión del color, reducción de movimiento y opciones visuales de navegación."
+          "name": "Reducir movimiento y acceso por teclado",
+          "kind": "preferencia",
+          "variants": "Opción sencilla dentro de Configuración y validación transversal."
         }
       ],
       "acceptance": [
-        "Representar controles y vista previa; comprobar navegación por teclado y tamaño de texto aumentado."
+        "Verificar teclado, etiquetas, foco, cierre de diálogos y preferencia de reducción de movimiento.",
+        "Revisar tamaños móvil/tablet/escritorio y evitar acciones ocultas o desbordamientos.",
+        "Corregir incidencias dentro de los issues existentes y adjuntar evidencia visual."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
+        "AST-003",
         "AST-035"
       ],
       "labels": [
         "ui",
-        "wireframe"
+        "test"
       ],
       "issue": 39,
-      "url": "https://github.com/IvanNV31/astra/issues/39"
+      "url": "https://github.com/IvanNV31/astra/issues/39",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
     },
     {
       "id": "AST-040",
       "title": "Wireframe de preferencias de notificaciones",
-      "date": "2026-12-09",
-      "week": 2,
-      "screens": [
-        {
-          "id": "SET-07",
-          "name": "Notificaciones y recordatorios",
-          "kind": "pantalla",
-          "variants": "Permiso, categorías y recordatorios de eventos del calendario."
-        }
-      ],
-      "acceptance": [
-        "Simular permiso concedido, denegado y no compatible; editar preferencias sin solicitar permisos del dispositivo."
-      ],
+      "date": null,
+      "week": null,
+      "screens": [],
+      "acceptance": [],
       "sources": [
         "specs/screens.md",
         "specs/ui-plan.md"
       ],
-      "dependencies": [
-        "AST-035"
-      ],
+      "dependencies": [],
       "labels": [
-        "ui",
-        "wireframe"
+        "out-of-scope"
       ],
       "issue": 40,
-      "url": "https://github.com/IvanNV31/astra/issues/40"
+      "url": "https://github.com/IvanNV31/astra/issues/40",
+      "status": "out-of-scope",
+      "scopeNote": "Notificaciones push y recordatorios configurables quedan fuera. El calendario sí se entrega en #44."
     },
     {
       "id": "AST-041",
       "title": "Wireframe del feed Comunidad",
-      "date": "2026-12-09",
-      "week": 2,
-      "screens": [
-        {
-          "id": "SOC-02",
-          "name": "Comunidad / feed",
-          "kind": "pantalla",
-          "variants": "Publicaciones, adjuntos, likes, republicaciones, borrado y paginación simulada."
-        }
-      ],
-      "acceptance": [
-        "Acceder desde Descubrir, abrir títulos y perfiles y simular acciones sobre publicaciones."
-      ],
+      "date": null,
+      "week": null,
+      "screens": [],
+      "acceptance": [],
       "sources": [
         "specs/screens.md",
         "specs/ui-plan.md"
       ],
-      "dependencies": [
-        "AST-012",
-        "AST-033"
-      ],
+      "dependencies": [],
       "labels": [
-        "ui",
-        "wireframe"
+        "out-of-scope"
       ],
       "issue": 41,
-      "url": "https://github.com/IvanNV31/astra/issues/41"
+      "url": "https://github.com/IvanNV31/astra/issues/41",
+      "status": "out-of-scope",
+      "scopeNote": "El feed social queda fuera de la entrega."
     },
     {
       "id": "AST-042",
       "title": "Wireframe de publicar y adjuntar contenido",
-      "date": "2026-12-09",
-      "week": 2,
-      "screens": [
-        {
-          "id": "SOC-03",
-          "name": "Redactar publicación",
-          "kind": "panel",
-          "variants": "Texto, foto, título adjunto y referencia a temporada/episodio."
-        },
-        {
-          "id": "SOC-04",
-          "name": "Elegir título para publicación",
-          "kind": "selector",
-          "variants": "Colección propia y búsqueda de catálogo."
-        }
-      ],
-      "acceptance": [
-        "Componer/cancelar/publicar un fixture; validar contenido y mostrar error y progreso simulados."
-      ],
+      "date": null,
+      "week": null,
+      "screens": [],
+      "acceptance": [],
       "sources": [
         "specs/screens.md",
         "specs/ui-plan.md"
       ],
-      "dependencies": [
-        "AST-041",
-        "AST-013"
-      ],
+      "dependencies": [],
       "labels": [
-        "ui",
-        "wireframe"
+        "out-of-scope"
       ],
       "issue": 42,
-      "url": "https://github.com/IvanNV31/astra/issues/42"
+      "url": "https://github.com/IvanNV31/astra/issues/42",
+      "status": "out-of-scope",
+      "scopeNote": "Publicar, adjuntar fotos y crear posts queda fuera de la entrega."
     },
     {
       "id": "AST-043",
       "title": "Wireframe del centro de notificaciones",
+      "date": null,
+      "week": null,
+      "screens": [],
+      "acceptance": [],
+      "sources": [
+        "specs/screens.md",
+        "specs/ui-plan.md"
+      ],
+      "dependencies": [],
+      "labels": [
+        "out-of-scope"
+      ],
+      "issue": 43,
+      "url": "https://github.com/IvanNV31/astra/issues/43",
+      "status": "out-of-scope",
+      "scopeNote": "No se construye un centro general de notificaciones. Las invitaciones de listas se muestran en Mis listas (#28)."
+    },
+    {
+      "id": "AST-044",
+      "title": "Integrar calendario con estrenos reales de títulos seguidos",
       "date": "2026-12-09",
       "week": 2,
       "screens": [
         {
-          "id": "SYS-01",
-          "name": "Centro de notificaciones",
-          "kind": "hoja",
-          "variants": "Actividad, invitaciones de listas e invitaciones de cine; badge de no leídas."
-        }
-      ],
-      "acceptance": [
-        "Simular leer, aceptar y rechazar invitaciones, y abrir su destino; cubrir sin notificaciones."
-      ],
-      "sources": [
-        "specs/screens.md",
-        "specs/ui-plan.md"
-      ],
-      "dependencies": [
-        "AST-028",
-        "AST-041"
-      ],
-      "labels": [
-        "ui",
-        "wireframe"
-      ],
-      "issue": 43,
-      "url": "https://github.com/IvanNV31/astra/issues/43"
-    },
-    {
-      "id": "AST-044",
-      "title": "Wireframe de calendario y recordatorios por título",
-      "date": "2026-12-10",
-      "week": 2,
-      "screens": [
-        {
           "id": "CAL-01",
-          "name": "Calendario",
+          "name": "Calendario y agenda",
           "kind": "pantalla",
-          "variants": "Mes, selección de fecha, agenda, estrenos y alternancia con Mis planes."
-        },
-        {
-          "id": "CAL-02",
-          "name": "Recordatorio de un título",
-          "kind": "hoja",
-          "variants": "Por defecto, personalizado o desactivado; anticipaciones."
+          "variants": "Estrenos reales de títulos seguidos, por cuenta; sin planes ni push."
         }
       ],
       "acceptance": [
-        "Cambiar mes/fecha y abrir ficha desde agenda; cubrir día vacío y error de carga.",
-        "Guardar recordatorios en fixtures sin programar notificaciones reales."
+        "Mostrar mes y agenda de episodios/estrenos de los títulos que sigue el usuario.",
+        "Obtener fechas desde TMDB/AniList a través del backend, con caché y manejo de zona horaria.",
+        "Abrir ficha desde un evento y reflejar comenzar/dejar de seguir una serie.",
+        "Probar cambio de mes, día vacío, fecha no disponible, error y dos cuentas aisladas.",
+        "No incluir planes de cine, ritmos, TVmaze, notificaciones push ni cron."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
+        "AST-007",
+        "AST-009",
         "AST-017"
       ],
       "labels": [
+        "feature",
+        "backend",
         "ui",
-        "wireframe"
+        "test"
       ],
       "issue": 44,
-      "url": "https://github.com/IvanNV31/astra/issues/44"
+      "url": "https://github.com/IvanNV31/astra/issues/44",
+      "status": "planned",
+      "progressNote": "Existe una versión inicial de UI en PR #61; la integración funcional y los criterios finales permanecen pendientes."
     },
     {
       "id": "AST-045",
       "title": "Wireframe de Mis planes y selector de plan",
-      "date": "2026-12-10",
-      "week": 2,
-      "screens": [
-        {
-          "id": "PLAN-01",
-          "name": "Mis planes",
-          "kind": "pantalla",
-          "variants": "Próxima sesión, invitaciones, grupos de planes y ritmos de visionado."
-        },
-        {
-          "id": "PLAN-02",
-          "name": "Elegir tipo de plan",
-          "kind": "hoja",
-          "variants": "Crear sesión de cine o ritmo para ponerse al día."
-        }
-      ],
-      "acceptance": [
-        "Abrir editores/detalles desde Calendario; representar lista vacía y ver todos."
-      ],
+      "date": null,
+      "week": null,
+      "screens": [],
+      "acceptance": [],
       "sources": [
         "specs/screens.md",
         "specs/ui-plan.md"
       ],
-      "dependencies": [
-        "AST-044"
-      ],
+      "dependencies": [],
       "labels": [
-        "ui",
-        "wireframe"
+        "out-of-scope"
       ],
       "issue": 45,
-      "url": "https://github.com/IvanNV31/astra/issues/45"
+      "url": "https://github.com/IvanNV31/astra/issues/45",
+      "status": "out-of-scope",
+      "scopeNote": "Mis planes y el selector de planes de cine quedan fuera."
     },
     {
       "id": "AST-046",
       "title": "Wireframe de crear una sesión de cine",
-      "date": "2026-12-10",
-      "week": 2,
-      "screens": [
-        {
-          "id": "PLAN-03",
-          "name": "Crear sesión / plan de cine",
-          "kind": "hoja",
-          "variants": "Nombre, fecha, hora, título y selección de acompañante."
-        }
-      ],
-      "acceptance": [
-        "Validar campos y simular crear/invitar; reflejar el plan en Mis planes."
-      ],
+      "date": null,
+      "week": null,
+      "screens": [],
+      "acceptance": [],
       "sources": [
         "specs/screens.md",
         "specs/ui-plan.md"
       ],
-      "dependencies": [
-        "AST-045"
-      ],
+      "dependencies": [],
       "labels": [
-        "ui",
-        "wireframe"
+        "out-of-scope"
       ],
       "issue": 46,
-      "url": "https://github.com/IvanNV31/astra/issues/46"
+      "url": "https://github.com/IvanNV31/astra/issues/46",
+      "status": "out-of-scope",
+      "scopeNote": "Las sesiones/planes de cine quedan fuera."
     },
     {
       "id": "AST-047",
       "title": "Wireframe de detalle y reprogramación de plan",
-      "date": "2026-12-10",
-      "week": 2,
-      "screens": [
-        {
-          "id": "PLAN-04",
-          "name": "Detalle de sesión de cine",
-          "kind": "hoja",
-          "variants": "Invitado, confirmado, propuestas, rechazado y cancelación; anfitrión/invitado."
-        },
-        {
-          "id": "PLAN-05",
-          "name": "Cambiar o proponer fecha",
-          "kind": "panel",
-          "variants": "Formulario contextual de reprogramación y confirmación de cancelación."
-        }
-      ],
-      "acceptance": [
-        "Simular aceptar, rechazar, proponer, mantener fecha y cancelar, mostrando el estado resultante."
-      ],
+      "date": null,
+      "week": null,
+      "screens": [],
+      "acceptance": [],
       "sources": [
         "specs/screens.md",
         "specs/ui-plan.md"
       ],
-      "dependencies": [
-        "AST-046"
-      ],
+      "dependencies": [],
       "labels": [
-        "ui",
-        "wireframe"
+        "out-of-scope"
       ],
       "issue": 47,
-      "url": "https://github.com/IvanNV31/astra/issues/47"
+      "url": "https://github.com/IvanNV31/astra/issues/47",
+      "status": "out-of-scope",
+      "scopeNote": "Reprogramación y detalle de planes de cine quedan fuera."
     },
     {
       "id": "AST-048",
       "title": "Wireframe de crear y ajustar ritmo de visionado",
-      "date": "2026-12-11",
-      "week": 2,
-      "screens": [
-        {
-          "id": "PACE-01",
-          "name": "Crear / ajustar ritmo",
-          "kind": "hoja",
-          "variants": "Serie, temporada, fecha inicial, días, hora, minutos y fecha objetivo; selección de inicio."
-        }
-      ],
-      "acceptance": [
-        "Representar ritmos propios y por objetivo, validar combinaciones y simular guardar."
-      ],
+      "date": null,
+      "week": null,
+      "screens": [],
+      "acceptance": [],
       "sources": [
         "specs/screens.md",
         "specs/ui-plan.md"
       ],
-      "dependencies": [
-        "AST-045"
-      ],
+      "dependencies": [],
       "labels": [
-        "ui",
-        "wireframe"
+        "out-of-scope"
       ],
       "issue": 48,
-      "url": "https://github.com/IvanNV31/astra/issues/48"
+      "url": "https://github.com/IvanNV31/astra/issues/48",
+      "status": "out-of-scope",
+      "scopeNote": "Los ritmos de visionado quedan fuera."
     },
     {
       "id": "AST-049",
       "title": "Wireframe de detalle de ritmo y progreso",
-      "date": "2026-12-11",
-      "week": 2,
-      "screens": [
-        {
-          "id": "PACE-02",
-          "name": "Detalle de ritmo",
-          "kind": "hoja",
-          "variants": "Bloques de episodios, avance, pausado/finalizado y ajuste; confirmar eliminación."
-        }
-      ],
-      "acceptance": [
-        "Simular completar bloque, deshacer, pausar, reanudar y eliminar; enlazar al editor."
-      ],
+      "date": null,
+      "week": null,
+      "screens": [],
+      "acceptance": [],
       "sources": [
         "specs/screens.md",
         "specs/ui-plan.md"
       ],
-      "dependencies": [
-        "AST-048"
-      ],
+      "dependencies": [],
       "labels": [
-        "ui",
-        "wireframe"
+        "out-of-scope"
       ],
       "issue": 49,
-      "url": "https://github.com/IvanNV31/astra/issues/49"
+      "url": "https://github.com/IvanNV31/astra/issues/49",
+      "status": "out-of-scope",
+      "scopeNote": "El detalle de ritmos y sus bloques de progreso quedan fuera."
     },
     {
       "id": "AST-050",
       "title": "Wireframe de reproducción individual",
-      "date": "2026-12-11",
-      "week": 2,
-      "screens": [
-        {
-          "id": "CINE-01",
-          "name": "Reproducción individual",
-          "kind": "diálogo",
-          "variants": "Selección de fuente/servidor, temporada y episodio, continuar y error de reproductor."
-        }
-      ],
-      "acceptance": [
-        "Mostrar reproductor como bloque simulado y controles locales; no cargar streams externos.",
-        "Abrir desde ficha/continuar viendo y representar recuperación tras error."
-      ],
+      "date": null,
+      "week": null,
+      "screens": [],
+      "acceptance": [],
       "sources": [
         "specs/screens.md",
         "specs/ui-plan.md"
       ],
-      "dependencies": [
-        "AST-017"
-      ],
+      "dependencies": [],
       "labels": [
-        "ui",
-        "wireframe"
+        "out-of-scope"
       ],
       "issue": 50,
-      "url": "https://github.com/IvanNV31/astra/issues/50"
+      "url": "https://github.com/IvanNV31/astra/issues/50",
+      "status": "out-of-scope",
+      "scopeNote": "Los reproductores de streaming quedan fuera."
     },
     {
       "id": "AST-051",
       "title": "Wireframe de invitación a sala compartida",
-      "date": "2026-12-11",
-      "week": 2,
-      "screens": [
-        {
-          "id": "CINE-02",
-          "name": "Invitar a ver juntos",
-          "kind": "pantalla/diálogo",
-          "variants": "/cinema/nueva y ruta interceptada; amigo, título y temporada/episodio."
-        }
-      ],
-      "acceptance": [
-        "Representar página completa y diálogo sobre ficha; simular crear sala y amigos no disponibles."
-      ],
+      "date": null,
+      "week": null,
+      "screens": [],
+      "acceptance": [],
       "sources": [
         "specs/screens.md",
         "specs/ui-plan.md"
       ],
-      "dependencies": [
-        "AST-050",
-        "AST-034"
-      ],
+      "dependencies": [],
       "labels": [
-        "ui",
-        "wireframe"
+        "out-of-scope"
       ],
       "issue": 51,
-      "url": "https://github.com/IvanNV31/astra/issues/51"
+      "url": "https://github.com/IvanNV31/astra/issues/51",
+      "status": "out-of-scope",
+      "scopeNote": "Las invitaciones para ver juntos en salas de cine quedan fuera."
     },
     {
       "id": "AST-052",
       "title": "Wireframe de sala de cine compartida y chat",
-      "date": "2026-12-12",
-      "week": 2,
-      "screens": [
-        {
-          "id": "CINE-03",
-          "name": "Sala de cine compartida",
-          "kind": "pantalla",
-          "variants": "/cinema/[id], anfitrión/invitado, espera/listos, controles y siguiente episodio."
-        },
-        {
-          "id": "CINE-04",
-          "name": "Chat de sala",
-          "kind": "panel",
-          "variants": "Mensajes, badge, envío simulado y errores; sala cerrada, expirada o abandonada."
-        }
-      ],
-      "acceptance": [
-        "Recorrer estados de sala con fixtures y chat local; no conectar Realtime ni reproductores externos."
-      ],
+      "date": null,
+      "week": null,
+      "screens": [],
+      "acceptance": [],
       "sources": [
         "specs/screens.md",
         "specs/ui-plan.md"
       ],
-      "dependencies": [
-        "AST-051"
-      ],
+      "dependencies": [],
       "labels": [
-        "ui",
-        "wireframe"
+        "out-of-scope"
       ],
       "issue": 52,
-      "url": "https://github.com/IvanNV31/astra/issues/52"
+      "url": "https://github.com/IvanNV31/astra/issues/52",
+      "status": "out-of-scope",
+      "scopeNote": "Las salas compartidas y su chat quedan fuera."
     },
     {
       "id": "AST-053",
-      "title": "Wireframe del panel de administración",
-      "date": "2026-12-12",
+      "title": "Desplegar aplicación y backend con CI en verde",
+      "date": "2026-12-11",
       "week": 2,
-      "screens": [
-        {
-          "id": "ADMIN-01",
-          "name": "Administración de usuarios",
-          "kind": "pantalla",
-          "variants": "Búsqueda de usuario y permiso de importación; acceso restringido a administrador."
-        }
-      ],
+      "screens": [],
       "acceptance": [
-        "Cambiar rol desde fixtures para comprobar acceso permitido/denegado; simular conceder/quitar importación."
+        "Publicar migraciones y Edge Functions en el entorno de entrega y configurar secretos sin subirlos al repo.",
+        "Desplegar la aplicación en Vercel solo si el CI correspondiente pasa.",
+        "Configurar dominios/redirects Auth y comprobar el recorrido principal en el despliegue.",
+        "Documentar URL, configuración, versión desplegada y procedimiento de recuperación."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-035"
+        "AST-020",
+        "AST-027"
       ],
       "labels": [
-        "ui",
-        "wireframe"
+        "infra",
+        "backend",
+        "test"
       ],
       "issue": 53,
-      "url": "https://github.com/IvanNV31/astra/issues/53"
+      "url": "https://github.com/IvanNV31/astra/issues/53",
+      "status": "planned"
     },
     {
       "id": "AST-054",
-      "title": "Wireframe del flujo de importación",
+      "title": "Realizar feedback y corregir incidencias de entrega",
       "date": "2026-12-12",
       "week": 2,
-      "screens": [
-        {
-          "id": "IMPORT-01",
-          "name": "Entrada a Importar",
-          "kind": "pantalla",
-          "variants": "Acceso desde ajustes y estado de permiso."
-        },
-        {
-          "id": "IMPORT-02",
-          "name": "Seleccionar archivo",
-          "kind": "paso",
-          "variants": "Entrada CSV/XLSX y sesión pendiente simulada."
-        },
-        {
-          "id": "IMPORT-03",
-          "name": "Mapear columnas",
-          "kind": "paso",
-          "variants": "Nombre, tipo, nota y reseña; cabecera y previsualización."
-        },
-        {
-          "id": "IMPORT-04",
-          "name": "Resolver títulos",
-          "kind": "paso",
-          "variants": "Progreso y errores simulados."
-        },
-        {
-          "id": "IMPORT-05",
-          "name": "Revisar coincidencias y resultado",
-          "kind": "paso",
-          "variants": "Ambiguos, no encontrados, descartar, seleccionar y terminar."
-        }
-      ],
+      "screens": [],
       "acceptance": [
-        "Recorrer el flujo con un archivo de ejemplo local y reiniciar/reanudar fixtures; no escribir en Supabase."
+        "Iván prueba la app desplegada y se registran sus hallazgos en este issue o los ya relacionados.",
+        "Corregir fallos mediante PRs y ejecutar la regresión pertinente.",
+        "Cerrar cada hallazgo con evidencia verificable; no crear nuevos issues sin petición expresa."
       ],
       "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
-        "AST-053",
-        "AST-013"
+        "AST-053"
       ],
       "labels": [
-        "ui",
-        "wireframe"
+        "test",
+        "feature"
       ],
       "issue": 54,
-      "url": "https://github.com/IvanNV31/astra/issues/54"
+      "url": "https://github.com/IvanNV31/astra/issues/54",
+      "status": "planned"
     },
     {
       "id": "AST-055",
-      "title": "Wireframe de instalación PWA",
-      "date": "2026-12-12",
+      "title": "Completar PWA instalable y comportamiento sin conexión",
+      "date": "2026-12-09",
       "week": 2,
       "screens": [
         {
@@ -1826,172 +1733,114 @@
         }
       ],
       "acceptance": [
-        "Poder previsualizar las tres variantes sin depender del dispositivo; simular omitir y completar."
+        "Añadir manifest, iconos, service worker y experiencia instalable en móvil/escritorio.",
+        "Cachear el shell y recursos públicos con actualización versionada; no cachear respuestas privadas de otra cuenta.",
+        "Definir y mostrar el estado sin conexión de manera explícita; probar instalación y actualización.",
+        "Documentar qué funciones requieren conexión y comprobar el despliegue HTTPS."
       ],
       "sources": [
-        "specs/screens.md",
-        "specs/ui-plan.md"
-      ],
-      "dependencies": [
-        "AST-003"
-      ],
-      "labels": [
-        "ui",
-        "wireframe"
-      ],
-      "issue": 55,
-      "url": "https://github.com/IvanNV31/astra/issues/55"
-    },
-    {
-      "id": "AST-056",
-      "title": "Wireframe de novedades y aviso inicial de notificaciones",
-      "date": "2026-12-13",
-      "week": 2,
-      "screens": [
-        {
-          "id": "SYS-03",
-          "name": "Novedades de versión",
-          "kind": "diálogo",
-          "variants": "Variante Astra y Astra Cinema según permiso; aviso de actualización."
-        },
-        {
-          "id": "SYS-04",
-          "name": "Aviso inicial de notificaciones",
-          "kind": "diálogo",
-          "variants": "Permitir o posponer, sin solicitar permiso real."
-        }
-      ],
-      "acceptance": [
-        "Abrir cada variante desde el índice de revisión y cerrar sin bloquear la navegación."
-      ],
-      "sources": [
-        "specs/screens.md",
-        "specs/ui-plan.md"
-      ],
-      "dependencies": [
-        "AST-003"
-      ],
-      "labels": [
-        "ui",
-        "wireframe"
-      ],
-      "issue": 56,
-      "url": "https://github.com/IvanNV31/astra/issues/56"
-    },
-    {
-      "id": "AST-057",
-      "title": "Wireframe de evento Mundial 2026",
-      "date": "2026-12-13",
-      "week": 2,
-      "screens": [
-        {
-          "id": "EVENT-01",
-          "name": "Ficha del Mundial 2026",
-          "kind": "variante",
-          "variants": "Título especial de tipo deportes, partidos por fase y puntuación de partidos."
-        }
-      ],
-      "acceptance": [
-        "Abrir desde Descubrir y desde el índice de revisión aunque la fecha real no active el evento.",
-        "Mostrar fases y partidos con fixtures; conservar la distinción entre deporte, serie y película."
-      ],
-      "sources": [
-        "specs/screens.md",
-        "specs/ui-plan.md"
-      ],
-      "dependencies": [
-        "AST-017",
-        "AST-019"
-      ],
-      "labels": [
-        "ui",
-        "wireframe"
-      ],
-      "issue": 57,
-      "url": "https://github.com/IvanNV31/astra/issues/57"
-    },
-    {
-      "id": "AST-058",
-      "title": "Verificar navegación completa y cerrar el wireframe",
-      "date": "2026-12-13",
-      "week": 2,
-      "screens": [],
-      "acceptance": [
-        "Recorrer todos los IDs del inventario desde el índice de revisión y sus accesos de producto.",
-        "Comprobar móvil 390px, tablet 768px y escritorio 1440px, sin desbordamientos que oculten acciones.",
-        "Verificar teclado, foco, volver, cierre de overlays y estados aplicables.",
-        "Ejecutar lint/build y pruebas pertinentes de flujos; dejar evidencia real y pendientes conocidos.",
-        "Actualizar README, CHANGELOG y un único hito de AI Development Log al cierre de esta fase."
-      ],
-      "sources": [
-        "specs/screens.md",
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
         "specs/ui-plan.md"
       ],
       "dependencies": [
         "AST-002",
-        "AST-003",
-        "AST-004",
-        "AST-005",
-        "AST-006",
-        "AST-007",
-        "AST-008",
-        "AST-009",
-        "AST-010",
-        "AST-011",
-        "AST-012",
-        "AST-013",
-        "AST-014",
-        "AST-015",
-        "AST-016",
-        "AST-017",
-        "AST-018",
-        "AST-019",
+        "AST-003"
+      ],
+      "labels": [
+        "feature",
+        "infra",
+        "ui",
+        "test"
+      ],
+      "issue": 55,
+      "url": "https://github.com/IvanNV31/astra/issues/55",
+      "status": "planned"
+    },
+    {
+      "id": "AST-056",
+      "title": "Completar specs, README y diagrama de arquitectura final",
+      "date": "2026-12-12",
+      "week": 2,
+      "screens": [],
+      "acceptance": [
+        "Actualizar outcome, scope, reglas, criterios, API y modelo de datos para lo realmente entregado.",
+        "Entregar diagrama de arquitectura final y descripción de componentes/datos/despliegue.",
+        "Documentar ejecución, variables, pruebas, roles y límites conocidos en README.",
+        "Actualizar CHANGELOG y AI Development Log por hitos reales, sin atribuciones humanas inventadas."
+      ],
+      "sources": [
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
+        "specs/ui-plan.md"
+      ],
+      "dependencies": [
+        "AST-001",
+        "AST-053"
+      ],
+      "labels": [
+        "docs",
+        "planning"
+      ],
+      "issue": 56,
+      "url": "https://github.com/IvanNV31/astra/issues/56",
+      "status": "planned"
+    },
+    {
+      "id": "AST-057",
+      "title": "Wireframe de evento Mundial 2026",
+      "date": null,
+      "week": null,
+      "screens": [],
+      "acceptance": [],
+      "sources": [
+        "specs/screens.md",
+        "specs/ui-plan.md"
+      ],
+      "dependencies": [],
+      "labels": [
+        "out-of-scope"
+      ],
+      "issue": 57,
+      "url": "https://github.com/IvanNV31/astra/issues/57",
+      "status": "out-of-scope",
+      "scopeNote": "El Mundial y cualquier evento deportivo quedan fuera por decisión expresa de Iván."
+    },
+    {
+      "id": "AST-058",
+      "title": "Validar entrega funcional completa",
+      "date": "2026-12-13",
+      "week": 2,
+      "screens": [],
+      "acceptance": [
+        "Comprobar acceso, catálogo real, ficha, notas, listas personales/compartidas, comparación, recomendaciones y calendario.",
+        "Verificar PWA instalable, aislamiento RLS, permisos y ausencia de secretos en cliente/repositorio.",
+        "Obtener CI en verde y recorrido de aceptación correcto en la URL desplegada.",
+        "Entregar documentación, diagramas, historial y evidencia del proceso coherentes con el código.",
+        "No aceptar como terminado un flujo con datos de prueba donde se requieren datos reales."
+      ],
+      "sources": [
+        "specs/scope.md",
+        "specs/acceptance-criteria.md",
+        "specs/ui-plan.md"
+      ],
+      "dependencies": [
         "AST-020",
-        "AST-021",
-        "AST-022",
-        "AST-023",
-        "AST-024",
-        "AST-025",
-        "AST-026",
         "AST-027",
-        "AST-028",
-        "AST-029",
-        "AST-030",
-        "AST-031",
-        "AST-032",
-        "AST-033",
-        "AST-034",
-        "AST-035",
-        "AST-036",
-        "AST-037",
-        "AST-038",
-        "AST-039",
-        "AST-040",
-        "AST-041",
-        "AST-042",
-        "AST-043",
-        "AST-044",
-        "AST-045",
-        "AST-046",
-        "AST-047",
-        "AST-048",
-        "AST-049",
-        "AST-050",
-        "AST-051",
-        "AST-052",
         "AST-053",
         "AST-054",
         "AST-055",
-        "AST-056",
-        "AST-057"
+        "AST-056"
       ],
       "labels": [
         "test",
-        "ui",
-        "wireframe"
+        "docs"
       ],
       "issue": 58,
-      "url": "https://github.com/IvanNV31/astra/issues/58"
+      "url": "https://github.com/IvanNV31/astra/issues/58",
+      "status": "planned"
     }
-  ]
+  ],
+  "deliveryDate": "2026-12-13",
+  "scopeConfirmed": "Acceso, catálogo, puntuaciones, listas personales/compartidas, recomendaciones, PWA y calendario. Configuración sencilla. Sin cine, red social, administración ni Mundial."
 }

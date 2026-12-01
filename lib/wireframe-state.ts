@@ -20,7 +20,7 @@ export type Action =
   | { type: "reset" }
   | { type: "restore"; value: DemoState };
 
-const validRating = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 5 && Number.isInteger(value * 2);
+const validRating = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && (value === 0 || value >= 1) && value <= 5 && Number.isInteger(value * 2);
 export const average = (values: number[]) => {
   const scored = values.filter(v => v > 0);
   return scored.length ? Math.round(scored.reduce((sum, v) => sum + v, 0) / scored.length * 10) / 10 : 0;

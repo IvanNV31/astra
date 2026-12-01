@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X, Image as ImageIcon } from "lucide-react";
 import { KIND_LABELS, type Title } from "@/lib/demo-data";
 
@@ -19,14 +19,15 @@ export function Stars({ value, count = 5 }: { value: number; count?: number }) {
 }
 
 export function RatingInput({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
+  const id = useId();
   return <div className="rating-input"><div className="rating-buttons" role="group" aria-label={label}>
     {[1, 2, 3, 4, 5].map(n => <button type="button" key={n} aria-label={`Puntuar ${n} ${n === 1 ? "estrella" : "estrellas"}`} onClick={event => {
       const rect = event.currentTarget.getBoundingClientRect();
-      onChange(event.detail && event.clientX - rect.left < rect.width / 2 ? n - 0.5 : n);
+      onChange(event.detail && event.clientX - rect.left < rect.width / 2 ? Math.max(1, n - 0.5) : n);
     }}><Stars value={Math.max(0, Math.min(1, value - n + 1))} count={1} /></button>)}
-    </div><label className="sr-only" htmlFor={`score-${label}`}>{label}: nota exacta</label>
-    <select id={`score-${label}`} aria-label={`${label}: nota exacta`} value={value} onChange={e => onChange(Number(e.target.value))}>
-      {Array.from({ length: 11 }, (_, n) => <option key={n} value={n / 2}>{n === 0 ? "Sin puntuar" : `${String(n / 2).replace(".", ",")} / 5`}</option>)}
+    </div><label className="sr-only" htmlFor={id}>{label}: nota exacta</label>
+    <select id={id} aria-label={`${label}: nota exacta`} value={value} onChange={e => onChange(Number(e.target.value))}>
+      {[0, ...Array.from({ length: 9 }, (_, n) => 1 + n / 2)].map(score => <option key={score} value={score}>{score === 0 ? "Sin puntuar" : `${String(score).replace(".", ",")} / 5`}</option>)}
     </select>
   </div>;
 }

@@ -2,12 +2,14 @@
 
 ## Sin publicar
 
+- Plan de entrega funcional completo en dos semanas, con calendario, backend, pruebas y despliegue.
+- Reutilización de los 58 issues: 40 tareas de entrega y 18 fuera de alcance, sin issues nuevos.
+- Specs iniciales de resultado, alcance, reglas, arquitectura, datos y API.
 - Primer wireframe navegable con cinco accesos principales, colección y configuración sencilla.
 - Búsqueda local, filtros, fichas, notas con medias estrellas, favoritas, Por ver y listas personales.
 - Calendario de ejemplo, perfil y acceso de demostración.
 - Preferencias y colección persistidas en el navegador; temas claro/oscuro neutros.
 - Base Next.js/TypeScript, CI y ocho pruebas de la lógica local.
 - Preparación del repositorio para desarrollar la UI de Astra como wireframe.
-- Inventario de 83 superficies de la UI, incluidas vistas internas y variantes por permisos.
-- Plan de 58 tareas en dos semanas, con criterios de aceptación y dependencias.
+- Inventario de las pantallas incluidas en el alcance confirmado y dependencias de implementación.
 - Plantillas de issues/PRs y publicación reanudable del backlog mediante GitHub CLI.

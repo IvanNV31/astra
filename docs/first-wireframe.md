@@ -29,4 +29,6 @@ Las fechas, catálogo, actividad, recomendaciones y participantes compartidos so
 
 ## Pendiente
 
-Configuración avanzada, edición completa de listas/perfil, permisos e invitaciones reales, feed, ritmos, salas y demás UI secundaria. La autenticación y los servicios externos se integrarán después. Estos pendientes conservan sus issues existentes.
+Auth, catálogo, notas/listas persistidas, permisos de listas compartidas, recomendaciones, calendario real y PWA se completan dentro de las dos semanas, según `specs/ui-plan.md`. Las versiones de ejemplo de este corte no cierran esos criterios.
+
+Cine, ritmos, feed, administración, importaciones, Mundial y configuración avanzada quedan fuera. El recorte de alcance se refleja en los issues existentes.

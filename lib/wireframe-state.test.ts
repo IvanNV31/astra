@@ -18,7 +18,7 @@ test("el promedio excluye temporadas sin puntuar y se conserva al recargar", () 
 });
 test("ignora puntuaciones inválidas y temporadas inexistentes", () => {
   const state = initialState();
-  for (const rating of [NaN, Infinity, -1, 5.5, 3.2]) assert.deepEqual(reducer(state, { type: "rate", id: "dune", rating }), state);
+  for (const rating of [NaN, Infinity, -1, 0.5, 5.5, 3.2]) assert.deepEqual(reducer(state, { type: "rate", id: "dune", rating }), state);
   assert.deepEqual(reducer(state, { type: "rate", id: "frieren", rating: 4, season: 99 }), state);
 });
 test("una lista no admite duplicados y quitar un título conserva el catálogo", () => {
