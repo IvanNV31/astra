@@ -6,7 +6,6 @@ Astra es una aplicación web para llevar un registro de las películas, series y
 
 La etapa actual se centra en construir un wireframe navegable para revisar las pantallas y los recorridos de Astra con datos de ejemplo.
 
-
 ## Documentación
 
 - [Inventario de pantallas](specs/screens.md)
