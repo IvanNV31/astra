@@ -1,48 +1,45 @@
-# Plan de UI en dos semanas
+# Plan de entrega funcional en dos semanas
 
-Petición de Iván: desarrollar primero la UI como wireframe y avanzar pantalla por pantalla. Este plan cubre dos semanas naturales, incluidos los fines de semana, del **30 de noviembre al 13 de diciembre de 2026**, en horario de Panamá. Es una secuencia de trabajo propuesta, no evidencia de trabajo completado ni una garantía de duración.
+**Objetivo: app funcionando con datos reales, pruebas y despliegue al 13 de diciembre de 2026.** El wireframe es una primera actividad; no ocupa todo el calendario. Semanas naturales: 30 de noviembre–6 de diciembre y 7–13 de diciembre, horario de Panamá.
 
-## Entregable
+Alcance confirmado: acceso, catálogo, fichas, puntuaciones, listas personales y compartidas, recomendaciones, PWA y calendario; configuración sencilla. [Alcance completo](scope.md).
 
-Un wireframe navegable con la jerarquía, estructura, proporciones y recorridos de Astra. Se escribirán componentes nuevos, con bloques neutros para imágenes, fixtures locales y simulación de las acciones. Las pantallas condicionales tendrán acceso desde un índice de revisión. Las diferencias móvil/escritorio se conservarán.
+## Semana 1 · Base y flujo principal real
 
-La integración con Supabase, TMDB, AniList, LLM, correo, notificaciones reales, Realtime y reproductores queda para una fase posterior. El alcance completo de la app final se decidirá con el inventario; esta fase solo representa la UI. La propuesta estática de ADN queda documentada como propuesta, sin convertirla en una pantalla integrada.
+Auth y perfiles, Supabase con migraciones/RLS, catálogo por TMDB/AniList, fichas, notas y listas personales. Cierre: una cuenta puede registrarse, buscar un título real, puntuarlo por película/temporada y guardarlo en su lista; CI de base en verde. La primera UI ya puede revisarse mientras se conectan los servicios.
 
-## Semana 1 · 30 de noviembre–6 de diciembre
+## Semana 2 · Funciones restantes, calidad y entrega
 
-Arranque técnico, navegación y componentes; autenticación, colección, descubrimiento, fichas, puntuaciones y listas. Cierre: recorrido autenticación simulada → buscar → ficha → puntuar → guardar → compartir/comparar, con datos de prueba.
+Listas compartidas con permisos y comparación, recomendaciones con LLM, calendario real y PWA; pruebas de negocio/RLS y E2E, despliegue y feedback. Cierre: recorrido completo en producción y entregables documentados.
 
-## Semana 2 · 7–13 de diciembre
+## Orden de trabajo y fechas objetivo
 
-Perfil y conexiones, ajustes, comunidad, notificaciones, calendario, planes, ritmos, reproducción, salas, administración, importación, PWA y estados de sistema. Cierre: todas las superficies del inventario accesibles y revisión de navegación y tamaños.
+Las fechas son de planificación; las dependencias del backlog determinan el orden. Varias tareas pequeñas comparten jornada y no equivalen a una jornada completa cada una.
 
-## Secuencia diaria
-
-| Fecha | Issues | Trabajo |
+| Fecha | Issues | Resultado del día |
 |---|---|---|
-| 2026-11-30 | AST-001, AST-002, AST-003, AST-004, AST-005 | Preparar inventario completo y backlog de dos semanas; Inicializar la aplicación para el wireframe; Construir componentes base y navegación móvil/escritorio; inicio de sesión; registro |
-| 2026-12-01 | AST-006, AST-007, AST-008, AST-009 | acceso mediante código de correo; recuperación de contraseña; Inicio y colección Puntuadas; títulos Viendo |
-| 2026-12-02 | AST-010, AST-011, AST-012, AST-013 | lista Por ver; Favoritas; Descubrir y sus recomendaciones; búsqueda de catálogo |
-| 2026-12-03 | AST-014, AST-015, AST-016, AST-017 | filtros de Descubrir; ¿Qué vemos hoy?; ficha de película; ficha de serie y anime |
-| 2026-12-04 | AST-018, AST-019, AST-020, AST-021 | puntuación y reseña de película; puntuación de series y episodios; lectura de reseñas y privacidad de título; hub Mis listas |
-| 2026-12-05 | AST-022, AST-023, AST-024, AST-025 | crear y editar una lista; añadir títulos a una lista; selector Guardar en listas; detalle de lista personal y compartida |
-| 2026-12-06 | AST-026, AST-027, AST-028, AST-029 | lista Ranking; Tier list; compartir lista y gestionar miembros; comparación de puntuaciones en lista |
-| 2026-12-07 | AST-030, AST-031, AST-032, AST-033, AST-034 | mi perfil; edición de perfil y recorte de imágenes; favoritas y publicaciones del perfil; perfil público y colección ajena; conexiones y búsqueda de usuarios |
-| 2026-12-08 | AST-035, AST-036, AST-037, AST-038, AST-039 | ajustes y preferencias de escritorio; privacidad del perfil; apariencia; idioma y región; accesibilidad |
-| 2026-12-09 | AST-040, AST-041, AST-042, AST-043 | preferencias de notificaciones; feed Comunidad; publicar y adjuntar contenido; centro de notificaciones |
-| 2026-12-10 | AST-044, AST-045, AST-046, AST-047 | calendario y recordatorios por título; Mis planes y selector de plan; crear una sesión de cine; detalle y reprogramación de plan |
-| 2026-12-11 | AST-048, AST-049, AST-050, AST-051 | crear y ajustar ritmo de visionado; detalle de ritmo y progreso; reproducción individual; invitación a sala compartida |
-| 2026-12-12 | AST-052, AST-053, AST-054, AST-055 | sala de cine compartida y chat; panel de administración; flujo de importación; instalación PWA |
-| 2026-12-13 | AST-056, AST-057, AST-058 | novedades y aviso inicial de notificaciones; evento Mundial 2026; Verificar navegación completa y cerrar el wireframe |
+| 30 nov. | #1, #2, #3, #37; avance UI de #35 | Base y primer wireframe de pantallas principales; configuración simple |
+| 1 dic. | #6, #4, #5, #30 | Specs iniciales, Supabase/RLS, Auth y perfil |
+| 2 dic. | #7, #13, #14, #12 | Proxies con caché y búsqueda real en ambos catálogos |
+| 3 dic. | #16, #17 | Fichas reales y representación de temporadas |
+| 4 dic. | #18, #19, #8 | Calificaciones persistidas y colección personal |
+| 5 dic. | #9, #10, #11, #22, #21 | Seguimiento, Por ver, Favoritas y listas personales |
+| 6 dic. | #23, #24, #28 | Guardar títulos e invitaciones de listas |
+| 7 dic. | #25, #29, #31, #35 | Comparación compartida, Realtime y perfil básico completo |
+| 8 dic. | #26, #15 | Recomendaciones reales con explicación |
+| 9 dic. | #44, #55 | Calendario real y PWA instalable |
+| 10 dic. | #20, #27, #39 | Reglas/RLS, E2E y revisión de accesibilidad |
+| 11 dic. | #53 | Despliegue con CI en verde y comprobación remota |
+| 12 dic. | #54, #56 | Feedback, correcciones y documentación final |
+| 13 dic. | #58 | Regresión final y entrega funcional completa |
 
-## Cómo se cierra cada issue
+## Reglas de seguimiento
 
-- Superficies y variantes incluidas accesibles desde el índice y desde su entrada de producto cuando exista.
-- Acción principal y retorno demostrables con fixtures; sin pantallas de destino rotas.
-- Estados relevantes revisados, controles etiquetados y diálogo operable con teclado.
-- Revisión en móvil y escritorio, captura de evidencia y PR enlazado al issue.
-- No declarar integración real donde solo hay simulación.
+- Cada feature incluye UI, integración de datos, autorización y validación. Los issues de infraestructura/pruebas son dependencias explícitas.
+- No cerrar una feature porque su mock sea navegable. Registrar UI inicial como avance parcial.
+- Resolver bloqueos de proyecto/servicios y credenciales en la primera semana, no esperar al despliegue.
+- Si surge un fallo, registrarlo en el issue relacionado y corregirlo en PR. No crear nuevos issues salvo petición expresa.
+- No agregar funcionalidades fuera de alcance para llenar el calendario. Mundial y extras recortados no tienen milestone de entrega.
+- Si el avance real compromete la fecha, comunicarlo con el pendiente concreto; no declarar completado lo que no está probado.
 
-Si un issue no cabe en su jornada, se reprograma explícitamente en GitHub. No se cierran issues para ajustar artificialmente el calendario. El 14 de diciembre puede utilizarse como margen de correcciones si se conserva la entrega del contexto inicial; no se ha programado una automatización ni un despliegue.
-
-La matriz completa y los enlaces publicados están en [backlog.md](backlog.md); [backlog.json](backlog.json) conserva IDs, fechas sugeridas, dependencias, criterios y referencias verificables.
+Los criterios y dependencias de cada número están en [backlog.md](backlog.md) y [backlog.json](backlog.json).
