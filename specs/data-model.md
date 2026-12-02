@@ -1,6 +1,6 @@
 # Modelo de datos · AST-006
 
-Esquema implementado en `supabase/migrations/20261201000100_astra_schema.sql` y políticas en `20261201000200_astra_rls.sql`, verificado en Postgres local. La aplicación al proyecto alojado queda pendiente de identificar y revisar ese entorno. Los tipos del esquema se generan en `lib/database.types.ts`.
+Esquema implementado en `supabase/migrations/20261201000100_astra_schema.sql` y políticas en `20261201000200_astra_rls.sql`. Se verificó en Postgres local y se aplicó el 2 de diciembre de 2026 a `fwsbpmswvlgvqaccfisc` (Astra-Proyecto-Final), donde pasaron las 94 comprobaciones de restricciones y RLS. Evidencia: `docs/qa/ast-006-supabase.md`. Los tipos del esquema se generan en `lib/database.types.ts`.
 
 | Entidad | Datos / relaciones principales |
 |---|---|

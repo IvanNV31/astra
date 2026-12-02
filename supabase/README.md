@@ -38,15 +38,17 @@ Para trabajar posteriormente con Auth y la Data API, iniciar la pila completa co
 
 No se guardan valores reales en el repositorio. Las Edge Functions alojadas reciben las variables de Supabase de su plataforma. Un backend con `service_role` omite RLS y debe validar la sesión y la autorización antes de operar.
 
-## Aplicar al proyecto alojado
+## Proyecto alojado y siguientes migraciones
 
-Esta entrega está probada en local. Antes de aplicar al proyecto existente, identificar su referencia y revisar la versión de Postgres, sus tablas y su historial de migraciones. Si ya tiene tablas con estos nombres o usuarios existentes, preparar una migración de conciliación dentro de #6; no borrar ni sustituir datos. El trigger de perfiles se aplica a nuevas cuentas: no asigna nombres ni modifica las cuentas que ya existan.
+Las dos migraciones iniciales se aplicaron el 2 de diciembre de 2026 a [Astra-Proyecto-Final](https://supabase.com/dashboard/project/fwsbpmswvlgvqaccfisc), referencia `fwsbpmswvlgvqaccfisc`, URL pública `https://fwsbpmswvlgvqaccfisc.supabase.co`. Se comprobó previamente que el proyecto estaba vacío y usaba Postgres 17.12. Iván autorizó la ejecución en su sesión de Vivaldi; se utilizó SQL Editor sin leer ni copiar credenciales.
 
-Una vez revisado el destino, Iván puede autenticar el CLI sin compartir credenciales en el chat:
+El historial del CLI contiene `20261201000100_astra_schema` y `20261201000200_astra_rls`, con sus textos coincidentes con el repositorio. Se verificaron once tablas con RLS y las 94 aserciones de permisos/restricciones en el proyecto alojado; los fixtures se revirtieron. Data API conserva `private` fuera de los esquemas expuestos y tiene desactivada la concesión automática de permisos a tablas nuevas. Evidencia: `docs/qa/ast-006-supabase.md`.
+
+Para siguientes migraciones, Iván puede autenticar/vincular el CLI sin compartir credenciales en el chat. El registro inicial ya existe; no volver a ejecutar manualmente las dos migraciones:
 
 ```sh
 npx supabase login
-npx supabase link --project-ref REFERENCIA_DEL_PROYECTO
+npx supabase link --project-ref fwsbpmswvlgvqaccfisc
 npx supabase migration list --remote
 npx supabase db push --remote --dry-run
 npx supabase db push --remote
@@ -54,7 +56,7 @@ npx supabase db push --remote
 
 El último comando aplica cambios al proyecto alojado; se ejecuta después de revisar el resultado del dry run. No ejecutar `db reset --remote`. La configuración local de Auth no se publica automáticamente: revisar en el panel Site URL, redirects exactos y confirmación de correo según cada entorno. No activar login anónimo. La configuración del dominio final y despliegue se completa en #53.
 
-El issue #6 conserva pendiente la aplicación/verificación del entorno alojado hasta disponer del proyecto identificado. El PR de esta implementación se entrega como borrador mientras quede pendiente ese criterio.
+El frontend aún no utiliza esta base: sus variables públicas y la configuración Auth se conectan en #4/#5; los secretos de catálogo/LLM se configuran en #7/#26. El esquema y RLS de #6 están disponibles para revisión en PR #62; la integración del PR corresponde a Iván.
 
 ## Decisiones de seguridad
 

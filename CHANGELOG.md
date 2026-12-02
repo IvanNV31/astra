@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- AST-006: migraciones aplicadas a Astra-Proyecto-Final y 94 comprobaciones de restricciones/RLS correctas en Supabase alojado, con fixtures revertidos.
+
 - AST-006: esquema Supabase versionado, RLS por cuenta y permisos de listas para propietario/editor/lector.
 - Restricciones de identidad de catálogo, temporadas y medias estrellas; creación atómica de perfil desde Auth.
 - Pruebas pgTAP y de concurrencia del límite de cinco participantes, con validación de backend en CI.

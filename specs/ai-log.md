@@ -39,3 +39,12 @@ Se registran únicamente hitos relevantes y correcciones humanas reales. No es u
 - **Correcciones técnicas:** identidad de TMDB incluye tipo para no mezclar película/serie con igual ID; las notas usan numeric sin redondeo previo; las funciones privilegiadas residen en esquema no expuesto y autorizan antes de comprobar capacidad.
 - **Información de Iván:** existe un proyecto de Supabase; consultó cómo cambiarle el nombre. No se interpreta como autorización para elegir o alterar un proyecto sin identificarlo.
 - **Problemas y límites:** pendiente identificar/revisar el proyecto alojado, aplicar migraciones y configurar ese entorno. Las pruebas usan Postgres real con claims de identidad de prueba, no sesiones HTTP de Auth. La UI continúa con datos de ejemplo. El audit de instalación informa vulnerabilidades de dependencias de frontend ya presentes; detalle en evidencia QA, sin crear issues nuevos.
+
+## 2026-12-02 · AST-006: aplicación y verificación alojada
+
+- **Agente / rol:** Codex, Backend y QA. Trabajo de un agente, sin subagentes.
+- **Instrucción y autorización reales:** Iván proporcionó el proyecto `fwsbpmswvlgvqaccfisc` en Vivaldi y respondió «si hazlo» a la aplicación del SQL revisable de AST-006. Esta autorización corresponde al despliegue de base, no a fusionar el PR.
+- **Resultado:** inventario previo vacío en Postgres 17.12; aplicadas las dos migraciones en una transacción y registrado su historial. Se observaron once tablas, las once con RLS. Los textos alojados coinciden con los archivos del repositorio.
+- **Validación alojada:** 94 aserciones correctas y cero fallidas, ejecutadas con roles de Postgres y claims de prueba. La transacción se revirtió; una consulta posterior confirmó cero usuarios y cero filas de aplicación. Las pruebas de concurrencia conservan su evidencia local/CI, no se atribuyen al entorno alojado.
+- **Configuración:** Data API activa, `private` fuera de los esquemas expuestos y permisos automáticos para tablas nuevas desactivados, con persistencia comprobada tras recarga. No se leyeron archivos de entorno ni credenciales.
+- **Límites:** la UI mantiene datos de ejemplo. Inicio de sesión/registro HTTP, sus variables/redirects y los secretos de catálogo/LLM continúan en sus issues. Evidencia detallada en `docs/qa/ast-006-supabase.md`; PR #62 para revisión de Iván, sin fusión por el agente.
