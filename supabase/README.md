@@ -56,7 +56,7 @@ npx supabase db push --remote
 
 El último comando aplica cambios al proyecto alojado; se ejecuta después de revisar el resultado del dry run. No ejecutar `db reset --remote`. La configuración local de Auth no se publica automáticamente: revisar en el panel Site URL, redirects exactos y confirmación de correo según cada entorno. No activar login anónimo. La configuración del dominio final y despliegue se completa en #53.
 
-El frontend aún no utiliza esta base: sus variables públicas y la configuración Auth se conectan en #4/#5; los secretos de catálogo/LLM se configuran en #7/#26. El esquema y RLS de #6 están disponibles para revisión en PR #62; la integración del PR corresponde a Iván.
+AST-004 conecta el cliente a Auth con URL y clave publicable; su configuración y alcance de pruebas se describen en `docs/auth.md`. Registro y confirmación se integran en #5, y los secretos de catálogo/LLM en #7/#26. El esquema/RLS de #6 permanece en PR #62 para revisión e integración por Iván.
 
 ## Decisiones de seguridad
 

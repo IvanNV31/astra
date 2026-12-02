@@ -4,13 +4,13 @@ Astra es una aplicación web para llevar un registro de las películas, series y
 
 ## Etapa actual
 
-La etapa actual se centra en construir un wireframe navegable para revisar las pantallas y los recorridos de Astra con datos de ejemplo.
+La interfaz principal conserva datos de ejemplo para revisar pantallas y recorridos. El inicio/cierre de sesión ya utiliza Supabase Auth, con comprobación de usuario, restauración y pantallas privadas protegidas.
 
 El objetivo de las dos semanas es entregar la aplicación funcional con datos reales, backend, pruebas y despliegue. El wireframe es el primer corte de interfaz. El alcance incluye calendario; cine, red social, administración y Mundial quedan fuera.
 
-El primer corte incluye Inicio, Mis listas, Por ver, Favoritas, Viendo, Descubrir, Calendario, Perfil y Configuración. También permite abrir una ficha, puntuar por título o temporada, crear listas y guardar títulos. El acceso es de demostración.
+El primer corte incluye Inicio, Mis listas, Por ver, Favoritas, Viendo, Descubrir, Calendario, Perfil y Configuración. Permite explorar fichas, puntuaciones y listas de ejemplo después de iniciar sesión. El registro de cuentas se integra en #5.
 
-Configuración tiene nombre, @usuario, tema claro/oscuro y reducción de movimiento. Los cambios se guardan en este navegador. El catálogo y las fechas son ejemplos; todavía no hay autenticación ni servicios de catálogo conectados.
+Configuración muestra la identidad autenticada y permite claro/oscuro y reducción de movimiento. La edición de perfil continúa pendiente. El estado de ejemplo se guarda por cuenta y se limpia al cerrar o cambiar de usuario. Catálogo y fechas aún no están conectados a proveedores.
 
 ## Ejecutar
 
@@ -31,7 +31,7 @@ npm run build
 npm start
 ```
 
-`npm start` sirve la exportación de producción en [el puerto 4173](http://127.0.0.1:4173). No requiere variables de entorno para esta fase.
+`npm start` sirve la exportación de producción en [el puerto 4173](http://127.0.0.1:4173). El acceso requiere URL y clave publicable de Supabase en las variables indicadas en [Acceso y sesiones](docs/auth.md). La configuración incompleta mantiene bloqueadas las pantallas privadas.
 
 ## Base de datos · AST-006
 
@@ -45,7 +45,7 @@ npm run db:test
 npm run db:test:concurrency
 ```
 
-El entorno local está separado del proyecto alojado. Las pantallas todavía usan datos de ejemplo; su conexión a Auth y datos reales se aborda en los siguientes issues.
+El esquema ya está aplicado al proyecto alojado. Auth se conecta desde la aplicación; catálogo, notas y listas conservan datos de ejemplo hasta sus issues de integración. Las pruebas reales de acceso se ejecutan con `npm run auth:start` y `npm run test:auth`; instrucciones y límites en [Acceso y sesiones](docs/auth.md).
 
 ## Primer wireframe
 

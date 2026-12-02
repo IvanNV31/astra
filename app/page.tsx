@@ -1,5 +1,5 @@
-import AstraWireframe from "@/components/astra-wireframe";
+import AstraApp from "@/components/astra-app";
 
 export default function Page() {
-  return <AstraWireframe />;
+  return <AstraApp />;
 }
