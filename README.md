@@ -8,9 +8,11 @@ La interfaz principal conserva datos de ejemplo para revisar pantallas y recorri
 
 El objetivo de las dos semanas es entregar la aplicación funcional con datos reales, backend, pruebas y despliegue. El wireframe es el primer corte de interfaz. El alcance incluye calendario; cine, red social, administración y Mundial quedan fuera.
 
-El primer corte incluye Inicio, Mis listas, Por ver, Favoritas, Viendo, Descubrir, Calendario, Perfil y Configuración. Permite explorar fichas, puntuaciones y listas de ejemplo después de iniciar sesión. El registro de cuentas se integra en #5.
+El primer corte incluye Inicio, Mis listas, Por ver, Favoritas, Viendo, Descubrir, Calendario, Perfil y Configuración. Permite explorar fichas, puntuaciones y listas de ejemplo después de iniciar sesión. Registro (#5) y perfil mínimo (#30) consultan Supabase.
 
 El acceso incluye registro con @usuario único y confirmación por correo; antes de abrir la aplicación se verifica Auth y se lee el perfil propio. Configuración muestra esa identidad y permite claro/oscuro y reducción de movimiento. La edición de perfil continúa pendiente. El estado de ejemplo se guarda por cuenta y se limpia al cerrar o cambiar de usuario. Catálogo y fechas aún no están conectados a proveedores.
+
+Perfil muestra iniciales, nombre/@usuario reales, bienvenida, Configuración y cierre seguro. Un perfil ausente o que no puede cargarse permite reintentar o salir sin abrir datos privados. Perfil y Configuración empiezan a recuperar los colores originales de Astra; la extensión del tema al resto sigue en #37. [Validación de perfil](docs/qa/ast-030-perfil.md) y [capturas del hito](evidencias/03-perfil-minimo/README.md).
 
 ## Ejecutar
 

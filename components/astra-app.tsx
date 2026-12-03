@@ -1,20 +1,21 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { ArrowRight, LoaderCircle } from "lucide-react";
-import { AuthController } from "@/lib/auth-controller";
+import { AuthController, ProfileLoadError } from "@/lib/auth-controller";
 import { activateAccount, clearPrivateState } from "@/lib/demo-store";
 import { getSupabaseClient } from "@/lib/supabase-client";
 import { CHECK_EMAIL, register, registrationError } from "@/lib/registration";
 import AstraWireframe from "./astra-wireframe";
+import { ProfileError } from "./account-profile";
 
 function activate(user: User) {
   const metadata = user.user_metadata;
   const username = typeof metadata.username === "string" && /^[a-z0-9_]{3,20}$/.test(metadata.username)
     ? metadata.username : "usuario";
   const name = typeof metadata.display_name === "string" && metadata.display_name.trim()
-    ? metadata.display_name.trim().slice(0, 40) : user.email?.split("@")[0] || username;
+    ? metadata.display_name.trim() : user.email?.split("@")[0] || username;
   activateAccount({ id: user.id, name, username });
 }
 
@@ -22,8 +23,9 @@ export default function AstraApp() {
   const [confirmationError, setConfirmationError] = useState("");
   const [controller] = useState(() => new AuthController(getSupabaseClient()?.auth ?? null,
     { activate, clear: clearPrivateState, identity: async user => {
-      const result = await getSupabaseClient()!.from("profiles").select("id,username,display_name").eq("id", user.id).single();
-      if (result.error || !result.data || result.data.id !== user.id) throw new Error("Profile unavailable");
+      const result = await getSupabaseClient()!.from("profiles").select("id,username,display_name").eq("id", user.id).maybeSingle();
+      if (result.error) throw new ProfileLoadError("unavailable");
+      if (!result.data || result.data.id !== user.id) throw new ProfileLoadError("missing");
       return { ...user, user_metadata: { ...user.user_metadata, username: result.data.username, display_name: result.data.display_name } };
     } }));
   const auth = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getServerSnapshot);
@@ -46,11 +48,13 @@ export default function AstraApp() {
     return () => { window.removeEventListener("online", retry); document.removeEventListener("visibilitychange", visible); };
   }, [controller]);
 
-  if (auth.status === "signed-in" && auth.user) return <AstraWireframe key={auth.user.id}
-    onSignOut={() => {
-      window.history.replaceState(null, "", "#login");
-      void controller.signOut();
-    }} />;
+  const signOut = () => {
+    window.history.replaceState(null, "", "#login");
+    void controller.signOut();
+  };
+  if (auth.status === "signed-in" && auth.user) return <AstraWireframe key={auth.user.id} onSignOut={signOut} />;
+  if (auth.status === "profile-error") return <ProfileError message={auth.message}
+    onRetry={() => void controller.restore(true)} onSignOut={signOut} />;
 
   return <div className="astra" data-theme="light"><main className="login-page">
     <div className="login-card"><span className="login-symbol" aria-hidden="true">✦</span><h1>Astra</h1>
@@ -133,6 +137,8 @@ function RegistrationForm() {
 
 function LoginForm({ message, onSignIn }: { message: string; onSignIn: (email: string, password: string) => Promise<void> }) {
   const [busy, setBusy] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (message.startsWith("Sesión cerrada")) heading.current?.focus(); }, [message]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -147,7 +153,7 @@ function LoginForm({ message, onSignIn }: { message: string; onSignIn: (email: s
     }
   }
   const notice = message.startsWith("Sesión cerrada");
-  return <><form onSubmit={submit} aria-busy={busy}><h2>Iniciar sesión</h2>
+  return <><form onSubmit={submit} aria-busy={busy}><h2 ref={heading} tabIndex={-1}>Iniciar sesión</h2>
     <fieldset disabled={busy} className="auth-fields">
       <label className="field">Correo<input type="email" name="email" placeholder="tu@correo.com" autoComplete="email" required autoCapitalize="none" autoCorrect="off" /></label>
       <label className="field">Contraseña<input type="password" name="password" placeholder="Tu contraseña" autoComplete="current-password" required /></label>

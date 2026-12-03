@@ -43,7 +43,7 @@ test("register → actual email confirmation → session → database profile", 
     await new Promise(resolve => setTimeout(resolve, 500)); await route.continue();
   });
   const input = fixture(); await fill(page, { ...input, username: input.username.toUpperCase() });
-  await page.screenshot({ path: `docs/qa/ast-005-registration-${test.info().project.name}.png`, fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("registration.png"), fullPage: true });
   await page.getByLabel("Contraseña", { exact: true }).press("Enter");
   await expect(page.getByRole("button", { name: "Creando cuenta…" })).toBeDisabled();
   await expect(page.getByRole("heading", { name: "Revisa tu correo" })).toBeVisible();
@@ -54,7 +54,7 @@ test("register → actual email confirmation → session → database profile", 
   const profile = await admin.from("profiles").select("id,username,display_name").eq("id", user!.id).single();
   expect(profile.error).toBeNull();
   expect(profile.data).toEqual({ id: user!.id, username: input.username, display_name: "Registro QA" });
-  await page.screenshot({ path: `docs/qa/ast-005-confirmation-${test.info().project.name}.png`, fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("confirmation.png"), fullPage: true });
   // Prove UI identity comes from profiles, not stale user_metadata in the JWT.
   expect((await admin.from("profiles").update({ display_name: "Perfil real QA" }).eq("id", user!.id)).error).toBeNull();
   const link = await confirmation(input.email);
@@ -63,10 +63,10 @@ test("register → actual email confirmation → session → database profile", 
   await expect.poll(() => page.url()).not.toContain("access_token");
   await page.goto("/#perfil");
   await expect(page.getByRole("heading", { name: "Perfil real QA", exact: true })).toBeVisible();
-  await expect(page.locator(".profile-identity").getByText(`@${input.username}`, { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Mi perfil" }).getByText(`@${input.username}`, { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Perfil real QA", exact: true })).toBeVisible();
-  await page.screenshot({ path: `docs/qa/ast-005-profile-${test.info().project.name}.png`, fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("profile.png"), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("button", { name: "Abrir configuración", exact: true }).click();
   await page.getByRole("button", { name: "Cerrar sesión", exact: true }).first().click();

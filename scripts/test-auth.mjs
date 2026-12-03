@@ -21,8 +21,16 @@ if (!publicKey || !adminKey) throw new Error("Local Supabase Auth keys are unava
 const admin = createClient(url, adminKey, { auth: { persistSession: false, autoRefreshToken: false } });
 const accounts = [];
 const signupPrefix = `signup-${randomUUID().slice(0, 8)}-`;
+async function cleanupRequest(operation) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const result = await operation();
+    if (!result.error) return result;
+    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
+  }
+  throw new Error("Local Auth test cleanup failed after three attempts");
+}
 try {
-  for (const [label, name] of [["a", "Ana QA"], ["b", "Bruno QA"]]) {
+  for (const [label, name] of [["a", "Ana QA"], ["b", "Bruno QA"], ["c", "Ángela Núñez"]]) {
     const suffix = randomUUID().replaceAll("-", "").slice(0, 12);
     const email = `astra-${label}-${suffix}@example.test`;
     const password = `Test-${randomUUID()}-A1!`;
@@ -42,19 +50,18 @@ try {
     env[`${prefix}_ID`] = account.id; env[`${prefix}_EMAIL`] = account.email; env[`${prefix}_PASSWORD`] = account.password;
   }
   run("npm", ["run", "build"], { env, stdio: "inherit" });
-  run("playwright", ["test"], { env, stdio: "inherit" });
+  run("playwright", ["test", ...process.argv.slice(2)], { env, stdio: "inherit" });
 } finally {
+  // Known IDs can be removed even when a temporary listing failure occurs.
+  for (const account of accounts) await cleanupRequest(() => admin.auth.admin.deleteUser(account.id));
+  const signupIds = [];
   // Only this run's exact randomized namespace, including failed browser tests.
   for (let page = 1; ; page++) {
-    const result = await admin.auth.admin.listUsers({ page, perPage: 1000 });
-    if (result.error) throw new Error("Could not enumerate local test cleanup");
+    const result = await cleanupRequest(() => admin.auth.admin.listUsers({ page, perPage: 1000 }));
     for (const user of result.data.users) {
-      if (user.email?.startsWith(signupPrefix) && user.email.endsWith("@example.test")) accounts.push({ id: user.id });
+      if (user.email?.startsWith(signupPrefix) && user.email.endsWith("@example.test")) signupIds.push(user.id);
     }
     if (result.data.users.length < 1000) break;
   }
-  for (const account of accounts) {
-    const { error } = await admin.auth.admin.deleteUser(account.id);
-    if (error) throw new Error("Could not remove local Auth test user");
-  }
+  for (const id of signupIds) await cleanupRequest(() => admin.auth.admin.deleteUser(id));
 }
