@@ -51,6 +51,7 @@ El esquema de AST-006 y la migración de disponibilidad de AST-005 están aplica
 
 - [Alcance del primer corte](docs/first-wireframe.md)
 - [Validación y capturas](docs/qa/README.md)
+- [Evidencias visuales del avance por hitos](evidencias/README.md)
 
 ## Documentación
 

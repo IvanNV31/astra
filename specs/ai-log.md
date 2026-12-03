@@ -81,3 +81,10 @@ Se registran únicamente hitos relevantes y correcciones humanas reales. No es u
 - **Verificación:** tras recargar, SMTP seguía activado con Gmail, puerto 465, nombre Astra y remitente/usuario coincidentes. Después de sus pasos manuales de registro, se observó la aplicación autenticada con su nombre y @usuario; esta versión exige verificar Auth y leer el perfil propio antes de mostrarla.
 - **Límite:** no se inspeccionó el buzón ni se verificó otro destinatario externo. Se documenta la configuración y sesión observadas sin atribuir una comprobación independiente de entregabilidad.
 - **Corrección de referencias:** #30 es perfil mínimo; #31 es edición del perfil; #7 es catálogo TMDB/AniList. Se retiraron referencias erróneas a recuperación en #7.
+
+## 2026-12-03 · Archivo de evidencias y preferencia visual
+
+- **Petición real:** Iván indicó que no le gusta el color actual, preguntó cuándo se incorporará la interfaz del Astra original y pidió una carpeta de screenshots del avance, empezando por el wireframe.
+- **Resultado:** creada `evidencias/` con índice y dos hitos: primer wireframe (tres capturas del 30 de noviembre) y acceso/registro (seis capturas del 3 de diciembre). Se reutilizan las imágenes verificadas de `docs/qa/`, sin alterar originales ni sus fechas. Se documentan origen, datos de ejemplo y límites de las pruebas locales.
+- **Validación:** nueve copias verificadas byte a byte contra los originales. Revisión visual de las capturas de Inicio y Configuración; las seis de registro/perfil conservan la inspección de QA de AST-005.
+- **Dirección propuesta:** incorporar la identidad visual original en el próximo pase de perfil #30 y temas #37, manteniendo el alcance. No se modificó la interfaz ni el repositorio original en esta tarea.
