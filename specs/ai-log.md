@@ -66,7 +66,7 @@ Se registran únicamente hitos relevantes y correcciones humanas reales. No es u
 - **Resultado:** formulario con validación, disponibilidad de @usuario mediante booleano sin abrir perfiles, `signUp` con perfil atómico existente, confirmación por correo y lectura de `profiles` antes de mostrar la identidad. Errores traducidos, carga y contraseña limpiada; opción de reenvío conectada al proveedor.
 - **Corrección material:** volver a tener conexión desmontaba el formulario al comprobar una sesión anónima; ahora conserva el borrador sin guardar contraseñas. El cierre también invalida las lecturas pendientes del perfil.
 - **Validación:** 29 pruebas de lógica, 104 aserciones SQL, lint/tipos/build y 26 recorridos HTTP reales con Supabase local en móvil/escritorio. Se probó el correo de Mailpit, rechazo del enlace reutilizado, perfil actualizado en base, conflictos y dos registros concurrentes con un solo ganador y sin huérfanos. Cuentas de prueba eliminadas; capturas y límites en `docs/qa/ast-005-registro.md`.
-- **Límites:** migración adicional y redirects alojados pendientes. No se crearon cuentas de producción. Edición del perfil y recuperación conservan #30/#7; catálogo y colección continúan como ejemplos. No se atribuyen al entorno alojado las pruebas locales ni se afirma haber validado el reenvío exitoso o la configuración sin confirmación.
+- **Límites:** migración adicional y redirects alojados pendientes. No se crearon cuentas de producción. Edición del perfil y catálogo conservan #31/#7; catálogo y colección continúan como ejemplos. No se atribuyen al entorno alojado las pruebas locales ni se afirma haber validado el reenvío exitoso o la configuración sin confirmación.
 
 ## 2026-12-03 · AST-005: activación alojada y límite de correo
 
@@ -74,3 +74,10 @@ Se registran únicamente hitos relevantes y correcciones humanas reales. No es u
 - **Resultado:** tercera migración registrada con texto idéntico al repositorio y tres URL guardadas, verificadas tras recarga. Se conservaron confirmación activada e inicio anónimo desactivado. Comprobación SQL: cero usuarios/perfiles y once tablas con RLS; permisos anónimos limitados a disponibilidad.
 - **Validación alojada:** RPC HTTP real con clave publicable devuelve true para handle disponible y false para inválido/nulo; lectura anónima de perfiles rechazada con `42501`. No se enviaron altas ni correos y no se usaron claves privilegiadas alojadas. CI del primer commit de #64 pasó ambos trabajos.
 - **Problema material:** SMTP propio está desactivado; el envío predeterminado restringe destinatarios al equipo. Iván señaló que Supabase enviaba correos en el Astra anterior; se revisó AstraDB sin modificarlo y se observaron SMTP propio desactivado y ningún hook. No había una configuración de envío externo para reutilizar. Se traduce el error de destinatario no autorizado y se documenta que falta configurar envío para registro público.
+
+## 2026-12-03 · AST-005: SMTP guardado y primera sesión alojada
+
+- **Acción humana real:** Iván creó la credencial de aplicación en Google, la introdujo directamente en Supabase y completó el guardado. El agente preparó los valores públicos y no leyó ni copió la credencial.
+- **Verificación:** tras recargar, SMTP seguía activado con Gmail, puerto 465, nombre Astra y remitente/usuario coincidentes. Después de sus pasos manuales de registro, se observó la aplicación autenticada con su nombre y @usuario; esta versión exige verificar Auth y leer el perfil propio antes de mostrarla.
+- **Límite:** no se inspeccionó el buzón ni se verificó otro destinatario externo. Se documenta la configuración y sesión observadas sin atribuir una comprobación independiente de entregabilidad.
+- **Corrección de referencias:** #30 es perfil mínimo; #31 es edición del perfil; #7 es catálogo TMDB/AniList. Se retiraron referencias erróneas a recuperación en #7.

@@ -45,7 +45,7 @@ npm run db:test
 npm run db:test:concurrency
 ```
 
-El esquema de AST-006 y la migración de disponibilidad de AST-005 están aplicados al proyecto alojado, con las URL locales de retorno autorizadas. Auth se conecta desde la aplicación. El correo predeterminado permite confirmar cuentas del equipo; para admitir usuarios externos falta configurar el envío de correo. Catálogo, notas y listas conservan datos de ejemplo hasta sus issues de integración. Las pruebas reales de acceso/registro se ejecutan con `npm run auth:start` y `npm run test:auth`; instrucciones y límites en [Acceso y registro](docs/auth.md).
+El esquema de AST-006 y la migración de disponibilidad de AST-005 están aplicados al proyecto alojado, con las URL locales de retorno autorizadas. Auth se conecta desde la aplicación. Gmail SMTP está configurado y se observó la primera cuenta autenticada alojada; queda pendiente comprobar de forma independiente la entrega a otros destinatarios. Catálogo, notas y listas conservan datos de ejemplo hasta sus issues de integración. Las pruebas reales de acceso/registro se ejecutan con `npm run auth:start` y `npm run test:auth`; instrucciones y límites en [Acceso y registro](docs/auth.md).
 
 ## Primer wireframe
 

@@ -1,6 +1,6 @@
 # Contrato API · borrador
 
-Contrato de integración. El esquema/RLS de #6 está aplicado y #4 implementa inicio/cierre con el SDK de Auth. #5 añade registro/confirmación y lectura del perfil, verificados con HTTP local; su migración adicional y redirects locales también están aplicados al proyecto alojado. El correo predeterminado limita el registro alojado a miembros del equipo hasta configurar SMTP o un hook de envío. Las Edge Functions de la tabla todavía no se presentan como desplegadas.
+Contrato de integración. El esquema/RLS de #6 está aplicado y #4 implementa inicio/cierre con el SDK de Auth. #5 añade registro/confirmación y lectura del perfil, verificados con HTTP local; su migración adicional y redirects locales también están aplicados al proyecto alojado. Gmail SMTP quedó configurado por Iván y verificado tras recarga; se observó su primera sesión alojada. La recepción en el buzón y la entrega a otros destinatarios no se inspeccionaron de forma independiente. Las Edge Functions de la tabla todavía no se presentan como desplegadas.
 
 | Operación | Entrada | Salida / autorización |
 |---|---|---|

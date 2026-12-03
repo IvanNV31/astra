@@ -38,9 +38,13 @@ Las URL `http://127.0.0.1:3000/`, `http://localhost:3000/` y `http://127.0.0.1:4
 
 Con el cliente oficial y únicamente la clave publicable, la RPC alojada devolvió true para un handle válido disponible y false para valor inválido/nulo. Consultar `profiles` sin sesión devolvió `42501`. No se enviaron registros ni correos reales para esta comprobación.
 
-**Bloqueo para registro público:** el panel muestra SMTP propio desactivado. El servicio predeterminado solo entrega a correos del equipo; se necesita SMTP o un hook de envío para usuarios externos. Se revisó el AstraDB anterior en modo lectura: SMTP propio también desactivado y ningún hook configurado. No se modificó ese proyecto ni se abrieron claves. Referencia: [límites y SMTP oficial](https://supabase.com/docs/guides/auth/auth-smtp).
+**Situación anterior a la configuración manual:** el panel mostraba SMTP propio desactivado. El servicio predeterminado solo entrega a correos del equipo; se necesita SMTP o un hook de envío para usuarios externos. Se revisó el AstraDB anterior en modo lectura: SMTP propio también desactivado y ningún hook configurado. No se modificó ese proyecto ni se abrieron claves. Referencia: [límites y SMTP oficial](https://supabase.com/docs/guides/auth/auth-smtp).
 
-Nombre/@usuario se leen de datos reales. Edición del perfil (#30), recuperación de contraseña (#7), catálogo, notas y listas reales conservan sus issues. Las estadísticas y contenidos del wireframe siguen siendo ejemplos.
+Nombre/@usuario se leen de datos reales. Perfil mínimo (#30), edición del perfil (#31), catálogo (#7), notas y listas reales conservan sus issues. Las estadísticas y contenidos del wireframe siguen siendo ejemplos.
+
+## SMTP guardado y primera cuenta alojada
+
+Iván creó e introdujo la credencial de Gmail y guardó SMTP personalmente. Una recarga del panel confirmó SMTP activado, host Gmail, puerto 465, nombre Astra y remitente/usuario coincidentes. No se leyó ni copió la credencial. Tras sus pasos manuales se observó una sesión real en Inicio con su nombre y @usuario, que esta versión monta después de verificar Auth y leer `profiles`. No se inspeccionó el buzón ni se probó un segundo destinatario externo; no se atribuye una comprobación independiente de entregabilidad a esta observación.
 
 ## Capturas
 
