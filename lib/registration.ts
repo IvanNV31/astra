@@ -17,6 +17,7 @@ export function registrationError(error: { code?: string; status?: number }): st
   if (error.status === 429 || error.code === "over_email_send_rate_limit") return "Demasiados intentos. Espera un momento antes de volver a intentarlo.";
   if (error.code === "weak_password") return "La contraseña no cumple los requisitos. Elige una más segura.";
   if (error.code === "email_address_invalid" || error.code === "validation_failed") return "Revisa el correo y los datos del formulario.";
+  if (error.code === "email_address_not_authorized") return "No podemos enviar la confirmación a este correo en este momento. Inténtalo más tarde.";
   if (error.code === "user_already_exists" || error.code === "email_exists") return "No se pudo registrar este correo. Intenta iniciar sesión.";
   if (error.code === "signup_disabled") return "El registro está desactivado en este momento.";
   return "No pudimos crear la cuenta. Comprueba tu conexión e inténtalo de nuevo.";

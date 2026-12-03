@@ -28,7 +28,17 @@ Los ocho casos de AST-004 por dispositivo siguen pasando, incluidos expiración/
 
 `username_available` expone solo un booleano sobre un handle válido, sin correo, UUID ni otros atributos. El wrapper público es invoker y el helper definer tiene `search_path` vacío en `private`. El rol anónimo conserva prohibida la lectura de `profiles` y la ejecución de los helpers anteriores. La comprobación no reserva un nombre: manda la restricción única de la transacción Auth/perfil.
 
-El reenvío está conectado a `auth.resend` y muestra los errores/límites del proveedor, pero no se ha probado el reenvío exitoso de un segundo correo. Las capturas inspeccionadas y los recorridos completos corresponden a Supabase local. La migración adicional y los redirects del proyecto alojado siguen pendientes de aplicación; no se crearon cuentas allí ni se usaron claves privilegiadas alojadas. Configuración exacta: [Acceso y registro](../auth.md).
+El reenvío está conectado a `auth.resend` y muestra los errores/límites del proveedor, pero no se ha probado el reenvío exitoso de un segundo correo. Las capturas inspeccionadas y los recorridos completos corresponden a Supabase local. No se crearon cuentas alojadas ni se usaron claves privilegiadas alojadas. Configuración exacta: [Acceso y registro](../auth.md).
+
+## Aplicación y comprobación alojadas
+
+Iván autorizó explícitamente aplicar la migración y las tres direcciones locales. SQL Editor registró `20261203000100 / signup_username` como tercera migración. El MD5 del texto en el historial es `cab079ae89f0606c3e31498c58a2d8ab`, idéntico al archivo local. La consulta posterior mostró cero usuarios, cero perfiles y once tablas con RLS; `anon` puede ejecutar la disponibilidad, pero no leer perfiles ni ejecutar el trigger de creación.
+
+Las URL `http://127.0.0.1:3000/`, `http://localhost:3000/` y `http://127.0.0.1:4173/` se añadieron y comprobaron después de recargar el panel. Site URL conserva `http://localhost:3000`. Registro habilitado, confirmación de correo activada e inicio anónimo desactivado, comprobados sin modificar esas opciones.
+
+Con el cliente oficial y únicamente la clave publicable, la RPC alojada devolvió true para un handle válido disponible y false para valor inválido/nulo. Consultar `profiles` sin sesión devolvió `42501`. No se enviaron registros ni correos reales para esta comprobación.
+
+**Bloqueo para registro público:** el panel muestra SMTP propio desactivado. El servicio predeterminado solo entrega a correos del equipo; se necesita SMTP o un hook de envío para usuarios externos. Se revisó el AstraDB anterior en modo lectura: SMTP propio también desactivado y ningún hook configurado. No se modificó ese proyecto ni se abrieron claves. Referencia: [límites y SMTP oficial](https://supabase.com/docs/guides/auth/auth-smtp).
 
 Nombre/@usuario se leen de datos reales. Edición del perfil (#30), recuperación de contraseña (#7), catálogo, notas y listas reales conservan sus issues. Las estadísticas y contenidos del wireframe siguen siendo ejemplos.
 

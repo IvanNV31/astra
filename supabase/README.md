@@ -56,7 +56,7 @@ npx supabase db push --remote
 
 El último comando aplica cambios al proyecto alojado; se ejecuta después de revisar el resultado del dry run. No ejecutar `db reset --remote`. La configuración local de Auth no se publica automáticamente: revisar en el panel Site URL, redirects exactos y confirmación de correo según cada entorno. No activar login anónimo. La configuración del dominio final y despliegue se completa en #53.
 
-AST-004 conecta el cliente a Auth con URL y clave publicable. AST-005 añade registro/confirmación y la tercera migración `20261203000100_signup_username.sql`, todavía pendiente de aplicar al proyecto alojado; devuelve disponibilidad de handles sin abrir perfiles. Configuración y alcance de pruebas: `docs/auth.md` y `docs/qa/ast-005-registro.md`. Los secretos de catálogo/LLM conservan sus issues. El esquema/RLS de #6 permanece en PR #62 para revisión e integración por Iván.
+AST-004 conecta el cliente a Auth con URL y clave publicable. AST-005 añade registro/confirmación y la tercera migración `20261203000100_signup_username.sql`, aplicada al proyecto alojado el 3 de diciembre de 2026; devuelve disponibilidad de handles sin abrir perfiles. Los tres redirects locales también están guardados. La entrega de confirmaciones a correos externos requiere configurar SMTP o un hook: el servicio predeterminado solo permite correos del equipo. Configuración y alcance de pruebas: `docs/auth.md` y `docs/qa/ast-005-registro.md`. Los secretos de catálogo/LLM conservan sus issues. El esquema/RLS de #6 permanece en PR #62 para revisión e integración por Iván.
 
 ## Decisiones de seguridad
 

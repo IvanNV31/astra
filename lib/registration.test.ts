@@ -17,5 +17,6 @@ test("registration errors do not disclose SQL details and distinguish actionable
   assert.match(registrationError({ code: "weak_password" }), /contraseña/);
   assert.match(registrationError({ code: "signup_disabled" }), /desactivado/);
   assert.match(registrationError({ code: "email_exists" }), /iniciar sesión/);
+  assert.match(registrationError({ code: "email_address_not_authorized" }), /enviar la confirmación/);
   assert.match(registrationError({ status: 500 }), /No pudimos/);
 });
