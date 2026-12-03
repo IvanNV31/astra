@@ -26,6 +26,7 @@ export class AuthController {
   private auth: AuthPort | null;
   private activate: (user: User) => void;
   private clear: () => void;
+  private identity: (user: User) => Promise<User>;
   private snapshot: AuthSnapshot = LOADING_AUTH;
   private listeners = new Set<() => void>();
   private epoch = 0;
@@ -33,8 +34,9 @@ export class AuthController {
   private expiry: ReturnType<typeof setTimeout> | null = null;
   private logoutPending = false;
   private signedOutMessage = "";
-  constructor(auth: AuthPort | null, lifecycle: { activate(user: User): void; clear(): void }) {
+  constructor(auth: AuthPort | null, lifecycle: { activate(user: User): void; clear(): void; identity?(user: User): Promise<User> }) {
     this.auth = auth; this.activate = lifecycle.activate; this.clear = lifecycle.clear;
+    this.identity = lifecycle.identity ?? (async user => user);
   }
   getSnapshot = () => this.snapshot;
   getServerSnapshot = () => LOADING_AUTH;
@@ -71,7 +73,8 @@ export class AuthController {
   restore = async (hide = false) => {
     if (!this.auth || !this.alive || this.logoutPending) return;
     const ticket = ++this.epoch;
-    if (hide || !this.snapshot.user) this.publish(LOADING_AUTH);
+    // A connectivity/visibility check must not unmount an anonymous registration draft.
+    if (hide || this.snapshot.status === "unavailable") this.publish(LOADING_AUTH);
     try {
       const { data, error } = await this.auth.getSession();
       if (!this.valid(ticket)) return;
@@ -97,8 +100,10 @@ export class AuthController {
       if (error || !data.user || data.user.id !== session.user.id) {
         this.fail(error ?? { message: "Invalid identity", status: 401 }, ticket); return;
       }
-      this.activate(data.user);
-      this.publish({ status: "signed-in", user: data.user, message: "" });
+      const identity = await this.identity(data.user);
+      if (!this.valid(ticket)) return;
+      this.activate(identity);
+      this.publish({ status: "signed-in", user: identity, message: "" });
       this.cancelExpiry();
       if (session.expires_at) this.expiry = setTimeout(() => { void this.restore(true); },
         Math.min(2147483647, Math.max(1, session.expires_at * 1000 - Date.now() + 50)));

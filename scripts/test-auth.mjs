@@ -20,6 +20,7 @@ const adminKey = output.SERVICE_ROLE_KEY || output.SECRET_KEY;
 if (!publicKey || !adminKey) throw new Error("Local Supabase Auth keys are unavailable; run npm run auth:start");
 const admin = createClient(url, adminKey, { auth: { persistSession: false, autoRefreshToken: false } });
 const accounts = [];
+const signupPrefix = `signup-${randomUUID().slice(0, 8)}-`;
 try {
   for (const [label, name] of [["a", "Ana QA"], ["b", "Bruno QA"]]) {
     const suffix = randomUUID().replaceAll("-", "").slice(0, 12);
@@ -34,6 +35,7 @@ try {
   const env = { ...process.env,
     NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publicKey,
     ASTRA_AUTH_TESTS_LOCAL: "1", ASTRA_PORT: "4174", ASTRA_LOCAL_AUTH_ADMIN_KEY: adminKey,
+    ASTRA_SIGNUP_PREFIX: signupPrefix, ASTRA_MAILPIT_URL: output.MAILPIT_URL,
   };
   for (const account of accounts) {
     const prefix = `ASTRA_AUTH_${account.label.toUpperCase()}`;
@@ -42,6 +44,15 @@ try {
   run("npm", ["run", "build"], { env, stdio: "inherit" });
   run("playwright", ["test"], { env, stdio: "inherit" });
 } finally {
+  // Only this run's exact randomized namespace, including failed browser tests.
+  for (let page = 1; ; page++) {
+    const result = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (result.error) throw new Error("Could not enumerate local test cleanup");
+    for (const user of result.data.users) {
+      if (user.email?.startsWith(signupPrefix) && user.email.endsWith("@example.test")) accounts.push({ id: user.id });
+    }
+    if (result.data.users.length < 1000) break;
+  }
   for (const account of accounts) {
     const { error } = await admin.auth.admin.deleteUser(account.id);
     if (error) throw new Error("Could not remove local Auth test user");

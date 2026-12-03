@@ -11,7 +11,7 @@ export function getSupabaseClient(): SupabaseClient<Database> | null {
   if (!config) return null;
   client ??= createClient<Database>(config.url, config.publishableKey, {
     auth: {
-      persistSession: true, autoRefreshToken: true, detectSessionInUrl: false,
+      persistSession: true, autoRefreshToken: true, detectSessionInUrl: true,
       storageKey: `astra-auth:${new URL(config.url).host}`,
     },
     global: {

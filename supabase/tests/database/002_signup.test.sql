@@ -1,0 +1,20 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
+select no_plan();
+insert into auth.users (id, raw_user_meta_data) values
+ ('00000000-0000-0000-0000-000000000091', '{"username":"reserved_qa"}');
+set local role anon;
+select is(public.username_available('reserved_qa'), false, 'Anonymous registration detects an occupied handle');
+select is(public.username_available('free_qa'), true, 'Anonymous registration can check a free handle');
+select is(public.username_available('bad!'), false, 'Invalid handle is unavailable');
+select is(public.username_available(null), false, 'Null handle is unavailable');
+select is(public.username_available('RESERVED_QA'), false, 'Unnormalized handles are rejected');
+select is(public.username_available('''; drop table profiles;--'), false, 'Candidate is a value, never executable SQL');
+select throws_ok('select * from public.profiles', '42501', null, 'Availability never grants profile access');
+select throws_ok('select private.list_role(gen_random_uuid())', '42501', null, 'Anonymous callers cannot use existing private helpers');
+reset role;
+select ok(not (select prosecdef from pg_proc where oid = 'public.username_available(text)'::regprocedure), 'Exposed wrapper runs as invoker');
+select ok((select prosecdef from pg_proc where oid = 'private.username_available(text)'::regprocedure), 'Privileged lookup stays in private schema');
+select * from finish();
+rollback;

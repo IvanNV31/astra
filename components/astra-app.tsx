@@ -6,6 +6,7 @@ import { ArrowRight, LoaderCircle } from "lucide-react";
 import { AuthController } from "@/lib/auth-controller";
 import { activateAccount, clearPrivateState } from "@/lib/demo-store";
 import { getSupabaseClient } from "@/lib/supabase-client";
+import { CHECK_EMAIL, register, registrationError } from "@/lib/registration";
 import AstraWireframe from "./astra-wireframe";
 
 function activate(user: User) {
@@ -18,10 +19,25 @@ function activate(user: User) {
 }
 
 export default function AstraApp() {
+  const [confirmationError, setConfirmationError] = useState("");
   const [controller] = useState(() => new AuthController(getSupabaseClient()?.auth ?? null,
-    { activate, clear: clearPrivateState }));
+    { activate, clear: clearPrivateState, identity: async user => {
+      const result = await getSupabaseClient()!.from("profiles").select("id,username,display_name").eq("id", user.id).single();
+      if (result.error || !result.data || result.data.id !== user.id) throw new Error("Profile unavailable");
+      return { ...user, user_metadata: { ...user.user_metadata, username: result.data.username, display_name: result.data.display_name } };
+    } }));
   const auth = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getServerSnapshot);
   useEffect(() => controller.start(), [controller]);
+  useEffect(() => {
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    if (hash.has("error") || hash.has("error_description")) {
+      const timer = setTimeout(() => {
+        setConfirmationError("El enlace no es válido o ha caducado. Vuelve a registrarte para solicitar otro correo, o inicia sesión si ya confirmaste tu cuenta.");
+        window.history.replaceState(null, "", `${window.location.pathname}#login`);
+      }, 0);
+      return () => clearTimeout(timer);
+    }
+  }, []);
   useEffect(() => {
     const retry = () => { void controller.restore(); };
     const visible = () => { if (document.visibilityState === "visible") retry(); };
@@ -43,7 +59,8 @@ export default function AstraApp() {
         : auth.status === "unavailable" ? <div className="auth-unavailable"><p className="form-error" role="alert">{auth.message}</p><button className="button full-width" onClick={() => {
           if (getSupabaseClient()) void controller.restore(true); else window.location.reload();
         }}>Reintentar</button></div>
-          : <LoginForm message={auth.message} onSignIn={async (email, password) => {
+          : <AccessForms message={confirmationError || auth.message} onSignIn={async (email, password) => {
+            setConfirmationError("");
             await controller.signIn(email, password);
             if (controller.getSnapshot().status === "signed-in" && window.location.hash === "#login") {
               window.history.replaceState(null, "", "#inicio");
@@ -52,6 +69,66 @@ export default function AstraApp() {
           }} />}
     </div>
   </main></div>;
+}
+
+function AccessForms({ message, onSignIn }: { message: string; onSignIn: (email: string, password: string) => Promise<void> }) {
+  const [signup, setSignup] = useState(false);
+  useEffect(() => {
+    const update = () => setSignup(window.location.hash === "#registro");
+    update(); window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
+  return signup ? <RegistrationForm /> : <LoginForm message={message} onSignIn={onSignIn} />;
+}
+
+function RegistrationForm() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState(false);
+  const [resent, setResent] = useState(false);
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (busy) return;
+    const form = event.currentTarget, values = new FormData(form);
+    setBusy(true); setError("");
+    const input = { email: String(values.get("email") ?? ""), password: String(values.get("password") ?? ""),
+      username: String(values.get("username") ?? "").trim().toLowerCase(), name: String(values.get("name") ?? "") };
+    try {
+      const client = getSupabaseClient();
+      if (!client) { setError("El registro no está disponible en este momento."); return; }
+      const result = await register(client, input, window.location.origin);
+      if (result.error) setError(result.error);
+      else if (result.confirmation) { setEmail(input.email.trim()); setSent(true); }
+    } finally {
+      const password = form.elements.namedItem("password");
+      if (password instanceof HTMLInputElement) password.value = "";
+      setBusy(false);
+    }
+  }
+  async function resend() {
+    if (busy || resent) return;
+    setBusy(true); setError("");
+    try {
+      const result = await getSupabaseClient()!.auth.resend({ type: "signup", email, options: { emailRedirectTo: `${window.location.origin}/` } });
+      if (result.error) setError(registrationError(result.error)); else setResent(true);
+    } catch { setError("No pudimos conectar. Inténtalo de nuevo."); }
+    finally { setBusy(false); }
+  }
+  return <>{sent ? <section><h2 tabIndex={-1} ref={node => node?.focus()}>Revisa tu correo</h2><p role="status" className="auth-notice">{CHECK_EMAIL}</p>
+    <p className="form-hint">El enlace abrirá Astra y completará tu acceso. Revisa también la carpeta de spam.</p>
+    <button className="button full-width" disabled={busy || resent} onClick={() => void resend()}>{resent ? "Solicitud enviada" : busy ? "Enviando…" : "Reenviar confirmación"}</button>
+  </section> : <form onSubmit={submit} aria-busy={busy}><h2>Crear cuenta</h2><fieldset disabled={busy} className="auth-fields">
+    <label className="field">Nombre<input name="name" autoComplete="name" required maxLength={40} /></label>
+    <label className="field">@usuario<input name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" required minLength={3} maxLength={20} pattern="[a-zA-Z0-9_]{3,20}" aria-describedby="username-hint" /></label>
+    <p id="username-hint" className="form-hint">De 3 a 20 letras, números o guiones bajos. Se guardará en minúsculas.</p>
+    <label className="field">Correo<input type="email" name="email" autoComplete="email" autoCapitalize="none" required maxLength={254} /></label>
+    <label className="field">Contraseña<input type="password" name="password" autoComplete="new-password" required minLength={8} maxLength={128} aria-describedby="password-hint" /></label>
+    <p id="password-hint" className="form-hint">Al menos 8 caracteres.</p>
+    <button className="button primary full-width" type="submit">{busy ? <><LoaderCircle className="auth-spinner" size={16} />Creando cuenta…</> : "Crear cuenta"}</button>
+  </fieldset></form>}
+    {error && <p className="form-error" role="alert">{error}</p>}
+    <p className="login-demo-note"><a className="text-button" href="#login">Ya tengo una cuenta · Iniciar sesión</a></p>
+  </>;
 }
 
 function LoginForm({ message, onSignIn }: { message: string; onSignIn: (email: string, password: string) => Promise<void> }) {
@@ -77,5 +154,5 @@ function LoginForm({ message, onSignIn }: { message: string; onSignIn: (email: s
       {message && <p className={notice ? "auth-notice" : "form-error"} role={notice ? "status" : "alert"}>{message}</p>}
       <button className="button primary full-width" type="submit">{busy ? <><LoaderCircle className="auth-spinner" size={16} />Entrando…</> : <>Entrar <ArrowRight size={16} /></>}</button>
     </fieldset>
-  </form><p className="login-demo-note">El registro de nuevas cuentas estará disponible próximamente.</p></>;
+  </form><p className="login-demo-note">¿Primera vez en Astra? <a className="text-button" href="#registro">Crear cuenta</a></p></>;
 }

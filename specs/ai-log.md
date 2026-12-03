@@ -58,3 +58,12 @@ Se registran únicamente hitos relevantes y correcciones humanas reales. No es u
 - **Validación:** lint, tipos/build, 25 pruebas de lógica y 16 casos Playwright correctos contra Auth/PostgREST locales reales (móvil/escritorio). Incluyen recarga, dos pestañas/cuentas, cierre sin conexión y refresh revocado. Las cuentas temporales se eliminaron al terminar. Capturas y detalle: `docs/qa/ast-004-auth.md`.
 - **Comprobación alojada:** desde la app se envió por Enter un correo/contraseña sintéticos inválidos al proyecto de Iván; HTTP 400 `invalid_credentials`, error en español, contraseña limpiada y UI privada bloqueada. No se crearon cuentas en el proyecto alojado.
 - **Límites:** acceso válido/renovación/cierre comprobados en Supabase local, no con una cuenta válida alojada. Registro, perfil persistente, catálogo y colecciones reales conservan sus issues. La app sigue mostrando contenidos de ejemplo después de autenticar; no se presenta esa UI como integración terminada de datos.
+
+## 2026-12-03 · AST-005: registro y perfil asociado
+
+- **Agente / rol:** Codex, Frontend, Backend y QA. Trabajo de un agente, sin subagentes.
+- **Instrucción real:** Iván pidió comenzar el siguiente issue; se implementa #5 en `5-supabase-registro`, sobre #63 y #62 todavía abiertos, sin fusionarlos.
+- **Resultado:** formulario con validación, disponibilidad de @usuario mediante booleano sin abrir perfiles, `signUp` con perfil atómico existente, confirmación por correo y lectura de `profiles` antes de mostrar la identidad. Errores traducidos, carga y contraseña limpiada; opción de reenvío conectada al proveedor.
+- **Corrección material:** volver a tener conexión desmontaba el formulario al comprobar una sesión anónima; ahora conserva el borrador sin guardar contraseñas. El cierre también invalida las lecturas pendientes del perfil.
+- **Validación:** 29 pruebas de lógica, 104 aserciones SQL, lint/tipos/build y 26 recorridos HTTP reales con Supabase local en móvil/escritorio. Se probó el correo de Mailpit, rechazo del enlace reutilizado, perfil actualizado en base, conflictos y dos registros concurrentes con un solo ganador y sin huérfanos. Cuentas de prueba eliminadas; capturas y límites en `docs/qa/ast-005-registro.md`.
+- **Límites:** migración adicional y redirects alojados pendientes. No se crearon cuentas de producción. Edición del perfil y recuperación conservan #30/#7; catálogo y colección continúan como ejemplos. No se atribuyen al entorno alojado las pruebas locales ni se afirma haber validado el reenvío exitoso o la configuración sin confirmación.

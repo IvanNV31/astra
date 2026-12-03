@@ -117,3 +117,26 @@ test("authentication errors distinguish confirmation and rate limits without rev
   assert.equal(authErrorMessage({ message: "account not found", code: "invalid_credentials" }),
     authErrorMessage({ message: "password incorrect", code: "invalid_credentials" }));
 });
+
+test("private UI waits for its real profile and a pending profile cannot resurrect logout", async () => {
+  const auth = new FakeAuth(); auth.session = session();
+  let resolve!: (user: User) => void;
+  const activated: string[] = [];
+  const controller = new AuthController(auth, { clear() {}, activate: user => activated.push(user.id),
+    identity: () => new Promise(done => { resolve = done; }) });
+  const stop = controller.start(); await flush();
+  assert.equal(controller.getSnapshot().status, "loading");
+  await controller.signOut(); resolve(user()); await flush();
+  assert.equal(controller.getSnapshot().status, "signed-out");
+  assert.deepEqual(activated, []); stop();
+});
+test("a missing profile fails closed and can be retried", async () => {
+  const auth = new FakeAuth(); auth.session = session(); let fail = true;
+  const controller = new AuthController(auth, { clear() {}, activate() {}, identity: async value => {
+    if (fail) throw new Error("Missing profile"); return value;
+  } });
+  const stop = controller.start(); await flush();
+  assert.equal(controller.getSnapshot().status, "unavailable");
+  fail = false; await controller.restore();
+  assert.equal(controller.getSnapshot().status, "signed-in"); stop();
+});
