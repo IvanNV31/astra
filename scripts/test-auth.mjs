@@ -1,0 +1,49 @@
+// AST-004: seed disposable users against the LOCAL stack only, then test real HTTP Auth.
+import { spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+
+function run(command, args, options = {}) {
+  const result = spawnSync(command, args, { encoding: "utf8", timeout: 240000, ...options });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(`${command} failed (${result.status})${options.stdio === "inherit" ? "" : `: ${result.stderr}`}`);
+  return result.stdout;
+}
+
+const output = JSON.parse(run("supabase", ["status", "-o", "json"]));
+const url = output.API_URL;
+if (!url || !["localhost", "127.0.0.1"].includes(new URL(url).hostname)) {
+  throw new Error("Auth tests require the local Supabase stack; refusing a hosted target");
+}
+const publicKey = output.PUBLISHABLE_KEY || output.ANON_KEY;
+const adminKey = output.SERVICE_ROLE_KEY || output.SECRET_KEY;
+if (!publicKey || !adminKey) throw new Error("Local Supabase Auth keys are unavailable; run npm run auth:start");
+const admin = createClient(url, adminKey, { auth: { persistSession: false, autoRefreshToken: false } });
+const accounts = [];
+try {
+  for (const [label, name] of [["a", "Ana QA"], ["b", "Bruno QA"]]) {
+    const suffix = randomUUID().replaceAll("-", "").slice(0, 12);
+    const email = `astra-${label}-${suffix}@example.test`;
+    const password = `Test-${randomUUID()}-A1!`;
+    const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true,
+      user_metadata: { username: `qa_${label}_${suffix}`, display_name: name } });
+    if (error || !data.user) throw new Error(error?.message || "Could not seed local Auth user");
+    accounts.push({ id: data.user.id, email, password, label });
+  }
+  // No privileged variable is exported to browser code. Only the local public key is bundled.
+  const env = { ...process.env,
+    NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publicKey,
+    ASTRA_AUTH_TESTS_LOCAL: "1", ASTRA_PORT: "4174", ASTRA_LOCAL_AUTH_ADMIN_KEY: adminKey,
+  };
+  for (const account of accounts) {
+    const prefix = `ASTRA_AUTH_${account.label.toUpperCase()}`;
+    env[`${prefix}_ID`] = account.id; env[`${prefix}_EMAIL`] = account.email; env[`${prefix}_PASSWORD`] = account.password;
+  }
+  run("npm", ["run", "build"], { env, stdio: "inherit" });
+  run("playwright", ["test"], { env, stdio: "inherit" });
+} finally {
+  for (const account of accounts) {
+    const { error } = await admin.auth.admin.deleteUser(account.id);
+    if (error) throw new Error("Could not remove local Auth test user");
+  }
+}

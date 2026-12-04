@@ -16,15 +16,19 @@
     "db:test": "supabase test db",
     "db:stop": "supabase stop",
     "db:test:concurrency": "node scripts/test-db-concurrency.mjs",
-    "db:types": "node scripts/generate-db-types.mjs"
+    "db:types": "node scripts/generate-db-types.mjs",
+    "auth:start": "supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor",
+    "test:auth": "node scripts/test-auth.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.120.0",
     "lucide-react": "^0.468.0",
     "next": "16.2.9",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@types/node": "^24.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

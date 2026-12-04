@@ -1,36 +1,25 @@
 "use client";
 
-import { initialState, reducer, restoreState, STORAGE_KEY, type Action, type DemoState } from "./wireframe-state";
+import { initialState, type Action } from "./wireframe-state";
+import { AccountStore, type AccountIdentity } from "./account-store";
 
 export const serverState = initialState();
-let snapshot: DemoState | undefined;
-const listeners = new Set<() => void>();
+const accountStore = new AccountStore(() => typeof window === "undefined" ? null : window.localStorage);
 
 export function getSnapshot() {
-  if (!snapshot) {
-    try { snapshot = restoreState(window.localStorage.getItem(STORAGE_KEY)); }
-    catch { snapshot = initialState(); }
-  }
-  return snapshot;
+  return accountStore.getSnapshot();
 }
 
 export function subscribe(listener: () => void) {
-  listeners.add(listener);
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === STORAGE_KEY || event.key === null) {
-      snapshot = undefined;
-      listeners.forEach(notify => notify());
-    }
-  };
+  const unsubscribe = accountStore.subscribe(listener);
+  const onStorage = (event: StorageEvent) => accountStore.storageChanged(event.key);
   window.addEventListener("storage", onStorage);
-  return () => { listeners.delete(listener); window.removeEventListener("storage", onStorage); };
+  return () => { unsubscribe(); window.removeEventListener("storage", onStorage); };
 }
 
 export function dispatch(action: Action): boolean {
-  snapshot = reducer(getSnapshot(), action);
-  let persisted = true;
-  try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot)); }
-  catch { persisted = false; }
-  listeners.forEach(notify => notify());
-  return persisted;
+  return accountStore.dispatch(action);
 }
+
+export const activateAccount = (identity: AccountIdentity) => accountStore.activate(identity);
+export const clearPrivateState = () => accountStore.clear();

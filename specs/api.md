@@ -1,10 +1,10 @@
 # Contrato API · borrador
 
-Contrato previsto para la integración. Las funciones de esta tabla todavía no se presentan como desplegadas; se implementan en #6, #7, #26, #28 y #44.
+Contrato de integración. El esquema/RLS de #6 está aplicado y #4 implementa inicio/cierre con el SDK de Auth; registro y las restantes operaciones HTTP se integran en sus issues. Las Edge Functions de la tabla todavía no se presentan como desplegadas.
 
 | Operación | Entrada | Salida / autorización |
 |---|---|---|
-| Auth | Registro/inicio/cierre mediante SDK de Supabase | Sesión y errores de cuenta; no registrar contraseñas |
+| Auth | Inicio/cierre mediante SDK de Supabase (#4); registro pendiente de #5 | Verificación con `getUser`, restauración/eventos y cierre local; contraseñas fuera del almacenamiento |
 | catalog-search | Consulta, tipo, página e idioma español | Resultados normalizados de TMDB/AniList y paginación |
 | catalog-detail | Proveedor e ID externo | Ficha, formato, temporadas/fechas verificadas y metadatos disponibles |
 | ratings | Sesión, título, temporada aplicable y nota o eliminación | Nota propia persistida y promedio derivado; RLS por cuenta |

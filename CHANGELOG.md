@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- AST-004: inicio/cierre de sesión con Supabase Auth, restauración y verificación de usuario antes de mostrar pantallas privadas.
+- Caché de ejemplo separada por cuenta y limpieza al salir/cambiar de usuario; errores de acceso, carga y cierre sin conexión.
+- 25 pruebas de lógica y 16 recorridos de navegador contra Auth/PostgREST locales reales, añadidos a CI.
+
 - AST-006: migraciones aplicadas a Astra-Proyecto-Final y 94 comprobaciones de restricciones/RLS correctas en Supabase alojado, con fixtures revertidos.
 
 - AST-006: esquema Supabase versionado, RLS por cuenta y permisos de listas para propietario/editor/lector.
