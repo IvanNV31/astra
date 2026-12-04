@@ -33,6 +33,20 @@ npm start
 
 `npm start` sirve la exportación de producción en [el puerto 4173](http://127.0.0.1:4173). No requiere variables de entorno para esta fase.
 
+## Base de datos · AST-006
+
+Las migraciones de Supabase crean el esquema de perfiles, catálogo, notas, colección y listas con RLS. Se prueban en Postgres local con Docker, pgTAP y solicitudes concurrentes. Configuración, variables y pasos para el proyecto alojado: [Backend de Astra](supabase/README.md).
+
+```sh
+npm run db:start
+npm run db:reset
+npm run db:lint
+npm run db:test
+npm run db:test:concurrency
+```
+
+El entorno local está separado del proyecto alojado. Las pantallas todavía usan datos de ejemplo; su conexión a Auth y datos reales se aborda en los siguientes issues.
+
 ## Primer wireframe
 
 - [Alcance del primer corte](docs/first-wireframe.md)

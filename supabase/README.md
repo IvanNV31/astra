@@ -1,0 +1,69 @@
+# Backend de Astra · AST-006
+
+Entorno local reproducible con Supabase CLI 3.5.0 (fijado en `package-lock.json`), Docker y Postgres 17. Las migraciones crean once tablas con restricciones, índices, permisos explícitos y RLS. El esquema `private` contiene funciones auxiliares y no se expone por la Data API.
+
+## Ejecutar y comprobar
+
+Requisitos: Node.js 24+, Docker iniciado y `npm ci`.
+
+```sh
+npm run db:start
+npm run db:reset
+npm run db:lint
+npm run db:test
+npm run db:test:concurrency
+npm run db:types
+npm run db:stop
+```
+
+`db:start` inicia solo los servicios necesarios para probar Postgres; no levanta Auth HTTP, Storage ni el frontend. No necesita credenciales del proyecto alojado. `db:reset` reconstruye **la base local** y pierde sus datos; no utilizar para conservar información de desarrollo. Los comandos de base usan el destino local, incluso si luego se vincula un proyecto remoto.
+
+`db:test` ejecuta pgTAP con ocho identidades de prueba y roles `anon`, `authenticated` y `service_role`; todas las filas se revierten al finalizar. Se establece el claim de identidad de Auth dentro de las transacciones para comprobar las políticas, sin afirmar que se han iniciado sesiones por HTTP. La prueba de concurrencia usa dos conexiones reales al contenedor local `supabase_db_astra`, UUID aleatorios y limpieza de sus propias filas. Comprueba READ COMMITTED y REPEATABLE READ.
+
+`db:lint` revisa `public` y `private`. Se excluyen los esquemas internos de extensiones, cuyas funciones de prueba no forman parte del SQL de Astra. Los tipos en `lib/database.types.ts` se generan desde la base. CI reconstruye y valida el backend en cada PR.
+
+Para trabajar posteriormente con Auth y la Data API, iniciar la pila completa con `npx supabase stop` y después `npx supabase start`. La confirmación de correo está activada; los correos locales se consultan en el servidor de correo local de Supabase. La integración de la UI corresponde a #4 y #5.
+
+## Entornos y secretos
+
+`config.jsonc` solo describe el entorno local; `project_id = astra` identifica sus contenedores y no es la referencia del proyecto alojado. Los directorios `.temp`, `.branches` y los archivos de entorno están ignorados. No copiar salidas de claves a issues, PRs ni documentación.
+
+| Variable / ajuste | Dónde se configura | Uso |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Entorno local / Vercel | URL pública del proyecto, integración #4 |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Entorno local / Vercel | Clave publicable del cliente; los datos siguen protegidos por RLS |
+| `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` | Entorno de servidor / Edge Functions | Acceso privilegiado del backend; nunca prefijo `NEXT_PUBLIC_` |
+| `TMDB_API_KEY`, clave del proveedor LLM | Secretos de Edge Functions | Integraciones #7 y #26; no se requieren para estas pruebas |
+| Referencia del proyecto y credenciales CLI | Inicio de sesión del CLI, gestionado por Iván | Vincular y aplicar migraciones al proyecto correcto |
+
+No se guardan valores reales en el repositorio. Las Edge Functions alojadas reciben las variables de Supabase de su plataforma. Un backend con `service_role` omite RLS y debe validar la sesión y la autorización antes de operar.
+
+## Proyecto alojado y siguientes migraciones
+
+Las dos migraciones iniciales se aplicaron el 2 de diciembre de 2026 a [Astra-Proyecto-Final](https://supabase.com/dashboard/project/fwsbpmswvlgvqaccfisc), referencia `fwsbpmswvlgvqaccfisc`, URL pública `https://fwsbpmswvlgvqaccfisc.supabase.co`. Se comprobó previamente que el proyecto estaba vacío y usaba Postgres 17.12. Iván autorizó la ejecución en su sesión de Vivaldi; se utilizó SQL Editor sin leer ni copiar credenciales.
+
+El historial del CLI contiene `20261201000100_astra_schema` y `20261201000200_astra_rls`, con sus textos coincidentes con el repositorio. Se verificaron once tablas con RLS y las 94 aserciones de permisos/restricciones en el proyecto alojado; los fixtures se revirtieron. Data API conserva `private` fuera de los esquemas expuestos y tiene desactivada la concesión automática de permisos a tablas nuevas. Evidencia: `docs/qa/ast-006-supabase.md`.
+
+Para siguientes migraciones, Iván puede autenticar/vincular el CLI sin compartir credenciales en el chat. El registro inicial ya existe; no volver a ejecutar manualmente las dos migraciones:
+
+```sh
+npx supabase login
+npx supabase link --project-ref fwsbpmswvlgvqaccfisc
+npx supabase migration list --remote
+npx supabase db push --remote --dry-run
+npx supabase db push --remote
+```
+
+El último comando aplica cambios al proyecto alojado; se ejecuta después de revisar el resultado del dry run. No ejecutar `db reset --remote`. La configuración local de Auth no se publica automáticamente: revisar en el panel Site URL, redirects exactos y confirmación de correo según cada entorno. No activar login anónimo. La configuración del dominio final y despliegue se completa en #53.
+
+El frontend aún no utiliza esta base: sus variables públicas y la configuración Auth se conectan en #4/#5; los secretos de catálogo/LLM se configuran en #7/#26. El esquema y RLS de #6 están disponibles para revisión en PR #62; la integración del PR corresponde a Iván.
+
+## Decisiones de seguridad
+
+- Perfiles, notas, colección y favoritos son privados por usuario, con claves de propietario inmutables para el cliente. El catálogo es legible, pero solo el backend puede escribirlo o acceder a su caché.
+- El propietario de una lista administra metadatos, contenido e invitaciones. Un editor modifica contenido; un lector lo consulta. Un usuario invitado solo consulta su invitación hasta aceptarla. La aceptación no permite cambiar su rol.
+- El propietario cuenta como participante, sin duplicarlo en `list_members`. Cada cambio de membresía actualiza y bloquea la lista; impide superar cinco participantes incluso con solicitudes simultáneas. Solo el destinatario acepta; el propietario puede retirar miembros y cada miembro puede salir.
+- Los miembros no obtienen acceso general a notas o perfiles ajenos. La invitación por @usuario y la consulta de comparación acotada a la lista se implementarán en #28 y #29.
+- Las funciones con privilegios están en `private`, con `search_path` vacío, nombres cualificados y ejecución revocada por defecto. Solo el auxiliar de consulta de rol tiene permiso de ejecución para `authenticated`.
+
+Referencias oficiales: [RLS y funciones auxiliares](https://supabase.com/docs/guides/database/postgres/row-level-security), [pruebas con pgTAP](https://supabase.com/docs/guides/database/testing), [configuración del CLI](https://supabase.com/docs/guides/local-development/cli/config).

@@ -1,0 +1,56 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "astra",
+  "api": {
+    "enabled": true,
+    "port": 54321,
+    "schemas": [
+      "public"
+    ],
+    "extra_search_path": [
+      "public",
+      "extensions"
+    ],
+    "max_rows": 1000,
+    "auto_expose_new_tables": false
+  },
+  "db": {
+    "port": 54322,
+    "shadow_port": 54320,
+    "major_version": 17,
+    "migrations": {
+      "enabled": true
+    },
+    "seed": {
+      "enabled": false
+    }
+  },
+  "studio": {
+    "enabled": false
+  },
+  "analytics": {
+    "enabled": false
+  },
+  "auth": {
+    "enabled": true,
+    "site_url": "http://127.0.0.1:3000",
+    "additional_redirect_urls": [
+      "http://localhost:3000",
+      "http://127.0.0.1:4173"
+    ],
+    "enable_signup": true,
+    "enable_anonymous_sign_ins": false,
+    "minimum_password_length": 8,
+    "email": {
+      "enabled": true,
+      "enable_confirmations": true
+    }
+  },
+  "storage": {
+    "enabled": true,
+    "file_size_limit": "2MiB"
+  },
+  "edge_runtime": {
+    "enabled": false
+  }
+}
