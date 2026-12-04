@@ -18,7 +18,9 @@
     "db:test:concurrency": "node scripts/test-db-concurrency.mjs",
     "db:types": "node scripts/generate-db-types.mjs",
     "auth:start": "supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor",
-    "test:auth": "node scripts/test-auth.mjs"
+    "test:auth": "node scripts/test-auth.mjs",
+    "test:catalog": "node scripts/test-catalog.mjs",
+    "qa:catalog": "node scripts/catalog-review.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",

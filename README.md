@@ -10,9 +10,11 @@ El objetivo de las dos semanas es entregar la aplicación funcional con datos re
 
 El primer corte incluye Inicio, Mis listas, Por ver, Favoritas, Viendo, Descubrir, Calendario, Perfil y Configuración. Permite explorar fichas, puntuaciones y listas de ejemplo después de iniciar sesión. Registro (#5) y perfil mínimo (#30) consultan Supabase.
 
-El acceso incluye registro con @usuario único y confirmación por correo; antes de abrir la aplicación se verifica Auth y se lee el perfil propio. Configuración muestra esa identidad y permite claro/oscuro y reducción de movimiento. La edición de perfil continúa pendiente. El estado de ejemplo se guarda por cuenta y se limpia al cerrar o cambiar de usuario. Catálogo y fechas aún no están conectados a proveedores.
+El acceso incluye registro con @usuario único y confirmación por correo; antes de abrir la aplicación se verifica Auth y se lee el perfil propio. Configuración muestra esa identidad y permite claro/oscuro y reducción de movimiento. La edición de perfil continúa pendiente. El estado de ejemplo se guarda por cuenta y se limpia al cerrar o cambiar de usuario. Las pantallas de catálogo y fechas conservan sus integraciones pendientes.
 
 Perfil muestra iniciales, nombre/@usuario reales, bienvenida, Configuración y cierre seguro. Un perfil ausente o que no puede cargarse permite reintentar o salir sin abrir datos privados. Perfil y Configuración empiezan a recuperar los colores originales de Astra; la extensión del tema al resto sigue en #37. [Validación de perfil](docs/qa/ast-030-perfil.md) y [capturas del hito](evidencias/03-perfil-minimo/README.md).
+
+AST-007 añade el backend real de búsqueda/detalle TMDB y AniList, con sesión, claves en servidor, caché por proveedor/tipo/idioma, TTL, paginación y límites compartidos. Está publicado en Supabase y se verificaron 18 consultas reales; la conexión a la pantalla de búsqueda sigue en #13. [Contrato y operación](docs/catalog.md), [QA y límites de uso](docs/qa/ast-007-catalogo.md) y [evidencia alojada](evidencias/04-catalogo/README.md).
 
 ## Ejecutar
 

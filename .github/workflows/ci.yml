@@ -37,6 +37,7 @@ jobs:
       - run: npm run db:test:concurrency
       - run: npm run db:stop
       - run: npm run auth:start
+      - run: npm run test:catalog
       - run: npx playwright install --with-deps chromium
       - run: npm run test:auth
       - if: always()

@@ -52,6 +52,7 @@
     "file_size_limit": "2MiB"
   },
   "edge_runtime": {
-    "enabled": false
-  }
+    "enabled": true
+  },
+  "functions": { "catalog": { "verify_jwt": true } }
 }

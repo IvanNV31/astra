@@ -1,0 +1,168 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createCatalogHandler, parseCatalogRequest, catalogCacheKey, type CatalogBackend, type CacheEntry } from "../supabase/functions/_shared/catalog-handler.ts";
+import { CatalogError, fetchCatalog, retrySeconds, type Fetcher } from "../supabase/functions/_shared/catalog-provider.ts";
+import type { CatalogRequest } from "../supabase/functions/_shared/catalog-contract.ts";
+
+const search = { action: "search", provider: "tmdb", mediaType: "movie", query: "Solaris", page: 1, language: "es-ES" } as const;
+const movie = { id: 593, title: "Solaris", original_title: "Солярис", overview: "Un viaje", release_date: "1972-03-20", adult: false,
+  poster_path: "/solaris.jpg", backdrop_path: null, vote_average: 7.8, vote_count: 100, runtime: 167, genres: [{ id: 878, name: "Ciencia ficción" }] };
+const anime = { id: 1, type: "ANIME", isAdult: false, title: { english: "Cowboy Bebop", romaji: "Cowboy Bebop", native: "カウボーイビバップ" },
+  description: "Un viaje<br><i>espacial</i> &amp; amistad", coverImage: { large: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/1.jpg" },
+  startDate: { year: 1998, month: 4, day: 3 }, genres: ["Sci-Fi"], averageScore: 86, episodes: 26, duration: 24, status: "FINISHED" };
+function harness() {
+  let clock = Date.parse("2026-12-03T12:00:00Z"), reads = 0, writes = 0, calls = 0;
+  let providerReply: () => Response | Promise<Response> = () => Response.json({ page: 1, total_pages: 2, results: [movie] });
+  const rows = new Map<string, CacheEntry>();
+  const budgets = new Map<string, number>();
+  const backend: CatalogBackend = {
+    async authenticate(token) { if (token !== "valid.user.token") throw new CatalogError(401, "unauthorized", "Sesión inválida"); return "00000000-0000-0000-0000-000000000007"; },
+    async read(req, key) { reads++; return rows.get(`${req.provider}:${req.language}:${key}`) ?? null; },
+    async write(req, key, entry) { writes++; rows.set(`${req.provider}:${req.language}:${key}`, entry); },
+    async takeBudget(key) { return budgets.get(key) ?? 0; },
+    async backoff(provider, seconds) { budgets.set(`provider:${provider}`, seconds); },
+  };
+  const handler = createCatalogHandler({ backend, tmdbKey: "server-only-value", now: () => clock,
+    fetcher: async () => { calls++; return providerReply(); } });
+  const send = (body: unknown = search, token = "valid.user.token") => handler(new Request("http://local/catalog", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(body) }));
+  return { handler, backend, send, rows, budgets, advance(seconds: number) { clock += seconds * 1000; },
+    reply(value: typeof providerReply) { providerReply = value; }, stats: () => ({ reads, writes, calls }) };
+}
+test("catalog validates provider/type combinations, identifiers, bounded queries and pagination", () => {
+  assert.equal(parseCatalogRequest({ ...search, query: "  Cafe\u0301   azul " }).action, "search");
+  assert.deepEqual(parseCatalogRequest({ ...search, query: "  Cafe\u0301   azul " }), { ...search, query: "Café azul" });
+  for (const invalid of [null, [], {}, { ...search, provider: "https://evil.test" }, { ...search, mediaType: "anime" }, { ...search, provider: "anilist" },
+    { ...search, page: "2" }, { ...search, page: 501 }, { ...search, page: 1.5 }, { ...search, query: "a" }, { ...search, query: "a".repeat(101) },
+    { ...search, query: "a\u0000b" }, { ...search, language: "es'" }, { ...search, api_key: "client" },
+    { action: "detail", provider: "tmdb", mediaType: "series", id: "1/credits" },
+    { action: "detail", provider: "anilist", mediaType: "anime", id: "2147483648" }]) {
+    assert.throws(() => parseCatalogRequest(invalid), CatalogError);
+  }
+});
+test("unauthenticated and revoked sessions never reach privileged cache or provider", async () => {
+  const h = harness();
+  for (const token of ["", "sb_publishable_public", "invalid.user.token"]) assert.equal((await h.send(search, token)).status, 401);
+  assert.deepEqual(h.stats(), { reads: 0, writes: 0, calls: 0 });
+});
+test("bounded JSON, methods and CORS return readable errors", async () => {
+  const h = harness();
+  assert.equal((await h.handler(new Request("http://local/catalog", { method: "OPTIONS" }))).status, 204);
+  assert.equal((await h.handler(new Request("http://local/catalog"))).status, 405);
+  for (const [body, type, status] of [["{", "application/json", 400], ["{}", "text/plain", 415], ["a".repeat(2049), "application/json", 413]] as const) {
+    const result = await h.handler(new Request("http://local/catalog", { method: "POST", headers: { authorization: "Bearer valid.user.token", "content-type": type }, body }));
+    assert.equal(result.status, status); assert.equal(result.headers.get("access-control-allow-origin"), "*");
+  }
+  assert.equal(h.stats().calls, 0);
+});
+test("first lookup normalizes TMDB and second reads shared cache without a provider call", async () => {
+  const h = harness();
+  const first = await (await h.send()).json();
+  assert.equal(first.meta.cache, "miss"); assert.equal(first.data.items[0].externalId, "593");
+  assert.equal(first.data.items[0].providerScore, 7.8); assert.equal(first.data.hasNextPage, true);
+  assert.equal(first.data.items[0].posterUrl, "https://image.tmdb.org/t/p/w500/solaris.jpg");
+  const second = await (await h.send()).json();
+  assert.equal(second.meta.cache, "hit"); assert.deepEqual(second.data, first.data);
+  assert.equal(JSON.stringify(first).includes("server-only-value"), false);
+  assert.deepEqual(h.stats(), { reads: 2, writes: 1, calls: 1 });
+});
+test("expired cache refreshes; an outage does not present stale content as fresh", async () => {
+  const h = harness(); await h.send(); h.advance(901);
+  h.reply(() => new Response("provider secret details", { status: 503 }));
+  const failure = await h.send(); assert.equal(failure.status, 502);
+  assert.equal((await failure.text()).includes("secret"), false);
+  h.reply(() => Response.json({ page: 1, total_pages: 1, results: [movie] }));
+  assert.equal((await (await h.send()).json()).meta.cache, "miss");
+  assert.equal(h.stats().writes, 2);
+});
+test("no results is a successful cached page with a shorter TTL", async () => {
+  const h = harness(); h.reply(() => Response.json({ page: 1, total_pages: 0, results: [] }));
+  const result = await (await h.send()).json(); assert.deepEqual(result.data.items, []); assert.equal(result.data.hasNextPage, false);
+  h.advance(299); assert.equal((await (await h.send()).json()).meta.cache, "hit");
+  h.advance(2); assert.equal((await (await h.send()).json()).meta.cache, "miss");
+});
+test("cache identity separates language, provider, movie/TV namespaces and page", async () => {
+  const movieDetail = { action: "detail", provider: "tmdb", mediaType: "movie", id: "593", language: "es-ES" } as const;
+  assert.notEqual(catalogCacheKey(movieDetail), catalogCacheKey({ ...movieDetail, mediaType: "series" }));
+  assert.notEqual(catalogCacheKey(search), catalogCacheKey({ ...search, page: 2 }));
+  const h = harness(); await h.send(); await h.send({ ...search, language: "en-US" });
+  assert.equal(h.rows.size, 2); assert.equal(h.stats().calls, 2);
+});
+test("identical concurrent misses share one provider request", async () => {
+  const h = harness();
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  h.reply(async () => { await gate; return Response.json({ page: 1, total_pages: 1, results: [movie] }); });
+  const first = h.send(), second = h.send();
+  await new Promise(resolve => setTimeout(resolve, 10)); release();
+  assert.deepEqual((await Promise.all([first, second])).map(result => result.status), [200, 200]);
+  assert.equal(h.stats().calls, 1);
+});
+test("user limits include cache hits while provider cooldown still permits cached data", async () => {
+  const h = harness(); await h.send();
+  h.budgets.set("provider:tmdb", 30);
+  assert.equal((await h.send()).status, 200);
+  const limited = await h.send({ ...search, query: "Another title" });
+  assert.equal(limited.status, 429); assert.equal(limited.headers.get("retry-after"), "30");
+  h.budgets.set("user:00000000-0000-0000-0000-000000000007", 15);
+  assert.equal((await h.send()).status, 429);
+  assert.equal(h.stats().calls, 1);
+});
+test("provider 429 persists backoff; errors are never cached and never retried automatically", async () => {
+  const h = harness(); h.reply(() => new Response("private", { status: 429, headers: { "retry-after": "42" } }));
+  const first = await h.send(); assert.equal(first.status, 429); assert.equal(first.headers.get("retry-after"), "42");
+  assert.equal((await h.send()).status, 429); assert.equal(h.stats().calls, 1); assert.equal(h.rows.size, 0);
+  assert.equal(retrySeconds("invalid"), 60); assert.equal(retrySeconds("99999"), 3600);
+  assert.equal(retrySeconds("Thu, 03 Dec 2026 12:00:30 GMT", Date.parse("2026-12-03T12:00:00Z")), 30);
+});
+test("cache failure fails closed without spending upstream quota or exposing database messages", async () => {
+  const h = harness(); h.backend.read = async () => { throw new Error("password=private database trace"); };
+  const result = await h.send(); assert.equal(result.status, 503); assert.equal((await result.text()).includes("password"), false);
+  assert.equal(h.stats().calls, 0);
+});
+test("TMDB movie and series detail preserve identity, metadata and seasons", async () => {
+  let url: URL | undefined;
+  const fetcher: Fetcher = async input => { url = new URL(String(input)); return Response.json(movie); };
+  const result = await fetchCatalog({ action: "detail", provider: "tmdb", mediaType: "movie", id: "593", language: "es-ES" }, { fetcher, tmdbKey: "only-server" });
+  assert.equal(result.action, "detail"); if (result.action !== "detail") return;
+  assert.equal(result.item.runtimeMinutes, 167); assert.deepEqual(result.item.genres, ["Ciencia ficción"]);
+  assert.equal(url?.pathname, "/3/movie/593"); assert.equal(url?.searchParams.get("language"), "es-ES");
+  const series = await fetchCatalog({ action: "detail", provider: "tmdb", mediaType: "series", id: "593", language: "es-ES" }, { tmdbKey: "only-server",
+    fetcher: async () => Response.json({ id: 593, name: "Una serie", number_of_episodes: 20, number_of_seasons: 2, seasons: [{ id: 42, name: "Temporada 1", season_number: 1, episode_count: 10 }] }) });
+  assert.equal(series.action === "detail" && series.item.seasons[0].externalId, "42");
+});
+test("AniList uses fixed parameterized GraphQL, normalizes plain text and 100-point scores", async () => {
+  let sent: { query: string; variables: unknown } | undefined;
+  const request: CatalogRequest = { ...search, provider: "anilist", mediaType: "anime", query: 'test" { malicious }', page: 2 };
+  const result = await fetchCatalog(request, { fetcher: async (input, init) => {
+    assert.equal(String(input), "https://graphql.anilist.co"); sent = JSON.parse(String(init?.body));
+    return Response.json({ data: { Page: { pageInfo: { hasNextPage: true }, media: [anime] } } });
+  } });
+  assert.equal(sent?.query.includes("malicious"), false); assert.deepEqual(sent?.variables, { query: request.query, page: 2 });
+  assert.equal(result.action, "search"); if (result.action !== "search") return;
+  assert.equal(result.items[0].providerScore, 8.6); assert.equal(result.items[0].overview, "Un viaje\nespacial & amistad");
+  assert.equal(result.items[0].originalName, "カウボーイビバップ"); assert.equal(result.hasNextPage, true);
+});
+test("AniList detail, empty page and GraphQL errors distinguish absence from outage", async () => {
+  const detail: CatalogRequest = { action: "detail", provider: "anilist", mediaType: "anime", id: "1", language: "es-ES" };
+  const result = await fetchCatalog(detail, { fetcher: async () => Response.json({ data: { Media: anime } }) });
+  assert.equal(result.action === "detail" && result.item.episodeCount, 26);
+  const empty = await fetchCatalog({ ...search, provider: "anilist", mediaType: "anime" }, { fetcher: async () => Response.json({ data: { Page: { pageInfo: { hasNextPage: false }, media: [] } } }) });
+  assert.equal(empty.action === "search" && empty.items.length, 0);
+  for (const [body, code] of [[{ data: { Media: null } }, "title_not_found"], [{ errors: [{ status: 404, message: "private" }] }, "title_not_found"],
+    [{ errors: [{ status: 500, message: "private" }] }, "provider_unavailable"], [{ errors: [{ status: 429 }] }, "provider_rate_limited"]] as const) {
+    await assert.rejects(fetchCatalog(detail, { fetcher: async () => Response.json(body) }), (error: unknown) => error instanceof CatalogError && error.code === code && !error.message.includes("private"));
+  }
+});
+test("malformed upstream bodies, wrong identities, missing keys and timeouts cannot become successful cache entries", async () => {
+  const h = harness();
+  for (const value of [{}, { page: 1, total_pages: 1, results: [{ id: "bad", title: "Malformed" }] }, { page: 2, total_pages: 2, results: [] }]) {
+    h.reply(() => Response.json(value)); assert.equal((await h.send()).status, 502);
+  }
+  assert.equal(h.rows.size, 0);
+  const detail: CatalogRequest = { action: "detail", provider: "tmdb", mediaType: "movie", id: "2", language: "es-ES" };
+  await assert.rejects(fetchCatalog(detail), (error: unknown) => error instanceof CatalogError && error.code === "provider_not_configured");
+  await assert.rejects(fetchCatalog(detail, { tmdbKey: "private", fetcher: async () => Response.json(movie) }), CatalogError);
+  await assert.rejects(fetchCatalog(detail, { tmdbKey: "private", fetcher: async () => { throw new DOMException("private", "TimeoutError"); } }), (error: unknown) => error instanceof CatalogError && error.status === 504);
+  const adult = await fetchCatalog(search, { tmdbKey: "private", fetcher: async () => Response.json({ page: 1, total_pages: 1, results: [{ ...movie, adult: true }] }) });
+  assert.equal(adult.action === "search" && adult.items.length, 0);
+});
