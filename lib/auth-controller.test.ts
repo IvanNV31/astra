@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { AuthChangeEvent, Session, User } from "@supabase/supabase-js";
-import { AuthController, authErrorMessage, type AuthPort } from "./auth-controller.ts";
+import { AuthController, ProfileLoadError, authErrorMessage, type AuthPort } from "./auth-controller.ts";
 
 const user = (id = "alice"): User => ({ id, aud: "authenticated", role: "authenticated",
   app_metadata: {}, user_metadata: {}, created_at: "2026-12-02T00:00:00Z" });
@@ -133,10 +133,24 @@ test("private UI waits for its real profile and a pending profile cannot resurre
 test("a missing profile fails closed and can be retried", async () => {
   const auth = new FakeAuth(); auth.session = session(); let fail = true;
   const controller = new AuthController(auth, { clear() {}, activate() {}, identity: async value => {
-    if (fail) throw new Error("Missing profile"); return value;
+    if (fail) throw new ProfileLoadError("missing"); return value;
   } });
   const stop = controller.start(); await flush();
-  assert.equal(controller.getSnapshot().status, "unavailable");
+  assert.equal(controller.getSnapshot().status, "profile-error");
+  assert.match(controller.getSnapshot().message, /No encontramos tu perfil/);
   fail = false; await controller.restore();
   assert.equal(controller.getSnapshot().status, "signed-in"); stop();
+});
+
+test("profile errors keep raw backend details private and can sign out without a profile", async () => {
+  const auth = new FakeAuth(); auth.session = session();
+  const app = new AuthController(auth, { clear() {}, activate() {}, identity: async () => { throw new Error("SQL secret details"); } });
+  const stop = app.start(); await flush();
+  assert.equal(app.getSnapshot().status, "profile-error");
+  assert.equal(app.getSnapshot().user, null);
+  assert.match(app.getSnapshot().message, /No pudimos cargar tu perfil/);
+  assert.doesNotMatch(app.getSnapshot().message, /SQL|secret/);
+  await app.signOut();
+  assert.equal(app.getSnapshot().status, "signed-out");
+  assert.equal(auth.session, null); stop();
 });

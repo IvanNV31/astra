@@ -6,6 +6,7 @@ Archivo visual del proyecto, organizado por hitos. Creado el **3 de diciembre de
 |---|---|---|
 | [01 · Primer wireframe](01-wireframe/README.md) | 30 de noviembre de 2026 | Inicio en escritorio y móvil; configuración móvil. 3 capturas. |
 | [02 · Acceso y registro](02-acceso-y-registro/README.md) | 3 de diciembre de 2026 | Registro, confirmación pendiente y perfil, en escritorio y móvil. 6 capturas. |
+| [03 · Perfil mínimo](03-perfil-minimo/README.md) | 3 de diciembre de 2026 | Identidad real local, primeros colores de Astra, temas y error de perfil. 9 capturas. |
 
 Las imágenes proceden de las capturas existentes de `docs/qa/`, copiadas sin modificarlas. Cada hito identifica su origen y alcance. La fecha de creación de esta carpeta no cambia la fecha en que se tomó una captura.
 
@@ -13,6 +14,6 @@ Las imágenes proceden de las capturas existentes de `docs/qa/`, copiadas sin mo
 
 Añadir una carpeta numerada por hito con una nota de fecha, issues relacionados, pantallas, dispositivo y qué se verificó realmente. Conservar las capturas anteriores para comparar el progreso. Las nuevas capturas deben evitar credenciales y usar datos de prueba cuando sea posible.
 
-El próximo pase visual propuesto recuperará la identidad del Astra original al trabajar el perfil (#30) y los temas (#37). El wireframe neutro queda como referencia del punto de partida.
+El hito 03 comienza a recuperar la identidad del Astra original en el perfil (#30). Los temas compartidos conservan #37. El wireframe neutro queda como referencia del punto de partida.
 
 Las capturas muestran la interfaz; los resultados de pruebas y sus límites se documentan en [QA](../docs/qa/README.md) y en las notas de cada issue.

@@ -9,11 +9,19 @@ export interface AuthPort {
   onAuthStateChange(callback: (event: AuthChangeEvent, session: Session | null) => void): { data: { subscription: { unsubscribe(): void } } };
 }
 export interface AuthSnapshot {
-  status: "loading" | "signed-out" | "signed-in" | "unavailable";
+  status: "loading" | "signed-out" | "signed-in" | "unavailable" | "profile-error";
   user: User | null;
   message: string;
 }
 export const LOADING_AUTH: AuthSnapshot = { status: "loading", user: null, message: "" };
+
+export class ProfileLoadError extends Error {
+  constructor(reason: "missing" | "unavailable") {
+    super(reason === "missing" ? "No encontramos tu perfil. Tu cuenta sigue existiendo; reintenta o cierra la sesión."
+      : "No pudimos cargar tu perfil. Comprueba tu conexión y vuelve a intentarlo.");
+    this.name = "ProfileLoadError";
+  }
+}
 
 export function authErrorMessage(error: AuthFailure): string {
   if (error.code === "email_not_confirmed") return "Confirma tu correo antes de iniciar sesión.";
@@ -74,7 +82,7 @@ export class AuthController {
     if (!this.auth || !this.alive || this.logoutPending) return;
     const ticket = ++this.epoch;
     // A connectivity/visibility check must not unmount an anonymous registration draft.
-    if (hide || this.snapshot.status === "unavailable") this.publish(LOADING_AUTH);
+    if (hide || ["unavailable", "profile-error"].includes(this.snapshot.status)) this.publish(LOADING_AUTH);
     try {
       const { data, error } = await this.auth.getSession();
       if (!this.valid(ticket)) return;
@@ -100,7 +108,15 @@ export class AuthController {
       if (error || !data.user || data.user.id !== session.user.id) {
         this.fail(error ?? { message: "Invalid identity", status: 401 }, ticket); return;
       }
-      const identity = await this.identity(data.user);
+      let identity: User;
+      try { identity = await this.identity(data.user); }
+      catch (error) {
+        if (!this.valid(ticket)) return;
+        this.cancelExpiry(); this.clear();
+        this.publish({ status: "profile-error", user: null,
+          message: error instanceof ProfileLoadError ? error.message : new ProfileLoadError("unavailable").message });
+        return;
+      }
       if (!this.valid(ticket)) return;
       this.activate(identity);
       this.publish({ status: "signed-in", user: identity, message: "" });

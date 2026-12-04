@@ -14,9 +14,9 @@ Listas compartidas con permisos y comparación, recomendaciones con LLM, calenda
 
 ## Dirección visual · actualización del 3 de diciembre
 
-Iván indicó que no le gusta el color neutro actual y preguntó por la incorporación de la interfaz del Astra original. El próximo pase visual propuesto acompaña el perfil mínimo (#30) y los temas (#37), recuperando progresivamente la identidad y paleta originales. Se mantiene configuración sencilla y alcance funcional vigente. El material de `/Users/ivan/astra` se consulta en modo lectura, sin abrir archivos de entorno ni credenciales.
+Iván indicó que no le gusta el color neutro actual y preguntó por la incorporación de la interfaz del Astra original. AST-030 incorpora el primer pase visual en Perfil y Configuración: claro cálido/coral y oscuro violeta, identidad con iniciales y acciones agrupadas. La extensión al resto de superficies permanece en #37. Se mantiene configuración sencilla y alcance funcional vigente. El material de `/Users/ivan/astra` se consulta en modo lectura, sin abrir archivos de entorno ni credenciales.
 
-Las [evidencias visuales por hito](../evidencias/README.md) conservan el primer wireframe y el avance de registro para comparar las siguientes versiones. Esta actualización fija la dirección del próximo pase; no afirma que los colores o pantallas ya se hayan cambiado.
+Las [evidencias visuales por hito](../evidencias/README.md) conservan el primer wireframe, el avance de registro y las nuevas capturas del perfil para comparar las versiones. El cambio de colores de AST-030 se limita a las superficies de cuenta.
 
 ## Orden de trabajo y fechas objetivo
 
