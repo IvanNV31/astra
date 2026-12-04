@@ -482,6 +482,19 @@ export type Database = {
             [_ in never]: never;
         };
         Functions: {
+            "catalog_provider_backoff": {
+                Args: {
+                    "p_provider": string;
+                    "p_seconds": number;
+                };
+                Returns: undefined;
+            };
+            "catalog_take_budget": {
+                Args: {
+                    "p_bucket": string;
+                };
+                Returns: number;
+            };
             "username_available": {
                 Args: {
                     "candidate": string;

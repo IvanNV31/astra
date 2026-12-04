@@ -33,7 +33,8 @@ Para trabajar posteriormente con Auth y la Data API, iniciar la pila completa co
 | `NEXT_PUBLIC_SUPABASE_URL` | Entorno local / Vercel | URL pública del proyecto, integración #4 |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Entorno local / Vercel | Clave publicable del cliente; los datos siguen protegidos por RLS |
 | `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` | Entorno de servidor / Edge Functions | Acceso privilegiado del backend; nunca prefijo `NEXT_PUBLIC_` |
-| `TMDB_API_KEY`, clave del proveedor LLM | Secretos de Edge Functions | Integraciones #7 y #26; no se requieren para estas pruebas |
+| `TMDB_API_KEY` (v3) | Secretos de Edge Functions | Proxy `catalog` de #7; nunca en cliente ni en argumentos del historial |
+| Clave del proveedor LLM | Secretos de Edge Functions | Integración #26; no se requiere para estas pruebas |
 | Referencia del proyecto y credenciales CLI | Inicio de sesión del CLI, gestionado por Iván | Vincular y aplicar migraciones al proyecto correcto |
 
 No se guardan valores reales en el repositorio. Las Edge Functions alojadas reciben las variables de Supabase de su plataforma. Un backend con `service_role` omite RLS y debe validar la sesión y la autorización antes de operar.
@@ -57,6 +58,8 @@ npx supabase db push --remote
 El último comando aplica cambios al proyecto alojado; se ejecuta después de revisar el resultado del dry run. No ejecutar `db reset --remote`. La configuración local de Auth no se publica automáticamente: revisar en el panel Site URL, redirects exactos y confirmación de correo según cada entorno. No activar login anónimo. La configuración del dominio final y despliegue se completa en #53.
 
 AST-004 conecta el cliente a Auth con URL y clave publicable. AST-005 añade registro/confirmación y la tercera migración `20261203000100_signup_username.sql`, aplicada al proyecto alojado el 3 de diciembre de 2026; devuelve disponibilidad de handles sin abrir perfiles. Los tres redirects locales también están guardados. Iván configuró Gmail SMTP; se verificó su persistencia tras recarga y se observó su primera sesión alojada. No se leyó la credencial ni se verificó de forma independiente la entrega a otros destinatarios. Configuración y alcance de pruebas: `docs/auth.md` y `docs/qa/ast-005-registro.md`. Los secretos de catálogo/LLM conservan sus issues. El esquema/RLS de #6 permanece en PR #62 para revisión e integración por Iván.
+
+AST-007 añade `20261203000200_catalog_limits.sql` y la función `catalog`, aplicados/publicados el mismo día con destino explícito al proyecto indicado. Se verificaron Auth, respuestas de ambos proveedores y caché alojada; la clave fue guardada por Iván sin lectura del agente. No se amplían permisos de cliente. Documentación de la función, comandos locales, pruebas, condición de uso del proveedor y mantenimiento de filas vencidas: [Catálogo](../docs/catalog.md). La UI de búsqueda continúa en #13 y la clave LLM en #26.
 
 ## Decisiones de seguridad
 
