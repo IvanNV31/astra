@@ -18,7 +18,7 @@ async function logout(page: Page) {
   await page.getByRole("button", { name: "Abrir configuración", exact: true }).click();
   await page.getByRole("button", { name: "Cerrar sesión", exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "Iniciar sesión", exact: true })).toBeVisible();
-  await page.screenshot({ path: `docs/qa/ast-004-login-${test.info().project.name}.png`, fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("login.png"), fullPage: true });
 }
 async function privateKeys(page: Page) {
   return page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("astra-account-preview-v1:") || key.startsWith("astra-auth:")));
@@ -47,7 +47,7 @@ test("invalid credentials show a Spanish error and password is not retained", as
 test("real sign-in restores on reload, stores no password and signs out across tabs", async ({ page, context }) => {
   await page.goto("/"); await login(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: `docs/qa/ast-004-session-${test.info().project.name}.png`, fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("session.png"), fullPage: true });
   const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }));
   expect(stored).not.toContain(accounts.a.password);
   expect(stored).not.toContain('"password"');

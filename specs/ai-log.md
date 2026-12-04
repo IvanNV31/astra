@@ -58,3 +58,33 @@ Se registran únicamente hitos relevantes y correcciones humanas reales. No es u
 - **Validación:** lint, tipos/build, 25 pruebas de lógica y 16 casos Playwright correctos contra Auth/PostgREST locales reales (móvil/escritorio). Incluyen recarga, dos pestañas/cuentas, cierre sin conexión y refresh revocado. Las cuentas temporales se eliminaron al terminar. Capturas y detalle: `docs/qa/ast-004-auth.md`.
 - **Comprobación alojada:** desde la app se envió por Enter un correo/contraseña sintéticos inválidos al proyecto de Iván; HTTP 400 `invalid_credentials`, error en español, contraseña limpiada y UI privada bloqueada. No se crearon cuentas en el proyecto alojado.
 - **Límites:** acceso válido/renovación/cierre comprobados en Supabase local, no con una cuenta válida alojada. Registro, perfil persistente, catálogo y colecciones reales conservan sus issues. La app sigue mostrando contenidos de ejemplo después de autenticar; no se presenta esa UI como integración terminada de datos.
+
+## 2026-12-03 · AST-005: registro y perfil asociado
+
+- **Agente / rol:** Codex, Frontend, Backend y QA. Trabajo de un agente, sin subagentes.
+- **Instrucción real:** Iván pidió comenzar el siguiente issue; se implementa #5 en `5-supabase-registro`, sobre #63 y #62 todavía abiertos, sin fusionarlos.
+- **Resultado:** formulario con validación, disponibilidad de @usuario mediante booleano sin abrir perfiles, `signUp` con perfil atómico existente, confirmación por correo y lectura de `profiles` antes de mostrar la identidad. Errores traducidos, carga y contraseña limpiada; opción de reenvío conectada al proveedor.
+- **Corrección material:** volver a tener conexión desmontaba el formulario al comprobar una sesión anónima; ahora conserva el borrador sin guardar contraseñas. El cierre también invalida las lecturas pendientes del perfil.
+- **Validación:** 29 pruebas de lógica, 104 aserciones SQL, lint/tipos/build y 26 recorridos HTTP reales con Supabase local en móvil/escritorio. Se probó el correo de Mailpit, rechazo del enlace reutilizado, perfil actualizado en base, conflictos y dos registros concurrentes con un solo ganador y sin huérfanos. Cuentas de prueba eliminadas; capturas y límites en `docs/qa/ast-005-registro.md`.
+- **Límites:** migración adicional y redirects alojados pendientes. No se crearon cuentas de producción. Edición del perfil y catálogo conservan #31/#7; catálogo y colección continúan como ejemplos. No se atribuyen al entorno alojado las pruebas locales ni se afirma haber validado el reenvío exitoso o la configuración sin confirmación.
+
+## 2026-12-03 · AST-005: activación alojada y límite de correo
+
+- **Autorización real:** Iván respondió «Sí, aplicar ambos cambios» a la migración de disponibilidad y los tres redirects locales en el proyecto identificado.
+- **Resultado:** tercera migración registrada con texto idéntico al repositorio y tres URL guardadas, verificadas tras recarga. Se conservaron confirmación activada e inicio anónimo desactivado. Comprobación SQL: cero usuarios/perfiles y once tablas con RLS; permisos anónimos limitados a disponibilidad.
+- **Validación alojada:** RPC HTTP real con clave publicable devuelve true para handle disponible y false para inválido/nulo; lectura anónima de perfiles rechazada con `42501`. No se enviaron altas ni correos y no se usaron claves privilegiadas alojadas. CI del primer commit de #64 pasó ambos trabajos.
+- **Problema material:** SMTP propio está desactivado; el envío predeterminado restringe destinatarios al equipo. Iván señaló que Supabase enviaba correos en el Astra anterior; se revisó AstraDB sin modificarlo y se observaron SMTP propio desactivado y ningún hook. No había una configuración de envío externo para reutilizar. Se traduce el error de destinatario no autorizado y se documenta que falta configurar envío para registro público.
+
+## 2026-12-03 · AST-005: SMTP guardado y primera sesión alojada
+
+- **Acción humana real:** Iván creó la credencial de aplicación en Google, la introdujo directamente en Supabase y completó el guardado. El agente preparó los valores públicos y no leyó ni copió la credencial.
+- **Verificación:** tras recargar, SMTP seguía activado con Gmail, puerto 465, nombre Astra y remitente/usuario coincidentes. Después de sus pasos manuales de registro, se observó la aplicación autenticada con su nombre y @usuario; esta versión exige verificar Auth y leer el perfil propio antes de mostrarla.
+- **Límite:** no se inspeccionó el buzón ni se verificó otro destinatario externo. Se documenta la configuración y sesión observadas sin atribuir una comprobación independiente de entregabilidad.
+- **Corrección de referencias:** #30 es perfil mínimo; #31 es edición del perfil; #7 es catálogo TMDB/AniList. Se retiraron referencias erróneas a recuperación en #7.
+
+## 2026-12-03 · Archivo de evidencias y preferencia visual
+
+- **Petición real:** Iván indicó que no le gusta el color actual, preguntó cuándo se incorporará la interfaz del Astra original y pidió una carpeta de screenshots del avance, empezando por el wireframe.
+- **Resultado:** creada `evidencias/` con índice y dos hitos: primer wireframe (tres capturas del 30 de noviembre) y acceso/registro (seis capturas del 3 de diciembre). Se reutilizan las imágenes verificadas de `docs/qa/`, sin alterar originales ni sus fechas. Se documentan origen, datos de ejemplo y límites de las pruebas locales.
+- **Validación:** nueve copias verificadas byte a byte contra los originales. Revisión visual de las capturas de Inicio y Configuración; las seis de registro/perfil conservan la inspección de QA de AST-005.
+- **Dirección propuesta:** incorporar la identidad visual original en el próximo pase de perfil #30 y temas #37, manteniendo el alcance. No se modificó la interfaz ni el repositorio original en esta tarea.

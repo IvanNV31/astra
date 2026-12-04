@@ -12,6 +12,12 @@ Auth y perfiles, Supabase con migraciones/RLS, catálogo por TMDB/AniList, ficha
 
 Listas compartidas con permisos y comparación, recomendaciones con LLM, calendario real y PWA; pruebas de negocio/RLS y E2E, despliegue y feedback. Cierre: recorrido completo en producción y entregables documentados.
 
+## Dirección visual · actualización del 3 de diciembre
+
+Iván indicó que no le gusta el color neutro actual y preguntó por la incorporación de la interfaz del Astra original. El próximo pase visual propuesto acompaña el perfil mínimo (#30) y los temas (#37), recuperando progresivamente la identidad y paleta originales. Se mantiene configuración sencilla y alcance funcional vigente. El material de `/Users/ivan/astra` se consulta en modo lectura, sin abrir archivos de entorno ni credenciales.
+
+Las [evidencias visuales por hito](../evidencias/README.md) conservan el primer wireframe y el avance de registro para comparar las siguientes versiones. Esta actualización fija la dirección del próximo pase; no afirma que los colores o pantallas ya se hayan cambiado.
+
 ## Orden de trabajo y fechas objetivo
 
 Las fechas son de planificación; las dependencias del backlog determinan el orden. Varias tareas pequeñas comparten jornada y no equivalen a una jornada completa cada una.

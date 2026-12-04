@@ -10,7 +10,7 @@ El objetivo de las dos semanas es entregar la aplicación funcional con datos re
 
 El primer corte incluye Inicio, Mis listas, Por ver, Favoritas, Viendo, Descubrir, Calendario, Perfil y Configuración. Permite explorar fichas, puntuaciones y listas de ejemplo después de iniciar sesión. El registro de cuentas se integra en #5.
 
-Configuración muestra la identidad autenticada y permite claro/oscuro y reducción de movimiento. La edición de perfil continúa pendiente. El estado de ejemplo se guarda por cuenta y se limpia al cerrar o cambiar de usuario. Catálogo y fechas aún no están conectados a proveedores.
+El acceso incluye registro con @usuario único y confirmación por correo; antes de abrir la aplicación se verifica Auth y se lee el perfil propio. Configuración muestra esa identidad y permite claro/oscuro y reducción de movimiento. La edición de perfil continúa pendiente. El estado de ejemplo se guarda por cuenta y se limpia al cerrar o cambiar de usuario. Catálogo y fechas aún no están conectados a proveedores.
 
 ## Ejecutar
 
@@ -45,12 +45,13 @@ npm run db:test
 npm run db:test:concurrency
 ```
 
-El esquema ya está aplicado al proyecto alojado. Auth se conecta desde la aplicación; catálogo, notas y listas conservan datos de ejemplo hasta sus issues de integración. Las pruebas reales de acceso se ejecutan con `npm run auth:start` y `npm run test:auth`; instrucciones y límites en [Acceso y sesiones](docs/auth.md).
+El esquema de AST-006 y la migración de disponibilidad de AST-005 están aplicados al proyecto alojado, con las URL locales de retorno autorizadas. Auth se conecta desde la aplicación. Gmail SMTP está configurado y se observó la primera cuenta autenticada alojada; queda pendiente comprobar de forma independiente la entrega a otros destinatarios. Catálogo, notas y listas conservan datos de ejemplo hasta sus issues de integración. Las pruebas reales de acceso/registro se ejecutan con `npm run auth:start` y `npm run test:auth`; instrucciones y límites en [Acceso y registro](docs/auth.md).
 
 ## Primer wireframe
 
 - [Alcance del primer corte](docs/first-wireframe.md)
 - [Validación y capturas](docs/qa/README.md)
+- [Evidencias visuales del avance por hitos](evidencias/README.md)
 
 ## Documentación
 

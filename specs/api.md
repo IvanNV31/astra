@@ -1,10 +1,11 @@
 # Contrato API · borrador
 
-Contrato de integración. El esquema/RLS de #6 está aplicado y #4 implementa inicio/cierre con el SDK de Auth; registro y las restantes operaciones HTTP se integran en sus issues. Las Edge Functions de la tabla todavía no se presentan como desplegadas.
+Contrato de integración. El esquema/RLS de #6 está aplicado y #4 implementa inicio/cierre con el SDK de Auth. #5 añade registro/confirmación y lectura del perfil, verificados con HTTP local; su migración adicional y redirects locales también están aplicados al proyecto alojado. Gmail SMTP quedó configurado por Iván y verificado tras recarga; se observó su primera sesión alojada. La recepción en el buzón y la entrega a otros destinatarios no se inspeccionaron de forma independiente. Las Edge Functions de la tabla todavía no se presentan como desplegadas.
 
 | Operación | Entrada | Salida / autorización |
 |---|---|---|
-| Auth | Inicio/cierre mediante SDK de Supabase (#4); registro pendiente de #5 | Verificación con `getUser`, restauración/eventos y cierre local; contraseñas fuera del almacenamiento |
+| Auth | SDK: `signInWithPassword`, `signOut`, `signUp` con email/password y metadatos username/display_name; `resend` signup | `getUser` + perfil propio antes de abrir UI, sesión/restauración o confirmación pendiente; contraseñas fuera del almacenamiento |
+| username_available | RPC PostgREST, `{candidate: string}` normalizado | Booleano para anon/authenticated; inválido/ocupado false. No devuelve perfil ni reserva handle; restricción única resuelve carreras |
 | catalog-search | Consulta, tipo, página e idioma español | Resultados normalizados de TMDB/AniList y paginación |
 | catalog-detail | Proveedor e ID externo | Ficha, formato, temporadas/fechas verificadas y metadatos disponibles |
 | ratings | Sesión, título, temporada aplicable y nota o eliminación | Nota propia persistida y promedio derivado; RLS por cuenta |

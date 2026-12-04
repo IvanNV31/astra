@@ -56,7 +56,7 @@ npx supabase db push --remote
 
 El último comando aplica cambios al proyecto alojado; se ejecuta después de revisar el resultado del dry run. No ejecutar `db reset --remote`. La configuración local de Auth no se publica automáticamente: revisar en el panel Site URL, redirects exactos y confirmación de correo según cada entorno. No activar login anónimo. La configuración del dominio final y despliegue se completa en #53.
 
-AST-004 conecta el cliente a Auth con URL y clave publicable; su configuración y alcance de pruebas se describen en `docs/auth.md`. Registro y confirmación se integran en #5, y los secretos de catálogo/LLM en #7/#26. El esquema/RLS de #6 permanece en PR #62 para revisión e integración por Iván.
+AST-004 conecta el cliente a Auth con URL y clave publicable. AST-005 añade registro/confirmación y la tercera migración `20261203000100_signup_username.sql`, aplicada al proyecto alojado el 3 de diciembre de 2026; devuelve disponibilidad de handles sin abrir perfiles. Los tres redirects locales también están guardados. Iván configuró Gmail SMTP; se verificó su persistencia tras recarga y se observó su primera sesión alojada. No se leyó la credencial ni se verificó de forma independiente la entrega a otros destinatarios. Configuración y alcance de pruebas: `docs/auth.md` y `docs/qa/ast-005-registro.md`. Los secretos de catálogo/LLM conservan sus issues. El esquema/RLS de #6 permanece en PR #62 para revisión e integración por Iván.
 
 ## Decisiones de seguridad
 
@@ -64,6 +64,6 @@ AST-004 conecta el cliente a Auth con URL y clave publicable; su configuración 
 - El propietario de una lista administra metadatos, contenido e invitaciones. Un editor modifica contenido; un lector lo consulta. Un usuario invitado solo consulta su invitación hasta aceptarla. La aceptación no permite cambiar su rol.
 - El propietario cuenta como participante, sin duplicarlo en `list_members`. Cada cambio de membresía actualiza y bloquea la lista; impide superar cinco participantes incluso con solicitudes simultáneas. Solo el destinatario acepta; el propietario puede retirar miembros y cada miembro puede salir.
 - Los miembros no obtienen acceso general a notas o perfiles ajenos. La invitación por @usuario y la consulta de comparación acotada a la lista se implementarán en #28 y #29.
-- Las funciones con privilegios están en `private`, con `search_path` vacío, nombres cualificados y ejecución revocada por defecto. Solo el auxiliar de consulta de rol tiene permiso de ejecución para `authenticated`.
+- Las funciones con privilegios están en `private`, con `search_path` vacío, nombres cualificados y ejecución revocada por defecto. El auxiliar de consulta de rol permite ejecución a `authenticated`. AST-005 permite únicamente la comprobación booleana de disponibilidad a `anon`/`authenticated`, con wrapper público invoker; los demás helpers conservan sus permisos.
 
 Referencias oficiales: [RLS y funciones auxiliares](https://supabase.com/docs/guides/database/postgres/row-level-security), [pruebas con pgTAP](https://supabase.com/docs/guides/database/testing), [configuración del CLI](https://supabase.com/docs/guides/local-development/cli/config).
