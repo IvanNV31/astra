@@ -1,4 +1,4 @@
-import type { CatalogData, CatalogProvider, CatalogRequest } from "./catalog-contract.ts";
+import type { CatalogData, CatalogProvider, CatalogRequest, CatalogRegistration } from "./catalog-contract.ts";
 import type { CacheEntry, CatalogBackend } from "./catalog-handler.ts";
 import { CatalogError, type Fetcher } from "./catalog-provider.ts";
 
@@ -19,6 +19,13 @@ export function createCatalogBackend(options: { url: string; publicKey: string; 
   }
   function fail(): never { throw new CatalogError(503, "backend_unavailable", "El catálogo no está disponible. Intenta de nuevo más tarde."); }
   return {
+    async register(item) {
+      const response = await call("/rest/v1/rpc/register_catalog_title", { method: "POST", body: JSON.stringify({ p_item: item }) });
+      if (!response.ok) fail();
+      const result = await json(response) as CatalogRegistration;
+      if (!result || typeof result.id !== "string" || !["title", "season"].includes(result.ratingMode) || !Array.isArray(result.seasons)) fail();
+      return result;
+    },
     async authenticate(token) {
       const response = await call("/auth/v1/user", { method: "GET" }, token);
       if ([401, 403].includes(response.status)) throw new CatalogError(401, "unauthorized", "Tu sesión no es válida. Vuelve a iniciar sesión.");

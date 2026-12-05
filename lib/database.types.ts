@@ -495,6 +495,20 @@ export type Database = {
                 };
                 Returns: number;
             };
+            "register_catalog_title": {
+                Args: {
+                    "p_item": Json;
+                };
+                Returns: Json;
+            };
+            "set_personal_rating": {
+                Args: {
+                    "p_score"?: number;
+                    "p_season"?: string;
+                    "p_title": string;
+                };
+                Returns: undefined;
+            };
             "username_available": {
                 Args: {
                     "candidate": string;

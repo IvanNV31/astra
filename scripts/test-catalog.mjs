@@ -24,6 +24,7 @@ const email = `catalog-${suffix}@example.test`, password = `Test-${randomUUID()}
 const query = `ASTRA_catalog_${suffix}`;
 const body = { action: "search", provider: "tmdb", mediaType: "movie", query, page: 1, language: "es-ES" };
 const touched = [];
+const registeredIds = [];
 let userId, server, sessionToken, calls = 0;
 let reply = () => Response.json({ page: 1, total_pages: 2, results: [{ id: 593, title: "Local catalog fixture", adult: false }] });
 const fetcher = async () => { calls++; return reply(); };
@@ -72,6 +73,27 @@ try {
     assert.equal(expired.error, null);
     const result = await send(); assert.equal(result.status, 200); assert.equal((await result.json()).meta.cache, "miss");
   });
+  await check("real detail registration is idempotent, service-only and preserves actual season identities", async () => {
+    const externalId = String(1000000000 + Math.floor(Math.random() * 500000000));
+    const detail = { action: "detail", provider: "tmdb", mediaType: "series", id: externalId, language: "es-ES" };
+    reply = () => Response.json({ id: Number(externalId), name: "Verified series fixture", adult: false, seasons: [{ id: Number(externalId) + 1, season_number: 1, name: "Actual season", episode_count: 8 }] });
+    const first = await send(detail); assert.equal(first.status, 200);
+    const value = await first.json(); registeredIds.push(value.data.registration.id);
+    assert.equal(value.data.registration.ratingMode, "season"); assert.equal(value.data.registration.seasons.length, 1);
+    assert.equal(value.data.registration.seasons[0].externalId, String(Number(externalId) + 1));
+    const again = await send(detail); assert.equal(again.status, 200);
+    const cached = await again.json(); assert.equal(cached.meta.cache, "hit");
+    assert.deepEqual(cached.data.registration, value.data.registration);
+    assert.ok((await client.rpc("register_catalog_title", { p_item: value.data.item })).error);
+    const saved = await client.rpc("set_personal_rating", { p_title: value.data.registration.id, p_season: value.data.registration.seasons[0].id, p_score: 4.5 });
+    assert.equal(saved.error, null);
+    const concurrent = await Promise.all(Array.from({ length: 8 }, (_, index) => client.rpc("set_personal_rating", { p_title: value.data.registration.id, p_season: value.data.registration.seasons[0].id, p_score: index % 2 ? 4.5 : 5 })));
+    assert.ok(concurrent.every(result => !result.error));
+    const notes = await client.from("ratings").select("id").eq("title_id", value.data.registration.id);
+    assert.equal(notes.data.length, 1);
+    assert.equal((await client.rpc("set_personal_rating", { p_title: value.data.registration.id, p_season: value.data.registration.seasons[0].id, p_score: 4.5 })).error, null);
+    assert.equal((await client.from("ratings").select("score").eq("title_id", value.data.registration.id)).data[0].score, 4.5);
+  });
   await check("provider outage returns a sanitized failure and does not cache an error", async () => {
     reply = () => new Response("private upstream diagnostic", { status: 503 });
     const failedBody = { ...body, query: `${query}_outage` };
@@ -117,6 +139,7 @@ try {
   for (const key of new Map(touched.map(key => [JSON.stringify(key), key])).values()) {
     await cleanup(() => admin.from("catalog_cache").delete().eq("provider", key.provider).eq("cache_key", key.cache_key).eq("language", key.language), "Could not remove this run's local catalog cache fixture");
   }
+  for (const id of registeredIds) await cleanup(() => admin.from("titles").delete().eq("id", id), "Could not remove this run's registered title");
   if (userId) {
     await cleanup(() => admin.auth.admin.deleteUser(userId), "Could not remove this run's local Auth fixture");
     // Exact UUID generated above, local container only; no shared/provider budget is removed.

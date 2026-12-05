@@ -87,3 +87,10 @@ Después de `npm run build`, con las dos variables públicas en el entorno del p
 [Auth de Edge Functions](https://supabase.com/docs/guides/functions/auth-headers), [TMDB búsqueda](https://developer.themoviedb.org/reference/search-movie), [detalle](https://developer.themoviedb.org/reference/movie-details), [límites TMDB](https://developer.themoviedb.org/docs/rate-limiting), [paginación AniList](https://github.com/AniList/docs/blob/master/docs/guide/graphql/pagination.md) y [límites AniList](https://github.com/AniList/docs/blob/master/docs/guide/rate-limiting.md). Se verificaron el 3 de diciembre de 2026; AniList documenta temporalmente 30 consultas/minuto, por eso Astra reserva margen.
 
 Los [términos de AniList](https://github.com/AniList/docs/blob/master/docs/guide/terms-of-use.md) restringen servicios de listas/seguimiento competidores y recopilación masiva. La mención educativa flexibiliza la recopilación, sin declarar una excepción general a las demás restricciones. Este trabajo y sus comprobaciones son académicos; no acreditan permiso para distribuir un servicio público de seguimiento. Aclarar ese uso con AniList antes de tal publicación. No se asume que tener acceso técnico conceda ese permiso.
+
+
+## Registro de fichas (AST-016/017)
+
+Los detalles usan ahora el espacio de caché `v2:detail`; las búsquedas conservan `v1:search`. Tras obtener un detalle válido —incluido un acierto de caché— el backend llama al RPC exclusivo de servicio `register_catalog_title`. La respuesta de detalle añade `registration: { id, ratingMode, seasons }`, con UUIDs persistidos para acciones personales. Este bloque no se almacena en la caché del proveedor. Un fallo de registro devuelve error y no habilita acciones sobre un título inexistente. El navegador no puede registrar nombres/IDs/temporadas arbitrarios.
+
+La quinta migración, `20261204000100_personal_ratings.sql`, añade este RPC, la escritura personal bajo RLS y la retirada transaccional de Por ver al puntuar. AniList solicita además `format`; modelo y validación: `docs/qa/ast-018-calificaciones.md`.

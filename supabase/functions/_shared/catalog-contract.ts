@@ -13,6 +13,7 @@ export interface CatalogTitle {
   externalId: string;
   mediaType: CatalogMediaType;
   name: string;
+  format?: string | null; // AniList release format; never a season number.
   originalName: string | null;
   overview: string | null;
   posterUrl: string | null;
@@ -29,9 +30,14 @@ export interface CatalogTitle {
   seasons: { externalId: string; number: number; name: string; episodeCount: number | null }[];
   sourceUrl: string;
 }
+export interface CatalogRegistration {
+  id: string;
+  ratingMode: "title" | "season";
+  seasons: { id: string; externalId: string; number: number | null; name: string; episodeCount: number | null }[];
+}
 export type CatalogData =
   | { action: "search"; items: CatalogTitle[]; page: number; hasNextPage: boolean }
-  | { action: "detail"; item: CatalogTitle };
+  | { action: "detail"; item: CatalogTitle; registration?: CatalogRegistration };
 export interface CatalogResponse {
   data: CatalogData;
   meta: { provider: CatalogProvider; language: CatalogLanguage; cache: "hit" | "miss"; expiresAt: string };

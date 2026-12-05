@@ -7,6 +7,7 @@ import { AuthController, ProfileLoadError } from "@/lib/auth-controller";
 import { activateAccount, clearPrivateState } from "@/lib/demo-store";
 import { getSupabaseClient } from "@/lib/supabase-client";
 import { CHECK_EMAIL, register, registrationError } from "@/lib/registration";
+import { PersonalCollectionProvider } from "./personal-collection";
 import AstraWireframe from "./astra-wireframe";
 import { ProfileError } from "./account-profile";
 import { LoadingState } from "./ui";
@@ -53,7 +54,7 @@ export default function AstraApp() {
     window.history.replaceState(null, "", "#login");
     void controller.signOut();
   };
-  if (auth.status === "signed-in" && auth.user) return <AstraWireframe key={auth.user.id} onSignOut={signOut} />;
+  if (auth.status === "signed-in" && auth.user) return <PersonalCollectionProvider key={auth.user.id} userId={auth.user.id}><AstraWireframe onSignOut={signOut} /></PersonalCollectionProvider>;
   if (auth.status === "profile-error") return <ProfileError message={auth.message}
     onRetry={() => void controller.restore(true)} onSignOut={signOut} />;
 

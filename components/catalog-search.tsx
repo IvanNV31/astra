@@ -5,6 +5,9 @@ import Image from "next/image";
 import { ArrowRight, Image as ImageIcon, Search, X } from "lucide-react";
 import { CatalogSearchController, type CatalogKind } from "@/lib/catalog-search";
 import { CatalogRequestError, catalogTitleKey, requestCatalog, type CatalogTitle } from "@/lib/catalog-client";
+import type { CatalogRegistration } from "@/supabase/functions/_shared/catalog-contract";
+import { usePersonalCollection, PersonalFeedback } from "./personal-collection";
+import { personalAverage, personalScore } from "@/lib/personal-collection";
 import { getSupabaseClient } from "@/lib/supabase-client";
 import { EmptyState, LoadingState, Modal } from "./ui";
 
@@ -28,6 +31,8 @@ function RetrySources({ errors, busy, onRetry }: { errors: { label: string; mess
   </div>;
 }
 export function CatalogInformation({ item, onClose }: { item: CatalogTitle; onClose: () => void }) {
+  const { state } = usePersonalCollection();
+  const [registration, setRegistration] = useState<CatalogRegistration | null>(null);
   const [detail, setDetail] = useState<CatalogTitle | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -35,7 +40,7 @@ export function CatalogInformation({ item, onClose }: { item: CatalogTitle; onCl
     const abort = new AbortController();
     const client = getSupabaseClient();
     if (client) void requestCatalog(client, { action: "detail", provider: item.provider, mediaType: item.mediaType, id: item.externalId, language: "es-ES" }, abort.signal)
-      .then(result => { if (!abort.signal.aborted && result.data.action === "detail") setDetail(result.data.item); })
+      .then(result => { if (!abort.signal.aborted && result.data.action === "detail") { setDetail(result.data.item); setRegistration(result.data.registration ?? null); } })
       .catch(error => { if (!abort.signal.aborted) setError(error instanceof CatalogRequestError ? error.message : "No pudimos abrir este título. Inténtalo de nuevo."); });
     return () => abort.abort();
   }, [item.provider, item.mediaType, item.externalId, attempt]);
@@ -44,12 +49,57 @@ export function CatalogInformation({ item, onClose }: { item: CatalogTitle; onCl
       : !detail ? <LoadingState label="Cargando información del título…" /> : <>
         <div className="catalog-detail-heading"><CatalogPoster item={detail} /><div><span className="mini-label">{LABELS[detail.mediaType]}{detail.year ? ` · ${detail.year}` : ""}</span><h3>{detail.name}</h3>
           <p>{detail.genres.join(" · ")}</p>{detail.runtimeMinutes !== null && <p>{detail.runtimeMinutes} min</p>}
-          {detail.providerScore !== null && <p>Nota en {detail.provider === "tmdb" ? "TMDB" : "AniList"}: {detail.providerScore.toLocaleString("es", { maximumFractionDigits: 1 })} / 10</p>}</div></div>
+</div></div>
+        {registration ? <TitlePersonalActions item={detail} registration={registration} /> : <p className="form-hint">Las acciones personales aún no están disponibles para este título.</p>}
+        {state.status === "loading" && <LoadingState label="Cargando tus notas…" />}
         <p className="catalog-overview">{detail.overview || "Este título aún no tiene una sinopsis disponible."}</p>
         <a className="text-button" href={detail.sourceUrl} target="_blank" rel="noreferrer">Ver en {detail.provider === "tmdb" ? "TMDB" : "AniList"} <ArrowRight size={16} /></a>
       </>}
   </Modal>;
 }
+
+function RatingEditor({ titleId, seasonId, label }: { titleId: string; seasonId: string | null; label: string }) {
+  const { controller, state } = usePersonalCollection();
+  const saved = state.ratings.find(row => row.title_id === titleId && row.season_id === seasonId)?.score ?? null;
+  return <RatingForm saved={saved} label={label} disabled={state.busy || state.status !== "ready"} onSave={value => controller.rate(titleId, seasonId, value)} />;
+}
+function RatingForm({ saved, label, disabled, onSave }: { saved: number | null; label: string; disabled: boolean; onSave: (value: number | null) => Promise<void> }) {
+  const select = useRef<HTMLSelectElement>(null);
+  const [draftState, setDraft] = useState({ saved, value: saved === null ? "" : String(saved) });
+  const draft = draftState.saved === saved ? draftState.value : saved === null ? "" : String(saved);
+  const save = async (value: number | null) => {
+    await onSave(value);
+    requestAnimationFrame(() => { if (select.current?.isConnected && document.activeElement === document.body) select.current.focus({ preventScroll: true }); });
+  };
+  return <form className="personal-rating-form" onSubmit={event => { event.preventDefault(); if (draft) void save(Number(draft)); }}>
+    <label>{label}<select ref={select} aria-label={`Nota: ${label}`} value={draft} disabled={disabled} onChange={event => setDraft({ saved, value: event.target.value })}><option value="">Sin puntuar</option>{Array.from({ length: 9 }, (_, index) => 1 + index / 2).map(value => <option key={value} value={value}>{value.toLocaleString("es")} ★</option>)}</select></label>
+    <span>{personalScore(saved)}</span><button className="button primary" disabled={disabled || !draft || Number(draft) === saved}>Guardar nota</button>
+    {saved !== null && <button type="button" className="button" disabled={disabled} onClick={() => void save(null)}>Quitar nota</button>}
+  </form>;
+}
+function TitlePersonalActions({ item, registration }: { item: CatalogTitle; registration: CatalogRegistration }) {
+  const { controller, state } = usePersonalCollection();
+  const ratings = state.ratings.filter(row => row.title_id === registration.id);
+  const collection = state.states.find(row => row.title_id === registration.id);
+  const favorite = state.favorites.some(row => row.title_id === registration.id);
+  const disabled = state.busy || state.status !== "ready";
+  return <section aria-label="Tus acciones personales" className="personal-actions">
+    <h4>{registration.ratingMode === "season" ? "Tu promedio de temporadas" : "Tu nota"}: <span data-testid="personal-average">{personalScore(personalAverage(ratings))}</span></h4>
+    <PersonalFeedback />
+    {registration.ratingMode === "title" ? <RatingEditor titleId={registration.id} seasonId={null} label="Mi puntuación" /> : <>
+      <h4>{item.provider === "anilist" ? "Entrada de AniList" : "Temporadas"}</h4>
+      {item.provider === "anilist" && <p className="form-hint">Valoras esta entrega tal como aparece en AniList. Las continuaciones se encuentran como entradas separadas; no les asignamos números de temporada.</p>}
+      {registration.seasons.length ? registration.seasons.map(season => <div className="personal-season" key={season.id}><h5>{season.name}</h5><p className="form-hint">{season.episodeCount === null ? "Episodios no disponibles" : `${season.episodeCount} episodios`}</p><RatingEditor titleId={registration.id} seasonId={season.id} label={season.name} /></div>)
+        : <p>Este proveedor todavía no tiene temporadas disponibles para puntuar.</p>}
+    </>}
+    <div className="detail-actions"><button className="button" aria-pressed={favorite} disabled={disabled} onClick={() => void controller.favorite(registration.id)}>{favorite ? "Quitar de Favoritas" : "Añadir a Favoritas"}</button>
+      <button className="button" aria-pressed={!!collection?.in_watchlist} disabled={disabled || (ratings.length > 0 && !collection?.in_watchlist)} onClick={() => void controller.collection(registration.id, "in_watchlist")}>{collection?.in_watchlist ? "Quitar de Por ver" : "Añadir a Por ver"}</button>
+      {item.mediaType !== "movie" && <button className="button" aria-pressed={!!collection?.is_following} disabled={disabled} onClick={() => void controller.collection(registration.id, "is_following")}>{collection?.is_following ? "Dejar de seguir para calendario" : "Seguir para calendario"}</button>}</div>
+    {!!ratings.length && <p className="form-hint">Los títulos puntuados salen de Por ver. Quitar una nota mantiene tus Favoritas y listas.</p>}
+    <fieldset className="personal-save-lists" disabled={disabled}><legend>Guardar en tus listas</legend>{state.lists.length ? state.lists.map(list => <label key={list.id}><input type="checkbox" checked={state.items.some(row => row.list_id === list.id && row.title_id === registration.id)} onChange={() => void controller.listItem(registration.id, list.id)} />{list.name}</label>) : <p className="form-hint">Crea tu primera lista en Mis listas para guardar este título.</p>}</fieldset>
+  </section>;
+}
+
 export function CatalogSearch({ controller }: { controller: CatalogSearchController }) {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   const [selected, setSelected] = useState<CatalogTitle | null>(null);

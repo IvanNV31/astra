@@ -1,8 +1,9 @@
-import type { CatalogData, CatalogProvider, CatalogRequest, CatalogResponse } from "./catalog-contract.ts";
+import type { CatalogData, CatalogProvider, CatalogRequest, CatalogResponse, CatalogRegistration, CatalogTitle } from "./catalog-contract.ts";
 import { CatalogError, fetchCatalog, type Fetcher } from "./catalog-provider.ts";
 
 export interface CacheEntry { payload: CatalogData; expiresAt: string }
 export interface CatalogBackend {
+  register(item: CatalogTitle): Promise<CatalogRegistration>;
   authenticate(token: string): Promise<string>;
   read(request: CatalogRequest, key: string): Promise<CacheEntry | null>;
   write(request: CatalogRequest, key: string, entry: CacheEntry, createdAt: string): Promise<void>;
@@ -40,7 +41,7 @@ export function parseCatalogRequest(value: unknown): CatalogRequest {
 }
 export function catalogCacheKey(request: CatalogRequest): string {
   // Namespace and version prevent movie/TV/GraphQL collisions. Language is a separate PK column.
-  return request.action === "detail" ? `v1:detail:${request.mediaType}:${request.id}`
+  return request.action === "detail" ? `v2:detail:${request.mediaType}:${request.id}`
     : `v1:search:${request.mediaType}:${request.page}:${encodeURIComponent(request.query)}`;
 }
 async function readBody(request: Request): Promise<unknown> {
@@ -114,7 +115,8 @@ export function createCatalogHandler(options: { backend: CatalogBackend; fetcher
         }
         entry = await promise;
       }
-      const result: CatalogResponse = { data: entry.payload, meta: { provider: request.provider, language: request.language, cache, expiresAt: entry.expiresAt } };
+      const data = entry.payload.action === "detail" ? { ...entry.payload, registration: await backend.register(entry.payload.item) } : entry.payload;
+      const result: CatalogResponse = { data, meta: { provider: request.provider, language: request.language, cache, expiresAt: entry.expiresAt } };
       return Response.json(result, { headers });
     } catch (error) {
       const safe = error instanceof CatalogError ? error : new CatalogError(503, "catalog_unavailable", "El catálogo no está disponible. Intenta de nuevo más tarde.");

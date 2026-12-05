@@ -8,7 +8,7 @@ La cuenta de Supabase Auth identifica al propietario de sus datos. Cada cuenta t
 
 Notas válidas: 1, 1,5, 2, 2,5, 3, 3,5, 4, 4,5 y 5. Quitar una nota elimina la valoración; no crea una valoración de cero. Las películas se puntúan por título y las series/anime seriado por temporada disponible.
 
-El promedio personal de una serie usa únicamente temporadas puntuadas. Se calcula con precisión completa y se muestra con un decimal. No se inventan temporadas ni se convierte una temporada sin nota en cero. La representación de temporadas de cada proveedor se concreta y prueba en #17 antes de persistir notas.
+El promedio personal de una serie usa únicamente temporadas puntuadas. Se calcula con precisión completa y se muestra con un decimal. No se inventan temporadas ni se convierte una temporada sin nota en cero. TMDB aporta las temporadas y sus IDs. En AniList una entrada `MOVIE` usa nota por título; las demás publicaciones se representan como una unidad con su ID real y sin número de temporada. Las continuaciones permanecen como entradas separadas. `season`/`seasonYear` son la estación/año del estreno, no numeración. Decisión y pruebas de AST-017: `docs/qa/ast-018-calificaciones.md`.
 
 Puntuadas se deriva de las notas existentes. Favoritas es una marca personal independiente. Por ver y Viendo pertenecen al usuario; puntuar incorpora el título a Puntuadas y lo retira de Por ver. El seguimiento para calendario se administra explícitamente y no requiere puntuar.
 

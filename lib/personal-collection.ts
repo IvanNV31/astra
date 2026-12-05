@@ -1,0 +1,135 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database, Tables } from "./database.types.ts";
+import type { CatalogTitle } from "../supabase/functions/_shared/catalog-contract.ts";
+
+export type PersonalTitle = CatalogTitle & { id: string; ratingMode: string };
+export type PersonalSnapshot = {
+  status: "loading" | "ready" | "error"; busy: boolean; error: string; notice: string;
+  titles: PersonalTitle[]; ratings: Tables<"ratings">[]; states: Tables<"collection_states">[];
+  favorites: Tables<"favorites">[]; lists: Tables<"lists">[]; items: Tables<"list_items">[];
+};
+export function personalAverage(ratings: { score: number }[]): number | null {
+  return ratings.length ? ratings.reduce((sum, rating) => sum + rating.score, 0) / ratings.length : null;
+}
+export function personalScore(value: number | null): string {
+  return value === null ? "Sin puntuar" : `${value.toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} / 5`;
+}
+export function validPersonalScore(value: number): boolean { return Number.isFinite(value) && value >= 1 && value <= 5 && Number.isInteger(value * 2); }
+const normalized = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("es").trim();
+export function selectPersonalTitles(state: PersonalSnapshot, ids: Set<string>, query: string, kind: string, sort: string): PersonalTitle[] {
+  const latest = (id: string) => state.ratings.filter(row => row.title_id === id).reduce((time, row) => Math.max(time, Date.parse(row.updated_at)), 0);
+  const score = (id: string) => personalAverage(state.ratings.filter(row => row.title_id === id)) ?? -1;
+  return state.titles.filter(title => ids.has(title.id) && (kind === "all" || title.mediaType === kind) && normalized(title.name).includes(normalized(query)))
+    .sort((a, b) => (sort === "rating" ? score(b.id) - score(a.id) : sort === "year" ? (b.year ?? -1) - (a.year ?? -1) : sort === "title" ? 0 : latest(b.id) - latest(a.id)) || a.name.localeCompare(b.name, "es") || a.id.localeCompare(b.id));
+}
+const empty = (): PersonalSnapshot => ({ status: "loading", busy: false, error: "", notice: "", titles: [], ratings: [], states: [], favorites: [], lists: [], items: [] });
+export class PersonalCollectionController {
+  sort = "recent";
+  setSort(sort: string) {
+    if (!["recent", "rating", "title", "year"].includes(sort)) return;
+    this.sort = sort;
+    try { sessionStorage.setItem(`astra-collection-sort:${this.userId}`, sort); } catch { /* Sorting still works in memory. */ }
+  }
+  private state = empty();
+  private listeners = new Set<() => void>();
+  private epoch = 0;
+  private abort: AbortController | null = null;
+  readonly userId: string;
+  private client: SupabaseClient<Database>;
+  constructor(userId: string, client: SupabaseClient<Database>) {
+    this.userId = userId; this.client = client;
+    try {
+      const value = sessionStorage.getItem(`astra-collection-sort:${userId}`);
+      if (value && ["recent", "rating", "title", "year"].includes(value)) this.sort = value;
+    } catch { /* Storage is optional; private collection data is never persisted here. */ }
+  }
+  getSnapshot = () => this.state;
+  subscribe = (listener: () => void) => { this.listeners.add(listener); return () => this.listeners.delete(listener); };
+  private emit(value: Partial<PersonalSnapshot>) { this.state = { ...this.state, ...value }; this.listeners.forEach(listener => listener()); }
+  dispose() {
+    this.epoch++; this.abort?.abort(); this.state = empty();
+    try { sessionStorage.removeItem(`astra-collection-sort:${this.userId}`); } catch { /* Optional UI preference only. */ }
+  }
+  async refresh(): Promise<boolean> {
+    const epoch = ++this.epoch;
+    this.abort?.abort(); const abort = this.abort = new AbortController();
+    const current = () => epoch === this.epoch && !abort.signal.aborted;
+    // Explicit stable pagination avoids PostgREST's default row limit silently truncating a collection.
+    const all = async <T>(read: (from: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> => {
+      const rows: T[] = [];
+      for (let from = 0; ; from += 500) {
+        const result = await read(from);
+        if (result.error || !result.data || !current()) throw new Error("read_failed");
+        rows.push(...result.data); if (result.data.length < 500) return rows;
+      }
+    };
+    try {
+      const [ratings, states, favorites, lists] = await Promise.all([
+        all<Tables<"ratings">>(from => this.client.from("ratings").select("*").eq("user_id", this.userId).order("id").range(from, from + 499).abortSignal(abort.signal)),
+        all<Tables<"collection_states">>(from => this.client.from("collection_states").select("*").eq("user_id", this.userId).order("title_id").range(from, from + 499).abortSignal(abort.signal)),
+        all<Tables<"favorites">>(from => this.client.from("favorites").select("*").eq("user_id", this.userId).order("title_id").range(from, from + 499).abortSignal(abort.signal)),
+        all<Tables<"lists">>(from => this.client.from("lists").select("*").eq("owner_id", this.userId).order("id").range(from, from + 499).abortSignal(abort.signal)),
+      ]);
+      const items: Tables<"list_items">[] = [];
+      for (const list of lists) items.push(...await all<Tables<"list_items">>(from => this.client.from("list_items").select("*").eq("list_id", list.id).order("title_id").range(from, from + 499).abortSignal(abort.signal)));
+      const ids = [...new Set([...ratings, ...states, ...favorites, ...items].map(row => row.title_id))];
+      const titles: PersonalTitle[] = [];
+      for (let start = 0; start < ids.length; start += 100) {
+        const result = await this.client.from("titles").select("*").in("id", ids.slice(start, start + 100)).abortSignal(abort.signal);
+        if (result.error || !result.data) throw new Error("read_failed");
+        for (const row of result.data) {
+          const metadata = row.metadata as unknown as CatalogTitle;
+          if (metadata && typeof metadata.name === "string" && Array.isArray(metadata.genres)) titles.push({ ...metadata, id: row.id, ratingMode: row.rating_mode });
+        }
+      }
+      if (!current()) return false;
+      this.emit({ status: "ready", error: "", ratings, states, favorites, lists, items, titles }); return true;
+    } catch {
+      if (current()) this.emit({ status: "error", error: "No pudimos actualizar tu colección. Reintenta para ver su estado guardado." });
+      return false;
+    }
+  }
+  private async mutate(operation: (token: string) => PromiseLike<{ error: unknown }>, notice: string) {
+    if (this.state.busy || this.state.status !== "ready") return;
+    this.emit({ busy: true, error: "", notice: "" });
+    const epoch = this.epoch;
+    try {
+      // Pin this write to the originating account, even if the shared Auth client switches
+      // sessions while an async request is being dispatched. Never persist or log this token.
+      const session = await this.client.auth.getSession();
+      if (epoch !== this.epoch) return;
+      if (session.error || session.data.session?.user.id !== this.userId) throw new Error("account_changed");
+      const result = await operation(session.data.session.access_token);
+      if (epoch !== this.epoch) return;
+      if (result.error) throw new Error("write_failed");
+      if (await this.refresh()) this.emit({ notice });
+    } catch { if (epoch === this.epoch) this.emit({ status: "error", error: "No pudimos confirmar el cambio. Actualiza la colección antes de volver a guardar." }); }
+    finally { if (this.state.busy) this.emit({ busy: false }); }
+  }
+  rate(titleId: string, seasonId: string | null, score: number | null) {
+    if (score !== null && !validPersonalScore(score)) { this.emit({ error: "Elige una nota de 1 a 5 en pasos de 0,5." }); return Promise.resolve(); }
+    return this.mutate(token => this.client.rpc("set_personal_rating", { p_title: titleId, ...(seasonId === null ? {} : { p_season: seasonId }), ...(score === null ? {} : { p_score: score }) }).setHeader("Authorization", `Bearer ${token}`), score === null ? "Nota quitada" : "Nota guardada");
+  }
+  favorite(titleId: string) {
+    const exists = this.state.favorites.some(row => row.title_id === titleId);
+    return this.mutate(token => (exists ? this.client.from("favorites").delete().eq("user_id", this.userId).eq("title_id", titleId)
+      : this.client.from("favorites").insert({ user_id: this.userId, title_id: titleId })).setHeader("Authorization", `Bearer ${token}`), exists ? "Quitada de Favoritas" : "Añadida a Favoritas");
+  }
+  collection(titleId: string, field: "in_watchlist" | "is_following") {
+    const row = this.state.states.find(value => value.title_id === titleId);
+    const value = !row?.[field];
+    const change = field === "in_watchlist" ? { in_watchlist: value } : { is_following: value };
+    return this.mutate(token => (row ? this.client.from("collection_states").update(change).eq("user_id", this.userId).eq("title_id", titleId)
+      : this.client.from("collection_states").insert({ user_id: this.userId, title_id: titleId, ...change })).setHeader("Authorization", `Bearer ${token}`), "Colección actualizada");
+  }
+  listItem(titleId: string, listId: string) {
+    const exists = this.state.items.some(row => row.title_id === titleId && row.list_id === listId);
+    return this.mutate(token => (exists ? this.client.from("list_items").delete().eq("list_id", listId).eq("title_id", titleId)
+      : this.client.from("list_items").insert({ list_id: listId, title_id: titleId })).setHeader("Authorization", `Bearer ${token}`), "Lista actualizada");
+  }
+  async createList(name: string, description: string) {
+    const id = crypto.randomUUID();
+    await this.mutate(token => this.client.from("lists").insert({ id, owner_id: this.userId, name: name.trim(), description: description.trim() }).setHeader("Authorization", `Bearer ${token}`), "Lista creada");
+    return this.state.lists.some(list => list.id === id) ? id : null;
+  }
+}
