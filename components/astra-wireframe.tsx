@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { ArrowDownUp, ArrowLeft, ArrowRight, Bookmark, CalendarDays, Check, ChevronLeft, ChevronRight, Compass, Grid2X2, Heart, Home, List, ListPlus, LogOut, Moon, Play, Plus, Search, Settings, SlidersHorizontal, Sparkles, Star, Sun, UserRound, Users, X } from "lucide-react";
+import { ArrowDownUp, ArrowLeft, ArrowRight, Bookmark, CalendarDays, Check, ChevronLeft, ChevronRight, Compass, Grid2X2, Heart, Home, List, ListPlus, LogOut, Moon, Play, Plus, Search, Settings, Sparkles, Star, Sun, UserRound, Users, X } from "lucide-react";
 import { CALENDAR_EVENTS, KIND_LABELS, type MediaKind, type Title, type UserList } from "@/lib/demo-data";
 import { dispatch, getSnapshot, serverState, subscribe } from "@/lib/demo-store";
 import { average, filterTitles, normalize, type Action, type DemoState } from "@/lib/wireframe-state";
 import { EmptyState, formatRating, Modal, Poster, RatingInput, Stars } from "./ui";
 import { AccountProfile } from "./account-profile";
 import { profileInitials } from "@/lib/profile-initials";
+import { CatalogSearch } from "./catalog-search";
+import { CatalogSearchController } from "@/lib/catalog-search";
+import { CatalogRequestError, requestCatalog } from "@/lib/catalog-client";
+import { getSupabaseClient } from "@/lib/supabase-client";
 
 const NAV = [
   { id: "inicio", label: "Inicio", icon: Home },
@@ -38,6 +42,12 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
   const [modal, setModal] = useState<ModalName>(null);
   const [titleId, setTitleId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const [catalog] = useState(() => new CatalogSearchController((request, signal) => {
+    const client = getSupabaseClient();
+    if (!client) return Promise.reject(new CatalogRequestError());
+    return requestCatalog(client, request, signal);
+  }));
+  useEffect(() => () => catalog.dispose(), [catalog]);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mainRef = useRef<HTMLElement>(null);
   const query = queries[view] ?? "";
@@ -49,7 +59,7 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
   const watchlist = state.titles.filter(t => t.watchlist);
   const navActive = view.startsWith("lista/") || ["favoritas", "por-ver"].includes(view) ? "listas" : view === "viendo" ? "inicio" : view === "configuracion" ? "perfil" : view;
   const pageLabel = currentList?.name ?? VIEW_LABELS[view] ?? "Lista";
-  const accountView = view === "perfil" || view === "configuracion";
+  const accountView = view === "perfil" || view === "configuracion" || view === "descubrir";
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => mainRef.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true }));
@@ -95,7 +105,7 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
       <aside className="sidebar"><a href="#inicio" className="brand" onClick={e => { e.preventDefault(); navigate("inicio"); }}><span className="brand-symbol">✦</span><span>Astra<span className="brand-subtitle">Tu universo de historias</span></span></a>
         <span className="sidebar-label">MI ESPACIO</span>
         <nav className="desktop-nav" aria-label="Navegación principal">{NAV.map(({ id, label, icon: Icon }) => <button key={id} aria-current={navActive === id ? "page" : undefined} onClick={() => navigate(id)}><Icon size={20} strokeWidth={1.6} />{label}{id === "listas" && !accountView && <span className="nav-count">{state.lists.length}</span>}</button>)}</nav>
-        <div className="sidebar-bottom"><button className="settings-link" onClick={() => navigate("configuracion")} aria-current={view === "configuracion" ? "page" : undefined}><Settings size={19} />Configuración</button><button className="settings-link" onClick={onSignOut}><LogOut size={18} />Cerrar sesión</button><div className="sidebar-profile"><span className="avatar" aria-hidden="true">{profileInitials(state.preferences.name)}</span><span><strong>{state.preferences.name}</strong><small>@{state.preferences.username}</small></span><span className="demo-dot" title="Sesión iniciada" /></div><span className="wireframe-label">{accountView ? "ASTRA" : "WIREFRAME"}<span>{accountView ? "CUENTA PERSONAL" : "01 / DATOS DE PRUEBA"}</span></span></div>
+        <div className="sidebar-bottom"><button className="settings-link" onClick={() => navigate("configuracion")} aria-current={view === "configuracion" ? "page" : undefined}><Settings size={19} />Configuración</button><button className="settings-link" onClick={onSignOut}><LogOut size={18} />Cerrar sesión</button><div className="sidebar-profile"><span className="avatar" aria-hidden="true">{profileInitials(state.preferences.name)}</span><span><strong>{state.preferences.name}</strong><small>@{state.preferences.username}</small></span><span className="demo-dot" title="Sesión iniciada" /></div><span className="wireframe-label">{accountView ? "ASTRA" : "WIREFRAME"}<span>{accountView ? view === "descubrir" ? "CATÁLOGO" : "CUENTA PERSONAL" : "01 / DATOS DE PRUEBA"}</span></span></div>
       </aside>
       <div className="workspace"><header className="topbar"><div className="mobile-brand"><span aria-hidden="true">✦</span> Astra</div><div className="breadcrumb">Mi espacio <ChevronRight size={13} /><span>{pageLabel}</span></div><div className="topbar-actions"><button className="index-button" onClick={() => setModal("views")}><Grid2X2 size={16} /><span>Vistas</span></button><button className="icon-button" aria-label="Abrir configuración" onClick={() => navigate("configuracion")}><Settings size={19} /></button></div></header>
         <div className="content-layout"><main id="main-content" ref={mainRef} className="main-content" tabIndex={-1}>
@@ -108,11 +118,11 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
           </>}
           {view === "listas" && <><PageHeading eyebrow="GUARDA Y ORGANIZA" title="Mis listas" description="Un lugar para cada historia." action={<button className="button primary" onClick={() => setModal("create")}><Plus size={17} />Nueva lista</button>} /><div className="system-lists">{[{ id: "por-ver", name: "Por ver", count: watchlist.length, icon: Bookmark }, { id: "favoritas", name: "Favoritas", count: favorites.length, icon: Heart }, { id: "inicio", name: "Puntuadas", count: rated.length, icon: Star }].map(({ id, name, count, icon: Icon }) => <button key={id} className="system-list" onClick={() => navigate(id)}><span className="system-list-icon"><Icon size={23} strokeWidth={1.4} /></span><strong>{name}</strong><span>{count} títulos</span><ArrowRight size={16} /></button>)}</div><section className="section"><SectionHeading title="Creadas por ti" action={<span className="muted">{state.lists.length} listas</span>} /><div className="list-grid">{state.lists.map(list => <ListCard key={list.id} list={list} titles={state.titles} onOpen={() => navigate(`lista/${list.id}`)} />)}</div></section></>}
           {(view.startsWith("lista/") || ["por-ver", "favoritas", "viendo"].includes(view)) && <><button className="back-link" onClick={() => navigate(view === "viendo" ? "inicio" : "listas")}><ArrowLeft size={16} />Volver</button><PageHeading eyebrow={currentList?.shared ? "LISTA COMPARTIDA · 3 PERSONAS" : "TU COLECCIÓN"} title={pageLabel} description={currentList?.description ?? ({ "por-ver": "Las que tienes pendientes.", favoritas: "Historias a las que siempre volverías.", viendo: "Un episodio más cerca del final." }[view]) ?? "Esta lista ya no está disponible."} />{currentList && <div className="list-detail-meta"><span>{currentList.titleIds.length} títulos</span>{currentList.shared && <span className="members"><span>I</span><span>A</span><span>L</span> Lista de ejemplo</span>}<button className="text-button" onClick={() => navigate("descubrir")}><Plus size={16} />Añadir títulos</button></div>}<SearchField value={query} onChange={value => setQueries({ ...queries, [view]: value })} placeholder="Buscar en esta lista…" />{filters}{cards(currentList ? state.titles.filter(t => currentList.titleIds.includes(t.id)) : view === "por-ver" ? watchlist : view === "favoritas" ? favorites : view === "viendo" ? watching : [], "Guarda títulos desde su ficha para encontrarlos aquí.")}</>}
-          {view === "descubrir" && <Discover titles={state.titles} query={query} onQuery={value => setQueries({ ...queries, [view]: value })} filters={filters} filterKind={kind} onOpen={openTitle} onFavorite={toggleFavorite} onRate={title => { setTitleId(title.id); setModal("rate"); }} />}
+          {view === "descubrir" && <CatalogSearch controller={catalog} />}
           {view === "calendario" && <Calendar titles={state.titles} onOpen={openTitle} />}
           {view === "perfil" && <AccountProfile name={state.preferences.name} username={state.preferences.username} onSettings={() => navigate("configuracion")} onDiscover={() => navigate("descubrir")} onSignOut={onSignOut} />}
           {view === "configuracion" && <Configuration state={state} onBack={() => navigate("perfil")} onSave={value => update({ type: "preferences", value }, "Configuración guardada")} onReset={() => setModal("reset")} onSignOut={onSignOut} />}
-          <footer className="page-footer"><span>✦ Astra</span><span>{accountView ? "Tu cuenta en Astra" : "Wireframe · contenido de ejemplo"}</span></footer>
+          <footer className="page-footer"><span>✦ Astra</span><span>{accountView ? "Tu universo de historias" : "Wireframe · contenido de ejemplo"}</span></footer>
         </main>
         {!accountView && <aside className="right-panel"><section className="radar"><div className="panel-heading"><h2>Mi radar</h2><span>Personal</span></div><strong className="radar-number">{rated.length}<span>historias puntuadas</span></strong><div className="radar-stat"><span>Tu nota media</span><strong>{formatRating(average(rated.map(t => t.rating)))} <Star size={12} /></strong></div><div className="radar-stat"><span>Por descubrir</span><strong>{watchlist.length}</strong></div><div className="radar-stat"><span>Favoritas</span><strong>{favorites.length}</strong></div></section><section className="panel-section"><div className="panel-heading"><h2>En tu calendario</h2><CalendarDays size={16} /></div>{CALENDAR_EVENTS.slice(0, 2).map(event => { const title = state.titles.find(t => t.id === event.titleId)!; return <button className="upcoming-item" key={event.date} onClick={() => navigate("calendario")}><Poster title={title} small /><span><strong>{title.name}</strong><span>{event.episode}</span><small>{event.date === "2026-11-30" ? "30 nov." : "3 dic."} · {event.time}</small></span></button>; })}</section><section className="discover-callout"><Sparkles size={23} strokeWidth={1.2} /><h2>Una historia más.</h2><p>Encuentra algo que te apetezca ver.</p><button className="text-button" onClick={() => navigate("descubrir")}>Ir a Descubrir <ArrowRight size={15} /></button></section><p className="demo-note">Estás explorando una colección de ejemplo. Tus cambios se guardan en este navegador.</p></aside>}</div>
       </div>
@@ -143,14 +153,6 @@ function TitleCard({ title, onOpen, onFavorite, onRate }: { title: Title; onOpen
 function ListCard({ list, titles, onOpen }: { list: UserList; titles: Title[]; onOpen: () => void }) {
   return <button className="list-card" onClick={onOpen}><span className="list-art">{list.titleIds.length ? list.titleIds.slice(0, 3).map(id => { const title = titles.find(t => t.id === id); return title && <Poster key={id} title={title} small />; }) : <ListPlus size={30} strokeWidth={1} />}</span><span className="list-card-info"><strong>{list.name}</strong><span>{list.titleIds.length} títulos {list.shared && <>· <Users size={12} /> Compartida</>}</span></span><ChevronRight size={17} /></button>;
 }
-function Discover({ titles, query, onQuery, filters, filterKind, onOpen, onFavorite, onRate }: { titles: Title[]; query: string; onQuery: (s: string) => void; filters: React.ReactNode; filterKind: MediaKind | "todos"; onOpen: (t: Title) => void; onFavorite: (t: Title) => void; onRate: (t: Title) => void }) {
-  const [tab, setTab] = useState("you");
-  const selection = tab === "trending" ? [...titles].reverse() : titles.filter(t => !t.rating);
-  const results = filterTitles(query ? titles : selection, query, filterKind);
-  const featured = titles.find(t => t.id === "perfect-days")!;
-  return <><PageHeading eyebrow="ALGO NUEVO TE ESPERA" title="Descubrir" description="Tu próxima gran historia empieza aquí." /><SearchField value={query} onChange={onQuery} placeholder="Buscar películas, series o anime…" />{!query && <><div className="discover-tabs" role="group" aria-label="Recomendaciones">{[{ id: "you", label: "Para ti" }, { id: "trending", label: "Tendencias" }].map(t => <button key={t.id} aria-pressed={tab === t.id} onClick={() => setTab(t.id)} className={tab === t.id ? "active" : ""}>{t.label}</button>)}</div>{tab === "you" && <button className="featured-title" onClick={() => onOpen(featured)}><Poster title={featured} /><span><span className="mini-label"><Sparkles size={13} />UNA HISTORIA PARA HOY</span><strong>{featured.name}</strong><span className="featured-meta">2023 · Drama · 124 min</span><span className="featured-description">La belleza de las pequeñas cosas, un día a la vez.</span><span className="featured-cta">Ver ficha <ArrowRight size={16} /></span></span></button>}</> }<section className="section"><SectionHeading title={query ? `Resultados (${results.length})` : tab === "trending" ? "En el radar" : "Te podría gustar"} action={<SlidersHorizontal size={16} className="muted" />} />{filters}{results.length ? <div className="title-grid">{results.map(title => <TitleCard key={title.id} title={title} onOpen={() => onOpen(title)} onFavorite={() => onFavorite(title)} onRate={() => onRate(title)} />)}</div> : <EmptyState title="Sin resultados" text="Prueba con otro nombre o selecciona otro tipo de título." action={<button className="button" onClick={() => onQuery("")}>Limpiar búsqueda</button>} />}</section></>;
-}
-
 function Calendar({ titles, onOpen }: { titles: Title[]; onOpen: (t: Title) => void }) {
   const [month, setMonth] = useState({ year: 2026, month: 10 });
   const [selected, setSelected] = useState("2026-11-30");

@@ -1,0 +1,86 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { CatalogSearchController } from "./catalog-search.ts";
+import { CatalogRequestError, requestCatalog, type CatalogRequest, type CatalogResponse, type CatalogTitle } from "./catalog-client.ts";
+const item = (request: CatalogRequest, id = "1"): CatalogTitle => ({ provider: request.provider, mediaType: request.mediaType, externalId: id,
+  name: `${request.mediaType} ${id}`, originalName: null, overview: null, posterUrl: null, backdropUrl: null, releaseDate: null, year: null,
+  genres: [], providerScore: null, providerVoteCount: null, status: null, episodeCount: null, seasonCount: null, runtimeMinutes: null, seasons: [], sourceUrl: "https://example.test/title" });
+function response(request: CatalogRequest, ids = ["1"], hasNextPage = false): CatalogResponse {
+  assert.equal(request.action, "search");
+  return { data: { action: "search", items: ids.map(id => item(request, id)), page: request.action === "search" ? request.page : 1, hasNextPage },
+    meta: { provider: request.provider, language: request.language, cache: "miss", expiresAt: "2026-12-05T00:00:00Z" } };
+}
+async function until(condition: () => boolean) {
+  const end = Date.now() + 2000;
+  while (!condition()) { if (Date.now() > end) throw new Error("Search state did not settle"); await new Promise(resolve => setTimeout(resolve, 1)); }
+}
+test("catalog debounce coalesces edits and uses only the selected source", async () => {
+  const calls: CatalogRequest[] = [];
+  const controller = new CatalogSearchController(async request => { calls.push(request); return response(request); }, 10);
+  controller.search("Du", "movie"); controller.search("Dun", "movie"); controller.search("Dune", "movie");
+  await until(() => controller.getSnapshot().status === "ready");
+  assert.equal(calls.length, 1); assert.equal(calls[0].action === "search" && calls[0].query, "Dune");
+  controller.search("a"); await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(calls.length, 1); assert.equal(controller.getSnapshot().status, "idle"); controller.dispose();
+});
+test("obsolete searches abort and cannot overwrite a newer result even if the transport ignores abort", async () => {
+  const pending: { request: CatalogRequest; signal: AbortSignal; resolve: (response: CatalogResponse) => void }[] = [];
+  const controller = new CatalogSearchController((request, signal) => new Promise(resolve => pending.push({ request, signal, resolve })), 0);
+  controller.search("Older", "movie"); await until(() => pending.length === 1);
+  controller.search("Newer", "movie"); await until(() => pending.length === 2);
+  assert.equal(pending[0].signal.aborted, true);
+  pending[1].resolve(response(pending[1].request, ["2"])); await until(() => controller.getSnapshot().status === "ready");
+  pending[0].resolve(response(pending[0].request)); await new Promise(resolve => setTimeout(resolve, 1));
+  assert.equal(controller.getSnapshot().items[0].externalId, "2"); assert.equal(controller.getSnapshot().query, "Newer"); controller.dispose();
+});
+test("all sources preserve their identity and a failed source retries without duplicating healthy results", async () => {
+  let failed = true;
+  const calls: string[] = [];
+  const controller = new CatalogSearchController(async request => {
+    calls.push(request.mediaType);
+    if (request.mediaType === "anime" && failed) throw new CatalogRequestError("provider_timeout");
+    return response(request);
+  }, 0);
+  controller.search("Story"); await until(() => controller.getSnapshot().status === "ready");
+  assert.equal(controller.getSnapshot().items.length, 2); assert.equal(controller.getSnapshot().errors.length, 1);
+  failed = false; controller.retry(); await until(() => !controller.getSnapshot().loadingMore);
+  assert.equal(controller.getSnapshot().items.length, 3); assert.deepEqual(calls, ["movie", "series", "anime", "anime"]);
+  assert.equal(controller.getSnapshot().errors.length, 0); controller.dispose();
+});
+test("pagination deduplicates provider identities and does not dispatch a double load", async () => {
+  let calls = 0;
+  const controller = new CatalogSearchController(async request => {
+    calls++; return response(request, request.action === "search" && request.page === 1 ? ["1", "2"] : ["2", "3"], request.action === "search" && request.page === 1);
+  }, 0);
+  controller.search("Movie", "movie"); await until(() => controller.getSnapshot().status === "ready");
+  controller.loadMore(); controller.loadMore(); await until(() => !controller.getSnapshot().loadingMore);
+  assert.equal(calls, 2); assert.deepEqual(controller.getSnapshot().items.map(item => item.externalId), ["1", "2", "3"]);
+  assert.equal(controller.getSnapshot().hasMore, false); controller.dispose();
+});
+test("empty success differs from provider failure and retry-after prevents an early repeat", async () => {
+  let calls = 0;
+  const controller = new CatalogSearchController(async request => { calls++; if (request.mediaType === "movie") throw new CatalogRequestError("provider_rate_limited", 60); return response(request, []); }, 0);
+  controller.search("Nothing"); await until(() => controller.getSnapshot().status === "ready");
+  assert.equal(controller.getSnapshot().items.length, 0); assert.equal(controller.getSnapshot().errors.length, 1);
+  controller.retry(); assert.equal(calls, 3);
+  controller.search("Nothing", "anime"); await until(() => controller.getSnapshot().status === "ready");
+  assert.equal(controller.getSnapshot().errors.length, 0); assert.equal(controller.getSnapshot().items.length, 0); controller.dispose();
+});
+test("history is bounded, filter-aware and explicitly discarded with account state", async () => {
+  const controller = new CatalogSearchController(async request => response(request), 0);
+  for (let index = 0; index < 8; index++) { controller.search(`Story ${index}`, "movie"); await until(() => controller.getSnapshot().status === "ready"); }
+  assert.equal(controller.getSnapshot().history.length, 6);
+  controller.clearHistory(); assert.deepEqual(controller.getSnapshot().history, []);
+  controller.search("Another", "anime"); await until(() => controller.getSnapshot().status === "ready");
+  controller.dispose(); assert.deepEqual(controller.getSnapshot().history, []); assert.equal(controller.getSnapshot().query, "");
+});
+test("function errors are sanitized and success must match the requested provider/type/page", async () => {
+  const request: CatalogRequest = { action: "search", provider: "tmdb", mediaType: "movie", query: "Dune", page: 1, language: "es-ES" };
+  const client = (value: unknown) => ({ functions: { invoke: async () => value } }) as unknown as Pick<SupabaseClient, "functions">;
+  const errorResponse = Response.json({ error: { code: "provider_timeout", message: "private provider token" } }, { status: 504 });
+  await assert.rejects(requestCatalog(client({ error: { context: errorResponse } }), request), error => error instanceof CatalogRequestError && !error.message.includes("private"));
+  const bad = response(request); if (bad.data.action === "search") bad.data.items[0].mediaType = "anime";
+  await assert.rejects(requestCatalog(client({ data: bad, error: null }), request), CatalogRequestError);
+  assert.equal((await requestCatalog(client({ data: response(request), error: null }), request)).data.action, "search");
+});
