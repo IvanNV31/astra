@@ -8,6 +8,7 @@ Archivo visual del proyecto, organizado por hitos. Creado el **3 de diciembre de
 | [02 · Acceso y registro](02-acceso-y-registro/README.md) | 3 de diciembre de 2026 | Registro, confirmación pendiente y perfil, en escritorio y móvil. 6 capturas. |
 | [03 · Perfil mínimo](03-perfil-minimo/README.md) | 3 de diciembre de 2026 | Identidad real local, primeros colores de Astra, temas y error de perfil. 9 capturas. |
 | [04 · Catálogo alojado](04-catalogo/README.md) | 3 de diciembre de 2026 | Revisión del backend TMDB/AniList: 18 consultas reales con caché, paginación e idioma. 2 capturas. |
+| [05 · Navegación y carga](05-navegacion/README.md) | 4 de diciembre de 2026 | Carga compartida durante comprobación local real de Auth. 2 capturas. |
 
 Los dos primeros hitos proceden de las capturas existentes de `docs/qa/`, copiadas sin modificarlas. Los siguientes incorporan nuevas comprobaciones. Cada hito identifica origen, alcance y cualquier recorte. La fecha de creación de esta carpeta no cambia la fecha en que se tomó una captura.
 

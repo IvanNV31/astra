@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { X, Image as ImageIcon } from "lucide-react";
+import { X, Image as ImageIcon, LoaderCircle } from "lucide-react";
 import { KIND_LABELS, type Title } from "@/lib/demo-data";
 
 export function Poster({ title, small = false }: { title: Title; small?: boolean }) {
@@ -34,15 +34,42 @@ export function RatingInput({ label, value, onChange }: { label: string; value: 
 
 export function Modal({ title, children, onClose, wide = false }: { title: string; children: ReactNode; onClose: () => void; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const dialog = ref.current;
-    dialog?.showModal();
-    return () => dialog?.close();
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => {
+      dialog?.close();
+      queueMicrotask(() => {
+        if (opener?.isConnected && !document.querySelector("dialog[open]")) opener.focus({ preventScroll: true });
+      });
+    };
   }, []);
+  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [title]);
   return <dialog ref={ref} className={`modal${wide ? " modal-wide" : ""}`} aria-label={title}
+    onKeyDown={event => {
+      if (event.key !== "Tab") return;
+      const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("button,a[href],input,select,textarea,[tabindex]"))
+        .filter(element => element.tabIndex >= 0 && !element.matches(":disabled") && element.getClientRects().length > 0);
+      const active = document.activeElement;
+      if (!controls.length) { event.preventDefault(); heading.current?.focus(); }
+      else if (event.shiftKey && (active === controls[0] || !controls.includes(active as HTMLElement))) {
+        event.preventDefault(); controls.at(-1)?.focus();
+      } else if (!event.shiftKey && active === controls.at(-1)) {
+        event.preventDefault(); controls[0].focus();
+      }
+    }}
     onCancel={e => { e.preventDefault(); onClose(); }} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-    <div className="modal-inner"><header className="modal-heading"><h2>{title}</h2><button type="button" className="icon-button" aria-label="Cerrar" onClick={onClose}><X size={20} /></button></header>{children}</div>
+    <div className="modal-inner"><header className="modal-heading"><h2 tabIndex={-1} ref={heading}>{title}</h2><button type="button" className="icon-button" aria-label="Cerrar" onClick={onClose}><X size={20} /></button></header>{children}</div>
   </dialog>;
+}
+
+export function LoadingState({ label = "Cargando…", cards = 0, className = "" }: { label?: string; cards?: number; className?: string }) {
+  return <div className={`loading-state ${className}`} role="status" aria-live="polite">
+    <span className="loading-label"><LoaderCircle className="auth-spinner" size={22} aria-hidden="true" />{label}</span>
+    {cards > 0 && <div className="title-grid loading-posters" aria-hidden="true">{Array.from({ length: cards }, (_, index) => <span className="loading-poster" key={index} />)}</div>}
+  </div>;
 }
 
 export function EmptyState({ title, text, action }: { title: string; text: string; action?: ReactNode }) {

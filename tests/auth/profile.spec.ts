@@ -13,7 +13,8 @@ async function signIn(page: Page) {
 }
 async function capture(page: Page, name: string) {
   const device = test.info().project.name === "desktop" ? "escritorio" : "movil";
-  await page.screenshot({ path: `evidencias/03-perfil-minimo/${device}/${name}.png`, fullPage: device === "escritorio" });
+  await page.screenshot({ path: process.env.ASTRA_CAPTURE_PROFILE_EVIDENCE === "1"
+    ? `evidencias/03-perfil-minimo/${device}/${name}.png` : test.info().outputPath(`${name}.png`), fullPage: device === "escritorio" });
 }
 async function originalProfile() {
   const result = await admin.from("profiles").select("id,username,display_name").eq("id", account.id).single();

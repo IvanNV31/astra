@@ -115,3 +115,9 @@ Se registran únicamente hitos relevantes y correcciones humanas reales. No es u
 - **Autorización humana real:** Iván permitió fusionar los cinco PR #62–#66 después de revisar su orden. Se conservó su cambio local de `AGENTS.md` y se actualizaron las ramas desde un checkout aislado, comprobando que las sincronizaciones no alteraron el contenido de cada PR.
 - **Problema material:** `ubuntu-latest` ejecutó CI sobre Ubuntu 26.04. La preparación de Chromium en #63 tardó más de siete minutos y terminó correctamente; sus logs mostraron reintentos al descargar índices de Ubuntu. En #66 el mismo paso superó diez minutos, después de pasar código, base de datos e integración de catálogo.
 - **Corrección:** CI queda fijado en Ubuntu 24.04, admitido por Playwright. Se mantienen Node 24, instalación de dependencias de Chromium y todas las pruebas. La validación de esta corrección se ejecuta en el PR #66 antes de completar su fusión; los resultados de CI quedan asociados al commit en GitHub.
+
+## 2026-12-04 · AST-003: base de navegación para el catálogo
+
+- **Petición real:** Iván pidió continuar los issues del viernes. #18/#19/#8 requieren búsqueda y fichas reales; se completa primero la dependencia #3 de #13, verificando también la base #2 ya integrada desde #61.
+- **Resultado:** foco coherente en navegación/historial, cierre de overlays al volver, ciclo de Tab/Shift+Tab y recuperación del disparador en diálogos, más carga compartida usada por Auth. Se conserva la cadena del diálogo al pasar de ficha a valoración/guardar. El historial de evidencias de perfil deja de reescribirse en regresiones normales.
+- **Validación:** ocho recorridos nuevos correctos en móvil/escritorio, incluidos 320/768/1440 px, con Auth local real. Las primeras pruebas descubrieron salida de foco con Shift+Tab, corregida y revalidada. Lint, tipos/build y 46 pruebas de lógica correctos. Detalle y límites en `docs/qa/ast-003-navegacion.md`.

@@ -9,6 +9,7 @@ import { getSupabaseClient } from "@/lib/supabase-client";
 import { CHECK_EMAIL, register, registrationError } from "@/lib/registration";
 import AstraWireframe from "./astra-wireframe";
 import { ProfileError } from "./account-profile";
+import { LoadingState } from "./ui";
 
 function activate(user: User) {
   const metadata = user.user_metadata;
@@ -59,7 +60,7 @@ export default function AstraApp() {
   return <div className="astra" data-theme="light"><main className="login-page">
     <div className="login-card"><span className="login-symbol" aria-hidden="true">✦</span><h1>Astra</h1>
       <p>Un universo de historias por descubrir.</p>
-      {auth.status === "loading" ? <div className="auth-loading" role="status"><LoaderCircle className="auth-spinner" size={23} /><span>Comprobando tu sesión…</span></div>
+      {auth.status === "loading" ? <LoadingState className="auth-loading" label="Comprobando tu sesión…" />
         : auth.status === "unavailable" ? <div className="auth-unavailable"><p className="form-error" role="alert">{auth.message}</p><button className="button full-width" onClick={() => {
           if (getSupabaseClient()) void controller.restore(true); else window.location.reload();
         }}>Reintentar</button></div>

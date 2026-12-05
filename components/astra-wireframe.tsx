@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { ArrowDownUp, ArrowLeft, ArrowRight, Bookmark, CalendarDays, Check, ChevronLeft, ChevronRight, Compass, Grid2X2, Heart, Home, List, ListPlus, LogOut, Moon, Play, Plus, Search, Settings, SlidersHorizontal, Sparkles, Star, Sun, UserRound, Users, X } from "lucide-react";
 import { CALENDAR_EVENTS, KIND_LABELS, type MediaKind, type Title, type UserList } from "@/lib/demo-data";
 import { dispatch, getSnapshot, serverState, subscribe } from "@/lib/demo-store";
@@ -51,12 +51,21 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
   const pageLabel = currentList?.name ?? VIEW_LABELS[view] ?? "Lista";
   const accountView = view === "perfil" || view === "configuracion";
 
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => mainRef.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [view]);
+  useEffect(() => {
+    const closeOverlays = () => { setModal(null); setNotice(""); };
+    window.addEventListener("popstate", closeOverlays); window.addEventListener("hashchange", closeOverlays);
+    return () => { window.removeEventListener("popstate", closeOverlays); window.removeEventListener("hashchange", closeOverlays); };
+  }, []);
+
   function navigate(next: string) {
     setModal(null); setNotice("");
     window.history.pushState(null, "", `#${next}`);
     window.dispatchEvent(new PopStateEvent("popstate"));
     window.scrollTo(0, 0);
-    requestAnimationFrame(() => mainRef.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true }));
   }
   function notify(message: string) {
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -111,7 +120,7 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
     </>}
     {notice && <div className="toast" role="status"><Check size={16} /><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Cerrar aviso"><X size={15} /></button></div>}
     {modal === "views" && <Modal key="views" title="Vistas del wireframe" onClose={() => setModal(null)}><p className="form-hint">Primer corte: pantallas principales y configuración simple.</p><div className="view-index">{[...NAV.map(n => n.id), "por-ver", "favoritas", "viendo", "configuracion", "login"].map(id => <button key={id} onClick={() => navigate(id)}><span>{VIEW_LABELS[id]}</span><ArrowRight size={15} /></button>)}</div><p className="form-hint">Las fichas se abren al tocar un título. Desde ellas puedes puntuar y guardar en listas.</p></Modal>}
-    {activeTitle && ["title", "rate", "save"].includes(modal ?? "") && <Modal key={modal} title={modal === "title" ? "Ficha del título" : modal === "rate" ? "Tu valoración" : "Guardar en listas"} onClose={() => setModal(modal === "title" ? null : "title")} wide={modal === "title"}>
+    {activeTitle && ["title", "rate", "save"].includes(modal ?? "") && <Modal title={modal === "title" ? "Ficha del título" : modal === "rate" ? "Tu valoración" : "Guardar en listas"} onClose={() => setModal(modal === "title" ? null : "title")} wide={modal === "title"}>
       {modal === "title" && <><div className="title-backdrop"><span>IMAGEN DE CABECERA</span><span className="backdrop-cross" /></div><div className="detail-heading"><Poster title={activeTitle} /><div><span className="mini-label">{KIND_LABELS[activeTitle.kind]} · {activeTitle.year}</span><h3>{activeTitle.name}</h3><p>{activeTitle.genre} · {activeTitle.duration}</p><div className="detail-rating"><Stars value={activeTitle.rating} /><strong>{formatRating(activeTitle.rating)} / 5</strong></div></div></div><div className="detail-actions"><button className="button primary" onClick={() => setModal("rate")}><Star size={16} />{activeTitle.rating ? "Editar nota" : "Puntuar"}</button><button className="button" onClick={() => setModal("save")}><ListPlus size={17} />Guardar</button><button className={`icon-button outlined ${activeTitle.favorite ? "selected" : ""}`} aria-label={activeTitle.favorite ? "Quitar de Favoritas" : "Añadir a Favoritas"} aria-pressed={activeTitle.favorite} onClick={() => toggleFavorite(activeTitle)}><Heart size={18} fill={activeTitle.favorite ? "currentColor" : "none"} /></button></div><h4>La historia</h4><p className="synopsis">{activeTitle.synopsis}</p><button className="watchlist-action" onClick={() => toggleWatchlist(activeTitle)}>{activeTitle.watchlist ? <Check size={18} /> : <Bookmark size={18} />}<span>{activeTitle.watchlist ? "En tu lista Por ver" : "Añadir a Por ver"}</span>{activeTitle.watchlist ? "Quitar" : <Plus size={17} />}</button>{activeTitle.seasonRatings.length > 0 && <div className="detail-seasons"><h4>Temporadas</h4>{activeTitle.seasonRatings.map((score, i) => <button key={i} onClick={() => setModal("rate")}><span>Temporada {i + 1}</span><span>{score ? `${formatRating(score)} ★` : "Sin puntuar"}</span><ChevronRight size={15} /></button>)}</div>}<p className="form-hint">Ficha y datos de ejemplo para explorar el wireframe.</p></>}
       {modal === "rate" && <><div className="modal-title-summary"><Poster title={activeTitle} small /><div><h3>{activeTitle.name}</h3><p>{activeTitle.year} · {KIND_LABELS[activeTitle.kind]}</p></div></div>{activeTitle.seasonRatings.length ? <><div className="average-rating"><span>Promedio de temporadas</span><strong>{formatRating(activeTitle.rating)} / 5</strong></div>{activeTitle.seasonRatings.map((score, i) => <div className="season-score" key={i}><h4>Temporada {i + 1}</h4><RatingInput label={`Temporada ${i + 1}`} value={score} onChange={rating => update({ type: "rate", id: activeTitle.id, season: i, rating })} /></div>)}</> : <RatingInput label="Mi puntuación" value={activeTitle.rating} onChange={rating => update({ type: "rate", id: activeTitle.id, rating })} />}<p className="form-hint">Toca la mitad izquierda de una estrella para elegir medias. También puedes usar el selector de nota.</p><button className="button primary full-width" onClick={() => setModal("title")}>Hecho <Check size={16} /></button></>}
       {modal === "save" && <><p className="form-hint">Elige dónde guardar «{activeTitle.name}».</p><div className="save-lists">{state.lists.map(list => <label key={list.id}><span className="list-small-icon"><List size={20} /></span><span><strong>{list.name}</strong><small>{list.titleIds.length} títulos</small></span><input type="checkbox" checked={list.titleIds.includes(activeTitle.id)} onChange={() => update({ type: "list-title", listId: list.id, titleId: activeTitle.id })} /></label>)}</div><button className="button primary full-width" onClick={() => setModal("title")}>Hecho <Check size={16} /></button></>}
