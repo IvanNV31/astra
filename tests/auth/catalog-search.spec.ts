@@ -1,0 +1,108 @@
+import { test, expect, type Page } from "@playwright/test";
+import type { CatalogRequest, CatalogResponse, CatalogTitle } from "../../lib/catalog-client";
+
+async function login(page: Page, label = "A") {
+  await page.goto("/#descubrir");
+  await page.getByLabel("Correo", { exact: true }).fill(process.env[`ASTRA_AUTH_${label}_EMAIL`]!);
+  await page.getByLabel("Contraseña", { exact: true }).fill(process.env[`ASTRA_AUTH_${label}_PASSWORD`]!);
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Descubrir", exact: true })).toBeVisible();
+}
+function fixture(request: CatalogRequest, id = "1"): CatalogTitle {
+  return { provider: request.provider, mediaType: request.mediaType, externalId: id, name: `${request.mediaType} ${request.action === "search" ? request.query : "detalle"} ${id}`,
+    originalName: null, overview: "Sinopsis de prueba para comprobar la presentación.", posterUrl: null, backdropUrl: null, releaseDate: "2025-01-01", year: 2025,
+    genres: ["Drama"], providerScore: 7.5, providerVoteCount: 20, status: null, episodeCount: null, seasonCount: null, runtimeMinutes: 120, seasons: [], sourceUrl: "https://www.themoviedb.org/movie/1" };
+}
+function payload(request: CatalogRequest, ids = ["1"], hasNextPage = false): CatalogResponse {
+  return { data: request.action === "search" ? { action: "search", items: ids.map(id => fixture(request, id)), page: request.page, hasNextPage } : { action: "detail", item: fixture(request, request.id) },
+    meta: { provider: request.provider, language: request.language, cache: "miss", expiresAt: "2026-12-05T00:00:00Z" } };
+}
+async function mockCatalog(page: Page, handle: (request: CatalogRequest) => Promise<{ status?: number; body: unknown }> | { status?: number; body: unknown }) {
+  await page.route(url => url.pathname === "/functions/v1/catalog", async route => {
+    const request = route.request().postDataJSON() as CatalogRequest;
+    expect(route.request().headers().authorization?.startsWith("Bearer ")).toBe(true);
+    const response = await handle(request);
+    await route.fulfill({ status: response.status ?? 200, json: response.body }).catch(() => { /* Aborted obsolete requests are expected. */ });
+  });
+}
+test("real Auth opens catalog UI; debounce, paging, information, history and collection scope work", async ({ page }) => {
+  const calls: CatalogRequest[] = [];
+  await mockCatalog(page, request => {
+    calls.push(request);
+    return { body: payload(request, request.action === "search" && request.mediaType === "movie" ? request.page === 1 ? ["1", "2"] : ["2", "3"] : ["1"], request.action === "search" && request.mediaType === "movie" && request.page === 1) };
+  });
+  await login(page);
+  const input = page.getByRole("searchbox", { name: "Buscar en el catálogo", exact: true });
+  await input.fill("Du"); await input.fill("Dun"); await input.fill("Dune");
+  await expect(page.getByRole("heading", { name: "Resultados cargados (4)", exact: true })).toBeVisible();
+  expect(calls.length).toBe(3); expect(calls.every(call => call.action === "search" && call.query === "Dune")).toBe(true);
+  await expect(page.getByText("Sin imagen", { exact: true })).toHaveCount(4);
+  await page.getByRole("button", { name: "Cargar más resultados", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Resultados cargados (5)", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Resultados cargados (5)", exact: true })).toBeFocused();
+  const open = page.getByRole("button", { name: "Ver información de movie Dune 1", exact: true });
+  await open.click();
+  await expect(page.getByRole("dialog").getByRole("heading", { name: "movie detalle 1", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape"); await expect(open).toBeFocused();
+  await page.getByRole("button", { name: "Limpiar búsqueda de catálogo", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Búsquedas recientes" })).toBeVisible();
+  await page.getByRole("button", { name: "Dune", exact: true }).click();
+  await expect(input).toHaveValue("Dune");
+  await expect(page.getByRole("heading", { name: "Resultados cargados (4)", exact: true })).toBeVisible();
+  const before = calls.length;
+  await page.getByRole("button", { name: "Vistas", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Inicio", exact: true }).click();
+  await page.getByRole("textbox", { name: "Buscar en tu colección", exact: true }).fill("Dune");
+  expect(calls.length).toBe(before);
+});
+test("a delayed obsolete query cannot replace the new results", async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  let waiting = 0;
+  await mockCatalog(page, async request => { if (request.action === "search" && request.query === "Anterior") { waiting++; await gate; } return { body: payload(request) }; });
+  await login(page);
+  const input = page.getByRole("searchbox", { name: "Buscar en el catálogo", exact: true });
+  await input.fill("Anterior"); await expect.poll(() => waiting).toBe(3);
+  await input.fill("Actual");
+  await expect(page.getByRole("button", { name: "Ver información de movie Actual 1", exact: true })).toBeVisible();
+  release();
+  await expect(page.getByRole("button", { name: /Ver información de .*Anterior/ })).toHaveCount(0);
+  await expect(input).toHaveValue("Actual");
+});
+test("partial outage is explicit and only the failed source retries; empty is separate", async ({ page }) => {
+  let broken = true;
+  const calls: string[] = [];
+  await mockCatalog(page, request => {
+    calls.push(request.mediaType);
+    if (request.mediaType === "anime" && broken) return { status: 503, body: { error: { code: "provider_unavailable", message: "private backend token trace" } } };
+    return { body: payload(request, request.action === "search" && request.query === "Sin coincidencias" ? [] : ["1"]) };
+  });
+  await login(page);
+  const input = page.getByRole("searchbox", { name: "Buscar en el catálogo", exact: true });
+  await input.fill("Historia");
+  await expect(page.getByRole("heading", { name: "Resultados cargados (2)", exact: true })).toBeVisible();
+  const catalog = page.getByRole("region", { name: "Buscar en el catálogo", exact: true });
+  await expect(catalog.getByRole("alert")).toContainText("Animes");
+  await expect(page.getByText("private backend token trace")).toHaveCount(0);
+  broken = false; await page.getByRole("button", { name: "Reintentar fuentes con error", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Resultados cargados (3)", exact: true })).toBeVisible();
+  expect(calls.slice(0, 3).sort()).toEqual(["anime", "movie", "series"]); expect(calls[3]).toBe("anime");
+  await input.fill("Sin coincidencias");
+  await expect(page.getByRole("heading", { name: "Sin resultados", exact: true })).toBeVisible();
+  await expect(catalog.getByRole("alert")).toHaveCount(0);
+});
+test("catalog history and pending state never transfer to another account", async ({ page }) => {
+  await mockCatalog(page, request => ({ body: payload(request) }));
+  await login(page);
+  const query = "Búsqueda privada de Ana";
+  await page.getByRole("searchbox", { name: "Buscar en el catálogo", exact: true }).fill(query);
+  await expect(page.getByRole("heading", { name: "Resultados cargados (3)", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Abrir configuración", exact: true }).click();
+  await page.getByRole("button", { name: "Cerrar sesión", exact: true }).first().click();
+  await expect(page.getByRole("heading", { name: "Iniciar sesión", exact: true })).toBeVisible();
+  await login(page, "B");
+  await expect(page.getByRole("searchbox", { name: "Buscar en el catálogo", exact: true })).toHaveValue("");
+  await expect(page.getByText(query, { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Búsquedas recientes" })).toHaveCount(0);
+  expect(await page.evaluate(value => JSON.stringify({ ...localStorage, ...sessionStorage }).includes(value), query)).toBe(false);
+});

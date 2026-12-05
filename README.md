@@ -14,7 +14,9 @@ El acceso incluye registro con @usuario único y confirmación por correo; antes
 
 Perfil muestra iniciales, nombre/@usuario reales, bienvenida, Configuración y cierre seguro. Un perfil ausente o que no puede cargarse permite reintentar o salir sin abrir datos privados. Perfil y Configuración empiezan a recuperar los colores originales de Astra; la extensión del tema al resto sigue en #37. [Validación de perfil](docs/qa/ast-030-perfil.md) y [capturas del hito](evidencias/03-perfil-minimo/README.md).
 
-AST-007 añade el backend real de búsqueda/detalle TMDB y AniList, con sesión, claves en servidor, caché por proveedor/tipo/idioma, TTL, paginación y límites compartidos. Está publicado en Supabase y se verificaron 18 consultas reales; la conexión a la pantalla de búsqueda sigue en #13. [Contrato y operación](docs/catalog.md), [QA y límites de uso](docs/qa/ast-007-catalogo.md) y [evidencia alojada](evidencias/04-catalogo/README.md).
+AST-007 añade el backend real de búsqueda/detalle TMDB y AniList, con sesión, claves en servidor, caché por proveedor/tipo/idioma, TTL, paginación y límites compartidos. Está publicado en Supabase y se verificaron 18 consultas reales. [Contrato y operación](docs/catalog.md), [QA y límites de uso](docs/qa/ast-007-catalogo.md) y [evidencia alojada](evidencias/04-catalogo/README.md).
+
+AST-013 conecta Descubrir al backend con debounce, cancelación, páginas por proveedor, errores parciales e historial de sesión. Abre información real con póster y metadatos; las acciones personales y la colección conservan sus issues. [Pruebas y comprobación alojada](docs/qa/ast-013-busqueda.md), [capturas](evidencias/06-busqueda/README.md).
 
 ## Ejecutar
 

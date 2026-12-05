@@ -1,0 +1,47 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { CatalogRequest, CatalogResponse, CatalogTitle } from "../supabase/functions/_shared/catalog-contract.ts";
+
+export type { CatalogRequest, CatalogResponse, CatalogTitle } from "../supabase/functions/_shared/catalog-contract.ts";
+const MESSAGES: Record<string, string> = { unauthorized: "Tu sesión ha caducado. Vuelve a iniciar sesión.", invalid_request: "Revisa el texto de la búsqueda.",
+  provider_not_configured: "El catálogo de películas y series no está disponible ahora.", title_not_found: "Este título ya no está disponible.",
+  provider_timeout: "La consulta tardó demasiado. Puedes volver a intentarlo.", provider_rate_limited: "El proveedor alcanzó su límite temporal.",
+  request_rate_limited: "Has realizado muchas consultas. Espera antes de reintentar." };
+export class CatalogRequestError extends Error {
+  code: string;
+  retryAfter: number;
+  constructor(code = "unavailable", retryAfter = 0) {
+    super(Object.hasOwn(MESSAGES, code) ? MESSAGES[code] : "No pudimos consultar el catálogo. Comprueba tu conexión y vuelve a intentarlo.");
+    this.code = code; this.retryAfter = Number.isFinite(retryAfter) ? Math.max(0, Math.min(3600, Math.ceil(retryAfter))) : 0;
+  }
+}
+export const catalogTitleKey = (title: Pick<CatalogTitle, "provider" | "mediaType" | "externalId">) => `${title.provider}:${title.mediaType}:${title.externalId}`;
+function validTitle(value: unknown, request: CatalogRequest): value is CatalogTitle {
+  if (!value || typeof value !== "object") return false;
+  const item = value as CatalogTitle;
+  return item.provider === request.provider && item.mediaType === request.mediaType && /^[1-9][0-9]*$/.test(item.externalId)
+    && typeof item.name === "string" && !!item.name.trim() && Array.isArray(item.genres) && Array.isArray(item.seasons);
+}
+export async function requestCatalog(client: Pick<SupabaseClient, "functions">, request: CatalogRequest, signal?: AbortSignal): Promise<CatalogResponse> {
+  const result = await client.functions.invoke<CatalogResponse>("catalog", { body: request, signal, timeout: 15000 });
+  if (signal?.aborted) throw new DOMException("Query cancelled", "AbortError");
+  if (result.error) {
+    const response = result.response ?? (result.error as { context?: unknown }).context;
+    let code = response instanceof Response && response.status === 401 ? "unauthorized" : "unavailable", retry = 0;
+    if (response instanceof Response) {
+      try {
+        const body = await response.clone().json();
+        if (typeof body?.error?.code === "string") code = body.error.code;
+        const retryValue = Number(response.headers.get("retry-after") ?? body?.error?.retryAfter ?? 0);
+        if (Number.isFinite(retryValue)) retry = retryValue;
+      } catch { /* Gateways need not use the function's JSON contract. */ }
+    }
+    throw new CatalogRequestError(code, retry);
+  }
+  const value = result.data;
+  if (!value || value.meta?.provider !== request.provider || value.meta?.language !== request.language || value.data?.action !== request.action) throw new CatalogRequestError();
+  if (value.data.action === "search") {
+    if (request.action !== "search" || value.data.page !== request.page || typeof value.data.hasNextPage !== "boolean"
+      || !Array.isArray(value.data.items) || !value.data.items.every(item => validTitle(item, request))) throw new CatalogRequestError();
+  } else if (request.action !== "detail" || !validTitle(value.data.item, request) || value.data.item.externalId !== request.id) throw new CatalogRequestError();
+  return value;
+}
