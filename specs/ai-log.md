@@ -146,3 +146,10 @@ La revisión reprodujo dos problemas no cubiertos por CI: borrar una primera not
 Pasaron 59 unitarias, 175 aserciones pgTAP, nueve integraciones locales, seis escenarios de concurrencia y 64 recorridos de navegador móvil/escritorio. Los nuevos recorridos cubren los fallos reproducidos con cuentas temporales locales; no usan notas alojadas de Iván. Lint/tipos/build correctos y tipos públicos sin cambios. La corrección se incorpora al mismo PR #69, conservando los issues existentes y la revisión de integración a cargo de Iván.
 
 La sexta migración se aplicó en `fwsbpmswvlgvqaccfisc` tras un dry-run con ese único archivo pendiente; se verificaron las seis versiones. No se editaron las migraciones anteriores. El frontend local se recompiló con su configuración alojada.
+
+
+## 2026-12-05 · AST-009/010/011/021/022 · listas y seguimiento
+
+Viendo, Por ver y Favoritas comparten el estado de la cuenta con las fichas y los conteos. Calendario lee el seguimiento de Supabase y usa la fecha de estreno disponible en la ficha. Mis listas muestra listas propias y membresías activas con conteos reales. El propietario puede editar nombre y descripción con las políticas existentes. Los estrenos de episodios siguen en AST-044 y el flujo de invitaciones en AST-028.
+
+Se validaron 59 unitarias, 195 aserciones SQL y 20 recorridos de colección en móvil y escritorio, con Auth y permisos reales locales y respuestas de proveedor de prueba. Se guardaron capturas en `evidencias/08-listas-y-seguimiento/`. GitHub confirmó cinco issues del sábado, tres del domingo y dos arrastres de catálogo como pendientes de Semana 1 antes de abrir el PR de este trabajo.

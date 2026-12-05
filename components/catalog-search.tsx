@@ -12,10 +12,10 @@ import { getSupabaseClient } from "@/lib/supabase-client";
 import { EmptyState, LoadingState, Modal } from "./ui";
 
 const LABELS = { movie: "Película", series: "Serie", anime: "Anime" };
-export function CatalogPoster({ item }: { item: CatalogTitle }) {
+export function CatalogPoster({ item, decorative = false }: { item: CatalogTitle; decorative?: boolean }) {
   const [failed, setFailed] = useState(false);
   return <span className="catalog-poster">{item.posterUrl && !failed
-    ? <Image src={item.posterUrl} alt={`Póster de ${item.name}`} width={200} height={300} unoptimized onError={() => setFailed(true)} />
+    ? <Image src={item.posterUrl} alt={decorative ? "" : `Póster de ${item.name}`} width={200} height={300} unoptimized onError={() => setFailed(true)} />
     : <span className="catalog-poster-fallback"><ImageIcon size={28} aria-hidden="true" /><span>Sin imagen</span></span>}</span>;
 }
 function RetrySources({ errors, busy, onRetry }: { errors: { label: string; message: string; retryAt: number }[]; busy: boolean; onRetry: () => void }) {
@@ -63,7 +63,7 @@ function RatingEditor({ titleId, seasonId, label }: { titleId: string; seasonId:
   const saved = state.ratings.find(row => row.title_id === titleId && row.season_id === seasonId)?.score ?? null;
   return <RatingForm saved={saved} label={label} disabled={state.busy || state.status !== "ready"} onSave={value => controller.rate(titleId, seasonId, value)} />;
 }
-function RatingForm({ saved, label, disabled, onSave }: { saved: number | null; label: string; disabled: boolean; onSave: (value: number | null) => Promise<void> }) {
+function RatingForm({ saved, label, disabled, onSave }: { saved: number | null; label: string; disabled: boolean; onSave: (value: number | null) => Promise<boolean> }) {
   const select = useRef<HTMLSelectElement>(null);
   const [draftState, setDraft] = useState({ saved, value: saved === null ? "" : String(saved) });
   // Track each confirmed transition, including null → score → null, without remounting
@@ -86,6 +86,7 @@ function TitlePersonalActions({ item, registration }: { item: CatalogTitle; regi
   const collection = state.states.find(row => row.title_id === registration.id);
   const favorite = state.favorites.some(row => row.title_id === registration.id);
   const disabled = state.busy || state.status !== "ready";
+  const ownLists = state.lists.filter(list => list.owner_id === controller.userId);
   return <section aria-label="Tus acciones personales" className="personal-actions">
     <h4>{registration.ratingMode === "season" ? "Tu promedio de temporadas" : "Tu nota"}: <span data-testid="personal-average">{personalScore(personalAverage(ratings))}</span></h4>
     <PersonalFeedback />
@@ -99,7 +100,7 @@ function TitlePersonalActions({ item, registration }: { item: CatalogTitle; regi
       <button className="button" aria-pressed={!!collection?.in_watchlist} disabled={disabled || (ratings.length > 0 && !collection?.in_watchlist)} onClick={() => void controller.collection(registration.id, "in_watchlist")}>{collection?.in_watchlist ? "Quitar de Por ver" : "Añadir a Por ver"}</button>
       {item.mediaType !== "movie" && <button className="button" aria-pressed={!!collection?.is_following} disabled={disabled} onClick={() => void controller.collection(registration.id, "is_following")}>{collection?.is_following ? "Dejar de seguir para calendario" : "Seguir para calendario"}</button>}</div>
     {!!ratings.length && <p className="form-hint">Los títulos puntuados salen de Por ver. Quitar una nota mantiene tus Favoritas y listas.</p>}
-    <fieldset className="personal-save-lists" disabled={disabled}><legend>Guardar en tus listas</legend>{state.lists.length ? state.lists.map(list => <label key={list.id}><input type="checkbox" checked={state.items.some(row => row.list_id === list.id && row.title_id === registration.id)} onChange={() => void controller.listItem(registration.id, list.id)} />{list.name}</label>) : <p className="form-hint">Crea tu primera lista en Mis listas para guardar este título.</p>}</fieldset>
+    <fieldset className="personal-save-lists" disabled={disabled}><legend>Guardar en tus listas</legend>{ownLists.length ? ownLists.map(list => <label key={list.id}><input type="checkbox" checked={state.items.some(row => row.list_id === list.id && row.title_id === registration.id)} onChange={() => void controller.listItem(registration.id, list.id)} />{list.name}</label>) : <p className="form-hint">Crea tu primera lista en Mis listas para guardar este título.</p>}</fieldset>
   </section>;
 }
 

@@ -184,3 +184,115 @@ test("a stale tab cannot return a rated title to Por ver", async ({ page, contex
   await expect(page.getByRole("button", { name: "Ver ficha de Árbol de prueba", exact: true })).toHaveCount(0);
   await second.close();
 });
+
+test("Por ver and Favoritas persist after reload, update cards and stay private", async ({ page }) => {
+  await catalog(page); await login(page); await open(page, 0);
+  await page.getByRole("button", { name: "Añadir a Favoritas", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Quitar de Favoritas", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Añadir a Por ver", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Quitar de Por ver", exact: true })).toBeEnabled();
+  await page.keyboard.press("Escape"); await navigate(page, "Por ver");
+  await page.reload();
+  const heart = page.getByRole("button", { name: "Quitar de Favoritas: Árbol de prueba", exact: true });
+  await expect(heart).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("navigation", { name: "Listas de la colección" }).getByRole("button", { name: "1 Por ver", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Quitar de Por ver: Árbol de prueba", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Aún no hay títulos aquí" })).toBeVisible();
+  await page.getByRole("button", { name: "Abrir configuración", exact: true }).click();
+  await page.getByRole("button", { name: "Cerrar sesión", exact: true }).first().click();
+  await login(page, "B"); await navigate(page, "Favoritas");
+  await expect(page.getByRole("heading", { name: "Aún no hay títulos aquí" })).toBeVisible();
+  await open(page, 0);
+  await expect(page.getByRole("button", { name: "Añadir a Favoritas", exact: true })).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Abrir configuración", exact: true }).click();
+  await page.getByRole("button", { name: "Cerrar sesión", exact: true }).first().click();
+  await login(page); await navigate(page, "Favoritas");
+  await expect(heart).toBeEnabled();
+  await heart.click();
+  await expect(page.getByRole("heading", { name: "Aún no hay títulos aquí" })).toBeVisible();
+});
+
+test("Viendo and calendar share real following independently of Por ver and rating", async ({ page }) => {
+  await catalog(page); await login(page); await open(page, 1);
+  await page.getByRole("button", { name: "Añadir a Por ver", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Quitar de Por ver", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Seguir para calendario", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Dejar de seguir para calendario", exact: true })).toBeEnabled();
+  await rate(page, "Temporada uno", "4.5");
+  await expect(page.getByRole("button", { name: "Añadir a Por ver", exact: true })).toBeDisabled();
+  await page.keyboard.press("Escape"); await navigate(page, "Viendo");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Ver ficha de Serie de prueba", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Ver calendario", exact: true }).click();
+  const followed = page.getByRole("region", { name: "Títulos seguidos", exact: true });
+  await expect(followed.getByRole("button", { name: "Ver ficha de Serie de prueba", exact: true })).toBeVisible();
+  await followed.getByRole("button", { name: "1 de enero de 2025", exact: true }).click();
+  await expect(page.getByRole("button", { name: "1 de enero de 2025, con estreno", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await page.screenshot({ path: test.info().outputPath("calendario-seguimiento.png"), fullPage: true });
+  await page.getByRole("button", { name: "Ver Viendo", exact: true }).click();
+  await page.getByRole("button", { name: "Dejar de seguir", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Aún no hay títulos aquí" })).toBeVisible();
+  await page.getByRole("button", { name: "Ver calendario", exact: true }).click();
+  await expect(followed.getByRole("heading", { name: "Aún no sigues títulos" })).toBeVisible();
+  await navigate(page, "Inicio");
+  await expect(page.getByRole("button", { name: "Ver ficha de Serie de prueba", exact: true })).toBeVisible();
+});
+
+test("Mis listas shows only active sharing and owner edits survive reload and refresh", async ({ page, context }) => {
+  const owner = process.env.ASTRA_AUTH_A_ID!, reader = process.env.ASTRA_AUTH_B_ID!;
+  const listId = crypto.randomUUID(), hiddenId = crypto.randomUUID();
+  const suffix = test.info().project.name;
+  const oldName = `Compartida QA ${suffix}`, newName = `Editada QA ${suffix}`, hiddenName = `Privada QA ${suffix}`;
+  expect((await admin.from("lists").insert([
+    { id: listId, owner_id: owner, name: oldName, description: "Descripción inicial" },
+    { id: hiddenId, owner_id: owner, name: hiddenName, description: "" },
+  ])).error).toBeNull();
+  try {
+    expect((await admin.from("list_members").insert([{ list_id: listId, user_id: reader, role: "editor", status: "invited" },
+      { list_id: hiddenId, user_id: reader, role: "viewer", status: "invited" }])).error).toBeNull();
+    expect((await admin.from("list_items").insert({ list_id: listId, title_id: fixtures[0].registration.id })).error).toBeNull();
+
+    // A separate browser context uses an independent authenticated session.
+    const readerContext = await context.browser()!.newContext({ baseURL: "http://127.0.0.1:4174", viewport: page.viewportSize()! });
+    try {
+      const readerPage = await readerContext.newPage(); await login(readerPage, "B"); await navigate(readerPage, "Mis listas");
+      const shared = readerPage.getByRole("region", { name: "Compartidas conmigo", exact: true });
+      await expect(shared.getByText("Todavía no tienes listas compartidas.")).toBeVisible();
+      const readerClient = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+      expect((await readerClient.auth.signInWithPassword({ email: process.env.ASTRA_AUTH_B_EMAIL!, password: process.env.ASTRA_AUTH_B_PASSWORD! })).error).toBeNull();
+      expect((await readerClient.from("list_members").update({ status: "active" }).eq("list_id", listId).eq("user_id", reader)).error).toBeNull();
+      await readerPage.getByRole("button", { name: "Actualizar listas", exact: true }).click();
+      await expect(shared.getByRole("button", { name: `${oldName} 1 título · Edición` })).toBeVisible();
+      await expect(readerPage.getByText(hiddenName, { exact: true })).toHaveCount(0);
+      await readerPage.screenshot({ path: test.info().outputPath("listas-compartidas.png"), fullPage: true });
+      await shared.getByRole("button", { name: `${oldName} 1 título · Edición` }).click();
+      await expect(readerPage.getByRole("button", { name: "Editar lista", exact: true })).toHaveCount(0);
+      const denied = await readerClient.from("lists").update({ name: "Cambio sin permiso" }).eq("id", listId).select("id");
+      expect(denied.error).toBeNull(); expect(denied.data).toEqual([]);
+
+      await login(page); await page.goto(`/#lista/${listId}`);
+      await page.getByRole("button", { name: "Editar lista", exact: true }).click();
+      const form = page.getByRole("dialog", { name: "Editar lista", exact: true });
+      await expect(form.getByLabel("Nombre de la lista")).toHaveValue(oldName);
+      await expect(form.getByLabel("Descripción")).toHaveValue("Descripción inicial");
+      await form.getByLabel("Nombre de la lista").fill("   ");
+      await expect(form.getByRole("button", { name: "Guardar cambios" })).toBeDisabled();
+      await form.getByLabel("Nombre de la lista").fill(`  ${newName}  `);
+      await form.getByLabel("Descripción").fill("Descripción actualizada");
+      await page.screenshot({ path: test.info().outputPath("editar-lista.png"), fullPage: true });
+      await form.getByRole("button", { name: "Guardar cambios" }).click();
+      await expect(page.getByRole("heading", { name: newName, exact: true })).toBeVisible();
+      await page.reload(); await expect(page.getByRole("heading", { name: newName, exact: true })).toBeVisible();
+      await expect(page.getByText("Descripción actualizada", { exact: true })).toBeVisible();
+      await navigate(readerPage, "Mis listas");
+      await expect(shared.getByRole("button", { name: `${newName} 1 título · Edición` })).toBeVisible();
+      await readerPage.goto(`/#lista/${hiddenId}`);
+      await expect(readerPage.getByRole("heading", { name: "Lista no disponible" })).toBeVisible();
+      await expect(readerPage.getByText(hiddenName, { exact: true })).toHaveCount(0);
+    } finally { await readerContext.close(); }
+  } finally {
+    expect((await admin.from("lists").delete().in("id", [listId, hiddenId])).error).toBeNull();
+  }
+});
