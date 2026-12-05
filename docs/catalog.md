@@ -94,3 +94,6 @@ Los [términos de AniList](https://github.com/AniList/docs/blob/master/docs/guid
 Los detalles usan ahora el espacio de caché `v2:detail`; las búsquedas conservan `v1:search`. Tras obtener un detalle válido —incluido un acierto de caché— el backend llama al RPC exclusivo de servicio `register_catalog_title`. La respuesta de detalle añade `registration: { id, ratingMode, seasons }`, con UUIDs persistidos para acciones personales. Este bloque no se almacena en la caché del proveedor. Un fallo de registro devuelve error y no habilita acciones sobre un título inexistente. El navegador no puede registrar nombres/IDs/temporadas arbitrarios.
 
 La quinta migración, `20261204000100_personal_ratings.sql`, añade este RPC, la escritura personal bajo RLS y la retirada transaccional de Por ver al puntuar. AniList solicita además `format`; modelo y validación: `docs/qa/ast-018-calificaciones.md`.
+
+
+`20261205000100_watchlist_consistency.sql` protege la colección frente a pestañas desactualizadas: un título con notas propias permanece fuera de Por ver. Coordina las escrituras por cuenta mediante una tabla privada sin acceso de cliente. No cambia el contrato ni requiere otra versión de la Edge Function `catalog`. Detalles y pruebas de regresión: `docs/qa/ast-018-calificaciones.md`.

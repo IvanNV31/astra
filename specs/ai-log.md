@@ -137,3 +137,12 @@ Se conectaron Inicio/Puntuadas y las fichas a Supabase: notas de 1–5 por títu
 Validación: 59 unitarias; 160 aserciones pgTAP; 9 integraciones locales de catálogo/Auth/PostgREST/RPC, incluida concurrencia de notas; suite completa de 60 E2E, repetición de 18 flujos afectados tras los ajustes de orden/foco y 10 de colección después de fijar la sesión de escritura. Se corrigió la espera de confirmación de un checkbox con persistencia asíncrona y se cubrió recuperación de un guardado sin confirmar. Los datos de proveedor de los E2E son fixtures explícitos; notas, autorización y listas son locales reales. Evidencia en `evidencias/07-calificaciones/` y detalle en `docs/qa/ast-018-calificaciones.md`.
 
 Tras comprobar que solo faltaba la quinta migración, se aplicó en `fwsbpmswvlgvqaccfisc` y se publicó `catalog` versión 2, ACTIVE con verificación JWT. Vivaldi mostró fichas y temporadas reales de TMDB y unidades reales de AniList. No se modificaron las notas/listas de Iván para probar escrituras alojadas ni se declaró desplegado el frontend. El calendario de fechas, AST-014 y los demás issues conservan sus pendientes. Los PR quedan para revisión e integración de Iván.
+
+
+## 2026-12-05 · AST-018/019 · correcciones tras revisar el PR #69
+
+La revisión reprodujo dos problemas no cubiertos por CI: borrar una primera nota dejaba su borrador seleccionado, y una pestaña desactualizada podía devolver a Por ver un título puntuado. Iván pidió corregir ambos. Se sincroniza el borrador con cada transición confirmada sin perder foco y una migración nueva valida Por ver en servidor, preservando notas y seguimiento. La coordinación por cuenta antes de bloquear filas evita la carrera entre tablas y detecta snapshots obsoletos.
+
+Pasaron 59 unitarias, 175 aserciones pgTAP, nueve integraciones locales, seis escenarios de concurrencia y 64 recorridos de navegador móvil/escritorio. Los nuevos recorridos cubren los fallos reproducidos con cuentas temporales locales; no usan notas alojadas de Iván. Lint/tipos/build correctos y tipos públicos sin cambios. La corrección se incorpora al mismo PR #69, conservando los issues existentes y la revisión de integración a cargo de Iván.
+
+La sexta migración se aplicó en `fwsbpmswvlgvqaccfisc` tras un dry-run con ese único archivo pendiente; se verificaron las seis versiones. No se editaron las migraciones anteriores. El frontend local se recompiló con su configuración alojada.

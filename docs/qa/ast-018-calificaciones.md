@@ -41,3 +41,17 @@ No se declara probado un proveedor real mediante las respuestas interceptadas. E
 Se aplicó únicamente la quinta migración después de un `db push --dry-run` que identificó ese único archivo. `migration list` confirma las cinco versiones locales/alojadas. `catalog` está ACTIVE, versión 2 y `verify_jwt: true`. No se cambiaron Auth, SMTP ni secretos.
 
 Con la sesión existente en Vivaldi, el frontend de `127.0.0.1:4173` cargó la ficha TMDB 438631 (Dune, 2021, 155 min), TMDB 90228 (Dune: La profecía, especiales y temporadas 1/2), AniList 1 (Cowboy Bebop, entrada de 26 episodios) y AniList 5 (película valorable por título). Los controles personales se habilitaron después del registro real en el backend. No se guardaron ni quitaron notas de Iván para esta comprobación: las escrituras se validaron con cuentas locales temporales, con el mismo RPC y RLS.
+
+
+## 5 de diciembre · correcciones de revisión del PR #69
+
+Se reprodujeron dos fallos adicionales con Auth/PostgREST locales reales: guardar la primera nota y quitarla recuperaba el borrador anterior del selector; una segunda pestaña con estado desactualizado podía añadir a Por ver el título recién puntuado en la primera. Ambas reproducciones fallaron antes de la corrección.
+
+El formulario registra cada transición de la nota confirmada sin desmontar el selector: después de quitarla muestra «Sin puntuar», deshabilita Guardar y conserva el foco; un guardado fallido mantiene el borrador para reintentar. La nueva migración `20261205000100_watchlist_consistency.sql` normaliza `in_watchlist=false` si existe alguna nota de ese usuario/título, tanto al insertar como al actualizar colección. Se mantienen notas, Favoritas, listas y seguimiento. También repara exclusivamente las marcas Por ver que ya contradigan notas existentes.
+
+Para impedir carreras y bloqueos cruzados entre tablas, triggers BEFORE STATEMENT coordinan las escrituras de notas/colección por cuenta antes de tomar los bloqueos de fila. La tabla de coordinación está en `private`, con RLS y sin permisos de cliente; una cuenta no puede leerla ni modificar la coordinación de otra. Una escritura de versión fuerza el rechazo/reintento de snapshots REPEATABLE READ obsoletos. Los accesos normales de la aplicación usan READ COMMITTED y ambas operaciones terminan con el estado coherente.
+
+Validación posterior: lint, tipos y build correctos; 59 unitarias; 175 aserciones pgTAP; 9 integraciones locales de catálogo; 64 E2E en móvil/escritorio. Los cuatro E2E añadidos ejercitan repetidamente el ciclo sin nota → nota → sin nota y dos pestañas de la misma cuenta. `db:test:concurrency` pasó seis escenarios: los dos anteriores de membresía más cuatro de notas/Por ver (ambos órdenes, READ COMMITTED y REPEATABLE READ con reintento). El tipo público generado no cambia. No se modificaron migraciones ya aplicadas ni se declararon pruebas de escritura sobre notas alojadas de Iván.
+
+
+Se aplicó en el proyecto alojado únicamente la sexta migración después de confirmar su archivo con dry-run. `migration list` verifica las seis versiones sincronizadas. La Edge Function permanece en v2; Auth, SMTP y el contrato público no cambian. La compilación local se restauró con su configuración alojada tras las pruebas.

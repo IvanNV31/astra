@@ -1,4 +1,4 @@
-// AST-006: concurrent acceptance must never admit a sixth list participant.
+// AST-006/018/019: concurrent membership and personal-collection invariants.
 // Uses only the local container created by `npm run db:start`; no remote credentials.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -20,6 +20,55 @@ function sql(query, { marker, onMarker } = {}) {
     child.stdin.on("error", reject);
     child.stdin.end(query);
   });
+}
+
+for (const isolation of ["read committed", "repeatable read"]) {
+  for (const ratingFirst of [true, false]) {
+    const user = randomUUID(), title = randomUUID();
+    const externalId = 1000000000 + Math.floor(Math.random() * 500000000);
+    let created = false;
+    try {
+      const setup = await sql(`begin;
+        insert into auth.users(id) values('${user}');
+        insert into public.titles(id,provider,external_id,media_type,rating_mode,name)
+          values('${title}','tmdb','${externalId}','movie','title','Watchlist concurrency fixture');
+        insert into public.collection_states(user_id,title_id,is_following)
+          values('${user}','${title}',true);
+        commit;`);
+      assert.equal(setup.code, 0, setup.stderr); created = true;
+      const rating = `select public.set_personal_rating('${title}',null,4.5);`;
+      const watchlist = `update public.collection_states set in_watchlist=true where user_id='${user}' and title_id='${title}';`;
+      const transaction = query => `begin isolation level ${isolation};
+        set local request.jwt.claim.sub='${user}'; set local role authenticated;
+        ${query} commit;`;
+      let competing;
+      const first = await sql(transaction(`${ratingFirst ? rating : watchlist}
+        select 'astra-personal-lock-held'; select pg_sleep(1);`), {
+        marker: "astra-personal-lock-held",
+        onMarker() { competing = sql(transaction(ratingFirst ? watchlist : rating)); },
+      });
+      assert.equal(first.code, 0, first.stderr); assert.ok(competing, "First write must hold the account lock");
+      const second = await competing;
+      if (isolation === "repeatable read") {
+        assert.notEqual(second.code, 0, "Stale REPEATABLE READ transaction cannot commit");
+        assert.match(second.stderr, /could not serialize access/);
+        const retried = await sql(transaction(ratingFirst ? watchlist : rating));
+        assert.equal(retried.code, 0, retried.stderr);
+      } else assert.equal(second.code, 0, second.stderr);
+      const state = await sql(`select r.score,c.in_watchlist,c.is_following
+        from public.collection_states c join public.ratings r using(user_id,title_id)
+        where c.user_id='${user}' and c.title_id='${title}';`);
+      assert.equal(state.code, 0, state.stderr);
+      assert.equal(state.stdout.trim(), "4.5|f|t", "Both write orders preserve rating, exclude Por ver and retain following");
+      console.log(`PASS: ${ratingFirst ? "rating" : "watchlist"} first under ${isolation}`);
+    } finally {
+      if (created) {
+        const cleanup = await sql(`begin; delete from auth.users where id='${user}';
+          delete from public.titles where id='${title}'; commit;`);
+        assert.equal(cleanup.code, 0, cleanup.stderr);
+      }
+    }
+  }
 }
 
 for (const isolation of ["read committed", "repeatable read"]) {

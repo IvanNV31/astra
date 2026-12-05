@@ -66,6 +66,9 @@ function RatingEditor({ titleId, seasonId, label }: { titleId: string; seasonId:
 function RatingForm({ saved, label, disabled, onSave }: { saved: number | null; label: string; disabled: boolean; onSave: (value: number | null) => Promise<void> }) {
   const select = useRef<HTMLSelectElement>(null);
   const [draftState, setDraft] = useState({ saved, value: saved === null ? "" : String(saved) });
+  // Track each confirmed transition, including null → score → null, without remounting
+  // the focused control. Failed writes leave the user's unsaved choice available.
+  if (draftState.saved !== saved) setDraft({ saved, value: saved === null ? "" : String(saved) });
   const draft = draftState.saved === saved ? draftState.value : saved === null ? "" : String(saved);
   const save = async (value: number | null) => {
     await onSave(value);

@@ -153,3 +153,34 @@ test("a failed write preserves the saved score and requires refreshing before an
   await expect(page.getByTestId("personal-average")).toHaveText("5,0 / 5");
   await expect(page.getByRole("combobox", { name: "Nota: Mi puntuación", exact: true })).toBeFocused();
 });
+
+test("removing a first rating resets its selector and disables saving the removed draft", async ({ page }) => {
+  await catalog(page); await login(page); await open(page, 0);
+  const select = page.getByRole("combobox", { name: "Nota: Mi puntuación", exact: true });
+  for (const score of ["4.5", "3.5"]) {
+    await rate(page, "Mi puntuación", score);
+    await page.getByRole("button", { name: "Quitar nota", exact: true }).click();
+    await expect(page.getByTestId("personal-average")).toHaveText("Sin puntuar");
+    await expect(select).toHaveValue("");
+    await expect(page.getByRole("button", { name: "Guardar nota", exact: true })).toBeDisabled();
+    await expect(select).toBeFocused();
+  }
+  const rows = await admin.from("ratings").select("id").eq("title_id", fixtures[0].registration.id);
+  expect(rows.error).toBeNull(); expect(rows.data).toEqual([]);
+});
+
+test("a stale tab cannot return a rated title to Por ver", async ({ page, context }) => {
+  await catalog(page); await login(page); await open(page, 0);
+  const second = await context.newPage();
+  await catalog(second); await second.goto("/#descubrir"); await open(second, 0);
+  await rate(second, "Mi puntuación", "4.5");
+  // The first tab still has the old, unrated snapshot and can submit the stale action.
+  await page.getByRole("button", { name: "Añadir a Por ver", exact: true }).click();
+  await expect(page.getByTestId("personal-average")).toHaveText("4,5 / 5");
+  await expect(page.getByRole("button", { name: "Añadir a Por ver", exact: true })).toBeDisabled();
+  const rows = await admin.from("collection_states").select("in_watchlist").eq("title_id", fixtures[0].registration.id).eq("user_id", process.env.ASTRA_AUTH_A_ID!);
+  expect(rows.error).toBeNull(); expect(rows.data).toEqual([{ in_watchlist: false }]);
+  await page.keyboard.press("Escape"); await navigate(page, "Por ver");
+  await expect(page.getByRole("button", { name: "Ver ficha de Árbol de prueba", exact: true })).toHaveCount(0);
+  await second.close();
+});
