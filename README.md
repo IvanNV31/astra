@@ -67,3 +67,6 @@ El esquema de AST-006 y la migración de disponibilidad de AST-005 están aplica
 - [Backlog y enlaces a GitHub](specs/backlog.md)
 - [AI Development Log](specs/ai-log.md)
 - [Convenciones de trabajo](AGENTS.md)
+
+
+AST-008/016/017/018/019 conectan Inicio/Puntuadas y las fichas a notas, temporadas y acciones personales de Supabase. La colección ya no usa títulos de ejemplo. La ficha permite guardar, editar y quitar notas, marcar Favoritas/Por ver, seguir para calendario y guardar en listas propias reales. Modelo de anime, pruebas y límites: [calificaciones](docs/qa/ast-018-calificaciones.md). El calendario de fechas y las demás superficies pendientes conservan su alcance en los issues existentes.

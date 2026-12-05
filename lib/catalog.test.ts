@@ -16,6 +16,7 @@ function harness() {
   const rows = new Map<string, CacheEntry>();
   const budgets = new Map<string, number>();
   const backend: CatalogBackend = {
+    async register() { return { id: "00000000-0000-0000-0000-000000000016", ratingMode: "title", seasons: [] }; },
     async authenticate(token) { if (token !== "valid.user.token") throw new CatalogError(401, "unauthorized", "Sesión inválida"); return "00000000-0000-0000-0000-000000000007"; },
     async read(req, key) { reads++; return rows.get(`${req.provider}:${req.language}:${key}`) ?? null; },
     async write(req, key, entry) { writes++; rows.set(`${req.provider}:${req.language}:${key}`, entry); },

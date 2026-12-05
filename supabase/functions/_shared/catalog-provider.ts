@@ -108,7 +108,7 @@ function tmdbTitle(value: unknown, request: CatalogRequest): CatalogTitle {
     sourceUrl: `https://www.themoviedb.org/${series ? "tv" : "movie"}/${externalId}`,
   };
 }
-const ANILIST_FIELDS = `id type isAdult title { romaji english native } description(asHtml: false)
+const ANILIST_FIELDS = `id type format isAdult title { romaji english native } description(asHtml: false)
   coverImage { large } bannerImage startDate { year month day } genres averageScore status episodes duration`;
 export const ANILIST_SEARCH = `query AstraSearch($query: String!, $page: Int!) {
   Page(page: $page, perPage: 20) { pageInfo { hasNextPage } media(search: $query, type: ANIME, isAdult: false, sort: SEARCH_MATCH) { ${ANILIST_FIELDS} } }
@@ -128,7 +128,7 @@ function anilistTitle(value: unknown): CatalogTitle {
     ? date(`${year}-${String(start.month).padStart(2, "0")}-${String(start.day).padStart(2, "0")}`) : null;
   const cover = item.coverImage ? object(item.coverImage) : {};
   return {
-    provider: "anilist", externalId, mediaType: "anime", name, originalName: text(title.native) || text(title.romaji),
+    provider: "anilist", externalId, mediaType: "anime", name, format: text(item.format), originalName: text(title.native) || text(title.romaji),
     overview: plain(item.description), posterUrl: image(cover.large, "anilist"), backdropUrl: image(item.bannerImage, "anilist"),
     releaseDate, year, genres: Array.isArray(item.genres) ? item.genres.filter((v): v is string => typeof v === "string") : [],
     providerScore: score(item.averageScore, 10), providerVoteCount: null, status: text(item.status),

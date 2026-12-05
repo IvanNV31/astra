@@ -42,7 +42,10 @@ export function Modal({ title, children, onClose, wide = false }: { title: strin
     return () => {
       dialog?.close();
       queueMicrotask(() => {
-        if (opener?.isConnected && !document.querySelector("dialog[open]")) opener.focus({ preventScroll: true });
+        if (!document.querySelector("dialog[open]")) {
+          if (opener?.isConnected) opener.focus({ preventScroll: true });
+          else if (document.activeElement === document.body) document.querySelector<HTMLElement>("#main-content h1")?.focus({ preventScroll: true });
+        }
       });
     };
   }, []);

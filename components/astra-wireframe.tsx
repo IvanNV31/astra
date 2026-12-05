@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { ArrowDownUp, ArrowLeft, ArrowRight, Bookmark, CalendarDays, Check, ChevronLeft, ChevronRight, Compass, Grid2X2, Heart, Home, List, ListPlus, LogOut, Moon, Play, Plus, Search, Settings, Sparkles, Star, Sun, UserRound, Users, X } from "lucide-react";
-import { CALENDAR_EVENTS, KIND_LABELS, type MediaKind, type Title, type UserList } from "@/lib/demo-data";
+import { ArrowLeft, ArrowRight, Bookmark, CalendarDays, Check, ChevronLeft, ChevronRight, Compass, Grid2X2, Heart, Home, List, ListPlus, LogOut, Moon, Plus, Settings, Sparkles, Star, Sun, UserRound, X } from "lucide-react";
+import { CALENDAR_EVENTS, KIND_LABELS, type Title } from "@/lib/demo-data";
 import { dispatch, getSnapshot, serverState, subscribe } from "@/lib/demo-store";
-import { average, filterTitles, normalize, type Action, type DemoState } from "@/lib/wireframe-state";
+import { average, normalize, type Action, type DemoState } from "@/lib/wireframe-state";
 import { EmptyState, formatRating, Modal, Poster, RatingInput, Stars } from "./ui";
 import { AccountProfile } from "./account-profile";
 import { profileInitials } from "@/lib/profile-initials";
+import { PersonalCollection } from "./personal-collection";
 import { CatalogSearch } from "./catalog-search";
 import { CatalogSearchController } from "@/lib/catalog-search";
 import { CatalogRequestError, requestCatalog } from "@/lib/catalog-client";
@@ -36,9 +37,6 @@ type ModalName = "title" | "rate" | "save" | "create" | "views" | "reset" | null
 export default function AstraWireframe({ onSignOut }: { onSignOut: () => void }) {
   const state = useSyncExternalStore(subscribe, getSnapshot, () => serverState);
   const view = useSyncExternalStore(subscribeView, readView, () => "inicio");
-  const [queries, setQueries] = useState<Record<string, string>>({});
-  const [kind, setKind] = useState<MediaKind | "todos">("todos");
-  const [sort, setSort] = useState("recent");
   const [modal, setModal] = useState<ModalName>(null);
   const [titleId, setTitleId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
@@ -50,16 +48,14 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
   useEffect(() => () => catalog.dispose(), [catalog]);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mainRef = useRef<HTMLElement>(null);
-  const query = queries[view] ?? "";
   const activeTitle = state.titles.find(t => t.id === titleId);
   const currentList = view.startsWith("lista/") ? state.lists.find(l => l.id === view.slice(6)) : undefined;
   const rated = state.titles.filter(t => t.rating > 0);
   const favorites = state.titles.filter(t => t.favorite);
-  const watching = state.titles.filter(t => t.watching);
   const watchlist = state.titles.filter(t => t.watchlist);
   const navActive = view.startsWith("lista/") || ["favoritas", "por-ver"].includes(view) ? "listas" : view === "viendo" ? "inicio" : view === "configuracion" ? "perfil" : view;
   const pageLabel = currentList?.name ?? VIEW_LABELS[view] ?? "Lista";
-  const accountView = view === "perfil" || view === "configuracion" || view === "descubrir";
+  const accountView = view !== "calendario";
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => mainRef.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true }));
@@ -90,14 +86,7 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
   function openTitle(title: Title) { setTitleId(title.id); setModal("title"); }
   function toggleFavorite(title: Title) { update({ type: "favorite", id: title.id }, title.favorite ? "Quitada de Favoritas" : "Añadida a Favoritas"); }
   function toggleWatchlist(title: Title) { update({ type: "watchlist", id: title.id }, title.watchlist ? "Quitada de Por ver" : "Añadida a Por ver"); }
-  const cards = (titles: Title[], emptyText = "Prueba con otro título o cambia el filtro.") => {
-    let results = filterTitles(titles, query, kind);
-    if (sort === "rating") results = [...results].sort((a, b) => b.rating - a.rating);
-    if (sort === "title") results = [...results].sort((a, b) => a.name.localeCompare(b.name, "es"));
-    return results.length ? <div className="title-grid">{results.map(title => <TitleCard key={title.id} title={title} onOpen={() => openTitle(title)} onFavorite={() => toggleFavorite(title)} onRate={() => { setTitleId(title.id); setModal("rate"); }} />)}</div>
-      : <EmptyState title={query ? "No encontramos ese título" : "Aún no hay títulos aquí"} text={emptyText} action={<button className="button" onClick={() => navigate("descubrir")}>Explorar títulos <ArrowRight size={16} /></button>} />;
-  };
-  const filters = <div className="filters" role="group" aria-label="Filtrar por tipo">{(["todos", "pelicula", "serie", "anime"] as const).map(value => <button key={value} className={kind === value ? "active" : ""} aria-pressed={kind === value} onClick={() => setKind(value)}>{({ todos: "Todas", pelicula: "Películas", serie: "Series", anime: "Animes" })[value]}</button>)}</div>;
+
 
   return <div className="astra" data-surface={accountView ? "account" : "preview"} data-theme={state.preferences.theme} data-reduced-motion={state.preferences.reducedMotion}>
     <a href="#main-content" className="skip-link" onClick={e => { e.preventDefault(); mainRef.current?.focus(); }}>Saltar al contenido</a>
@@ -109,15 +98,7 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
       </aside>
       <div className="workspace"><header className="topbar"><div className="mobile-brand"><span aria-hidden="true">✦</span> Astra</div><div className="breadcrumb">Mi espacio <ChevronRight size={13} /><span>{pageLabel}</span></div><div className="topbar-actions"><button className="index-button" onClick={() => setModal("views")}><Grid2X2 size={16} /><span>Vistas</span></button><button className="icon-button" aria-label="Abrir configuración" onClick={() => navigate("configuracion")}><Settings size={19} /></button></div></header>
         <div className="content-layout"><main id="main-content" ref={mainRef} className="main-content" tabIndex={-1}>
-          {view === "inicio" && <>
-            <PageHeading eyebrow="TU COLECCIÓN" title={`Hola, ${state.preferences.name.split(" ")[0]}.`} description="Las historias que ya son parte de ti." />
-            <button className="home-search" onClick={() => navigate("descubrir")}><Search size={19} /><span>Busca una historia para tu colección</span><span className="search-shortcut"><ArrowRight size={15} /></span></button>
-            {watching.length > 0 && <section className="section"><SectionHeading title="Seguir viendo" action={<button className="text-button" onClick={() => navigate("viendo")}>Ver todas <ArrowRight size={14} /></button>} /><div className="watching-row">{watching.slice(0, 2).map((title, i) => <button className="watching-card" key={title.id} onClick={() => openTitle(title)}><Poster title={title} small /><span className="watching-copy"><span className="mini-label">{KIND_LABELS[title.kind]}</span><strong>{title.name}</strong><span>Temporada {i + 1} · Episodio {i ? 4 : 3}</span><span className="progress"><span style={{ width: `${i ? 38 : 65}%` }} /></span></span><Play size={17} /></button>)}</div></section>}
-            <div className="collection-summary"><button onClick={() => navigate("inicio")}><Star size={17} /><strong>{rated.length}</strong><span>Puntuadas</span></button><button onClick={() => navigate("por-ver")}><Bookmark size={17} /><strong>{watchlist.length}</strong><span>Por ver</span></button><button onClick={() => navigate("favoritas")}><Heart size={17} /><strong>{favorites.length}</strong><span>Favoritas</span></button></div>
-            <section className="section"><SectionHeading title="Mis puntuadas" action={<label className="sort"><ArrowDownUp size={14} /><select aria-label="Ordenar títulos" value={sort} onChange={e => setSort(e.target.value)}><option value="recent">Recientes</option><option value="rating">Mejor puntuadas</option><option value="title">Alfabético</option></select></label>} /><SearchField value={query} onChange={value => setQueries({ ...queries, [view]: value })} placeholder="Buscar en tu colección…" />{filters}{cards(rated, "Ve a Descubrir y puntúa tu primera historia.")}</section>
-          </>}
-          {view === "listas" && <><PageHeading eyebrow="GUARDA Y ORGANIZA" title="Mis listas" description="Un lugar para cada historia." action={<button className="button primary" onClick={() => setModal("create")}><Plus size={17} />Nueva lista</button>} /><div className="system-lists">{[{ id: "por-ver", name: "Por ver", count: watchlist.length, icon: Bookmark }, { id: "favoritas", name: "Favoritas", count: favorites.length, icon: Heart }, { id: "inicio", name: "Puntuadas", count: rated.length, icon: Star }].map(({ id, name, count, icon: Icon }) => <button key={id} className="system-list" onClick={() => navigate(id)}><span className="system-list-icon"><Icon size={23} strokeWidth={1.4} /></span><strong>{name}</strong><span>{count} títulos</span><ArrowRight size={16} /></button>)}</div><section className="section"><SectionHeading title="Creadas por ti" action={<span className="muted">{state.lists.length} listas</span>} /><div className="list-grid">{state.lists.map(list => <ListCard key={list.id} list={list} titles={state.titles} onOpen={() => navigate(`lista/${list.id}`)} />)}</div></section></>}
-          {(view.startsWith("lista/") || ["por-ver", "favoritas", "viendo"].includes(view)) && <><button className="back-link" onClick={() => navigate(view === "viendo" ? "inicio" : "listas")}><ArrowLeft size={16} />Volver</button><PageHeading eyebrow={currentList?.shared ? "LISTA COMPARTIDA · 3 PERSONAS" : "TU COLECCIÓN"} title={pageLabel} description={currentList?.description ?? ({ "por-ver": "Las que tienes pendientes.", favoritas: "Historias a las que siempre volverías.", viendo: "Un episodio más cerca del final." }[view]) ?? "Esta lista ya no está disponible."} />{currentList && <div className="list-detail-meta"><span>{currentList.titleIds.length} títulos</span>{currentList.shared && <span className="members"><span>I</span><span>A</span><span>L</span> Lista de ejemplo</span>}<button className="text-button" onClick={() => navigate("descubrir")}><Plus size={16} />Añadir títulos</button></div>}<SearchField value={query} onChange={value => setQueries({ ...queries, [view]: value })} placeholder="Buscar en esta lista…" />{filters}{cards(currentList ? state.titles.filter(t => currentList.titleIds.includes(t.id)) : view === "por-ver" ? watchlist : view === "favoritas" ? favorites : view === "viendo" ? watching : [], "Guarda títulos desde su ficha para encontrarlos aquí.")}</>}
+          {(view === "inicio" || view === "listas" || view.startsWith("lista/") || ["por-ver", "favoritas", "viendo"].includes(view)) && <PersonalCollection view={view} name={state.preferences.name} navigate={navigate} />}
           {view === "descubrir" && <CatalogSearch controller={catalog} />}
           {view === "calendario" && <Calendar titles={state.titles} onOpen={openTitle} />}
           {view === "perfil" && <AccountProfile name={state.preferences.name} username={state.preferences.username} onSettings={() => navigate("configuracion")} onDiscover={() => navigate("descubrir")} onSignOut={onSignOut} />}
@@ -144,15 +125,6 @@ function PageHeading({ eyebrow, title, description, action }: { eyebrow: string;
   return <header className="page-heading"><div><span className="eyebrow">{eyebrow}</span><h1 tabIndex={-1}>{title}</h1><p>{description}</p></div>{action}</header>;
 }
 function SectionHeading({ title, action }: { title: string; action?: React.ReactNode }) { return <div className="section-heading"><h2>{title}</h2>{action}</div>; }
-function SearchField({ value, onChange, placeholder }: { value: string; onChange: (value: string) => void; placeholder: string }) {
-  return <div className="search-field"><Search size={18} /><input aria-label={placeholder.replace("…", "")} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} />{value && <button type="button" className="icon-button" aria-label="Limpiar búsqueda" onClick={() => onChange("")}><X size={15} /></button>}</div>;
-}
-function TitleCard({ title, onOpen, onFavorite, onRate }: { title: Title; onOpen: () => void; onFavorite: () => void; onRate: () => void }) {
-  return <article className="title-card"><div className="poster-wrapper"><button className="poster-button" aria-label={`Ver ficha de ${title.name}`} onClick={onOpen}><Poster title={title} /></button><button className={`favorite-button${title.favorite ? " is-favorite" : ""}`} aria-label={`${title.favorite ? "Quitar de" : "Añadir a"} Favoritas: ${title.name}`} aria-pressed={title.favorite} onClick={onFavorite}><Heart size={16} fill={title.favorite ? "currentColor" : "none"} /></button>{title.watchlist && <span className="watchlist-badge"><Bookmark size={10} />Por ver</span>}</div><button className="card-title" onClick={onOpen}>{title.name}</button><span className="card-meta">{title.year} <span>·</span> {KIND_LABELS[title.kind]}</span><button className="card-rating" aria-label={`Puntuar ${title.name}`} onClick={onRate}><Stars value={title.rating} /><span>{title.rating ? formatRating(title.rating) : "Puntuar"}</span></button></article>;
-}
-function ListCard({ list, titles, onOpen }: { list: UserList; titles: Title[]; onOpen: () => void }) {
-  return <button className="list-card" onClick={onOpen}><span className="list-art">{list.titleIds.length ? list.titleIds.slice(0, 3).map(id => { const title = titles.find(t => t.id === id); return title && <Poster key={id} title={title} small />; }) : <ListPlus size={30} strokeWidth={1} />}</span><span className="list-card-info"><strong>{list.name}</strong><span>{list.titleIds.length} títulos {list.shared && <>· <Users size={12} /> Compartida</>}</span></span><ChevronRight size={17} /></button>;
-}
 function Calendar({ titles, onOpen }: { titles: Title[]; onOpen: (t: Title) => void }) {
   const [month, setMonth] = useState({ year: 2026, month: 10 });
   const [selected, setSelected] = useState("2026-11-30");
