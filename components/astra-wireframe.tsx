@@ -9,7 +9,7 @@ import { AccountProfile } from "./account-profile";
 import { profileInitials } from "@/lib/profile-initials";
 import { PersonalCollection, usePersonalCollection } from "./personal-collection";
 import { PersonalCalendar } from "./personal-calendar";
-import { CatalogSearch } from "./catalog-search";
+import { CatalogRecommendations, CatalogSearch } from "./catalog-search";
 import { CatalogSearchController } from "@/lib/catalog-search";
 import { CatalogRequestError, requestCatalog } from "@/lib/catalog-client";
 import { getSupabaseClient } from "@/lib/supabase-client";
@@ -21,8 +21,8 @@ const NAV = [
   { id: "descubrir", label: "Descubrir", icon: Compass },
   { id: "perfil", label: "Perfil", icon: UserRound },
 ];
-const EXTRA_VIEWS = ["configuracion", "por-ver", "favoritas", "viendo", "login"];
-const VIEW_LABELS: Record<string, string> = { inicio: "Inicio", listas: "Mis listas", calendario: "Calendario", descubrir: "Descubrir", perfil: "Perfil", configuracion: "Configuración", "por-ver": "Por ver", favoritas: "Favoritas", viendo: "Viendo", login: "Acceso" };
+const EXTRA_VIEWS = ["configuracion", "por-ver", "favoritas", "viendo", "recomendaciones", "login"];
+const VIEW_LABELS: Record<string, string> = { inicio: "Inicio", listas: "Mis listas", calendario: "Calendario", descubrir: "Descubrir", perfil: "Perfil", configuracion: "Configuración", "por-ver": "Por ver", favoritas: "Favoritas", viendo: "Viendo", recomendaciones: "Recomendaciones", login: "Acceso" };
 function readView() {
   let hash: string;
   try { hash = decodeURIComponent(window.location.hash.slice(1)); } catch { return "inicio"; }
@@ -50,7 +50,7 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
   const { state: collection } = usePersonalCollection();
   const listName = view.startsWith("lista/") ? collection.lists.find(list => `lista/${list.id}` === view)?.name : undefined;
   const navActive = view.startsWith("lista/") || ["favoritas", "por-ver"].includes(view) ? "listas"
-    : view === "viendo" ? "inicio" : view === "configuracion" ? "perfil" : view;
+    : view === "viendo" ? "inicio" : view === "recomendaciones" ? "descubrir" : view === "configuracion" ? "perfil" : view;
   const pageLabel = listName ?? VIEW_LABELS[view] ?? "Lista";
 
   useEffect(() => {
@@ -90,7 +90,8 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
       <div className="workspace"><header className="topbar"><div className="mobile-brand"><span aria-hidden="true">✦</span> Astra</div><div className="breadcrumb">Mi espacio <ChevronRight size={13} /><span>{pageLabel}</span></div><div className="topbar-actions"><button className="index-button" onClick={() => setModal("views")}><Grid2X2 size={16} /><span>Vistas</span></button><button className="icon-button" aria-label="Abrir configuración" onClick={() => navigate("configuracion")}><Settings size={19} /></button></div></header>
         <div className="content-layout"><main id="main-content" ref={mainRef} className="main-content" tabIndex={-1}>
           {(view === "inicio" || view === "listas" || view.startsWith("lista/") || ["por-ver", "favoritas", "viendo"].includes(view)) && <PersonalCollection view={view} name={state.preferences.name} navigate={navigate} />}
-          {view === "descubrir" && <CatalogSearch controller={catalog} />}
+          {view === "descubrir" && <CatalogSearch controller={catalog} onRecommendations={() => navigate("recomendaciones")} />}
+          {view === "recomendaciones" && <CatalogRecommendations onBack={() => navigate("descubrir")} />}
           {view === "calendario" && <PersonalCalendar navigate={navigate} />}
           {view === "perfil" && <AccountProfile name={state.preferences.name} username={state.preferences.username} onSettings={() => navigate("configuracion")} onDiscover={() => navigate("descubrir")} onSignOut={onSignOut} />}
           {view === "configuracion" && <Configuration state={state} onBack={() => navigate("perfil")} onSave={value => update({ type: "preferences", value }, "Configuración guardada")} onSignOut={onSignOut} />}
@@ -101,7 +102,7 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
       <nav className="bottom-nav" aria-label="Navegación móvil">{NAV.map(({ id, label, icon: Icon }) => <button key={id} aria-current={navActive === id ? "page" : undefined} onClick={() => navigate(id)}>{id === "perfil" ? <span className="nav-avatar" aria-hidden="true">{profileInitials(state.preferences.name)}</span> : <Icon size={21} strokeWidth={1.6} />}<span>{label}</span></button>)}</nav>
     </>}
     {notice && <div className="toast" role="status"><Check size={16} /><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Cerrar aviso"><X size={15} /></button></div>}
-    {modal === "views" && <Modal key="views" title="Vistas del wireframe" onClose={() => setModal(null)}><p className="form-hint">Primer corte: pantallas principales y configuración simple.</p><div className="view-index">{[...NAV.map(n => n.id), "por-ver", "favoritas", "viendo", "configuracion", "login"].map(id => <button key={id} onClick={() => navigate(id)}><span>{VIEW_LABELS[id]}</span><ArrowRight size={15} /></button>)}</div><p className="form-hint">Las fichas se abren al tocar un título. Desde ellas puedes puntuar y guardar en listas.</p></Modal>}
+    {modal === "views" && <Modal key="views" title="Vistas del wireframe" onClose={() => setModal(null)}><p className="form-hint">Primer corte: pantallas principales y configuración simple.</p><div className="view-index">{[...NAV.map(n => n.id), "por-ver", "favoritas", "viendo", "recomendaciones", "configuracion", "login"].map(id => <button key={id} onClick={() => navigate(id)}><span>{VIEW_LABELS[id]}</span><ArrowRight size={15} /></button>)}</div><p className="form-hint">Las fichas se abren al tocar un título. Desde ellas puedes puntuar y guardar en listas.</p></Modal>}
   </div>;
 }
 

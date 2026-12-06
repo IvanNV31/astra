@@ -33,7 +33,7 @@ async function catalog(page: Page) {
   await page.route(url => url.pathname === "/functions/v1/catalog", async route => {
     const request = route.request().postDataJSON();
     const match = fixtures.find(value => value.item.mediaType === request.mediaType && value.item.externalId === request.id);
-    await route.fulfill({ json: { data: request.action === "detail" ? { action: "detail", ...match } : { action: "search", items: fixtures.filter(value => value.item.mediaType === request.mediaType).map(value => value.item), page: request.page, hasNextPage: false }, meta: { provider: request.provider, language: request.language, cache: "miss", expiresAt: "2026-12-05T00:00:00Z" } } });
+    await route.fulfill({ json: { data: request.action === "detail" ? { action: "detail", ...match } : { action: request.action, items: fixtures.filter(value => value.item.mediaType === request.mediaType).map(value => value.item), page: request.page, hasNextPage: false }, meta: { provider: request.provider, language: request.language, cache: "miss", expiresAt: "2026-12-05T00:00:00Z" } } });
   });
 }
 async function navigate(page: Page, label: string) {
@@ -295,4 +295,29 @@ test("Mis listas shows only active sharing and owner edits survive reload and re
   } finally {
     expect((await admin.from("lists").delete().in("id", [listId, hiddenId])).error).toBeNull();
   }
+});
+
+test("Descubrir cards save to Por ver and recommendations use saved notes", async ({ page }) => {
+  await catalog(page); await login(page); await navigate(page, "Descubrir");
+  const discovery = page.getByRole("region", { name: "Buscar en el catálogo", exact: true });
+  const save = discovery.getByRole("button", { name: "Añadir a Por ver: Árbol de prueba", exact: true });
+  await save.click();
+  await expect(discovery.getByRole("button", { name: "Quitar de Por ver: Árbol de prueba", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(discovery.getByRole("button", { name: "Quitar de Por ver: Árbol de prueba", exact: true })).toBeVisible();
+  await open(page, 0); await rate(page, "Mi puntuación", "4.5"); await page.keyboard.press("Escape");
+  const reference = fixtures[0].item;
+  const candidate = { ...reference, externalId: String(Number(reference.externalId) + 40), name: "Otra película popular" };
+  await page.route(url => url.pathname === "/functions/v1/catalog", async route => {
+    const request = route.request().postDataJSON();
+    if (request.action !== "discover" || request.mediaType !== "movie") { await route.fallback(); return; }
+    await route.fulfill({ json: { data: { action: "discover", items: [reference, candidate], page: request.page, hasNextPage: false },
+      meta: { provider: request.provider, language: request.language, cache: "hit", expiresAt: "2026-12-07T00:00:00Z" } } });
+  });
+  await discovery.getByRole("button", { name: "Recomendaciones", exact: true }).click();
+  const recommendations = page.getByRole("region", { name: "Recomendaciones", exact: true });
+  await expect(recommendations.getByRole("button", { name: "Ver información de Otra película popular", exact: true })).toBeVisible();
+  await expect(recommendations.getByRole("button", { name: "Ver información de Árbol de prueba", exact: true })).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await page.screenshot({ path: test.info().outputPath("recomendaciones-por-tipo.png"), fullPage: true });
 });

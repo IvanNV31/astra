@@ -39,8 +39,8 @@ export async function requestCatalog(client: Pick<SupabaseClient, "functions">, 
   }
   const value = result.data;
   if (!value || value.meta?.provider !== request.provider || value.meta?.language !== request.language || value.data?.action !== request.action) throw new CatalogRequestError();
-  if (value.data.action === "search") {
-    if (request.action !== "search" || value.data.page !== request.page || typeof value.data.hasNextPage !== "boolean"
+  if (value.data.action !== "detail") {
+    if (request.action === "detail" || value.data.page !== request.page || typeof value.data.hasNextPage !== "boolean"
       || !Array.isArray(value.data.items) || !value.data.items.every(item => validTitle(item, request))) throw new CatalogRequestError();
   } else if (request.action !== "detail" || !validTitle(value.data.item, request) || value.data.item.externalId !== request.id) throw new CatalogRequestError();
   return value;

@@ -27,13 +27,20 @@ export function parseCatalogRequest(value: unknown): CatalogRequest {
   const language = body.language ?? "es-ES";
   if (!((provider === "tmdb" && (mediaType === "movie" || mediaType === "series")) || (provider === "anilist" && mediaType === "anime"))) invalid();
   if (language !== "es-ES" && language !== "en-US") invalid();
-  const allowed = action === "search" ? ["provider", "mediaType", "action", "language", "query", "page"] : ["provider", "mediaType", "action", "language", "id"];
+  const allowed = ["provider", "mediaType", "action", "language"];
+  if (action === "search") allowed.push("query", "page");
+  else if (action === "discover") allowed.push("page");
+  else if (action === "detail") allowed.push("id");
+  else invalid();
   if (Object.keys(body).some(key => !allowed.includes(key))) invalid();
-  if (action === "search") {
+
+  if (action === "search" || action === "discover") {
+    const page = body.page ?? 1;
+    if (!Number.isInteger(page) || Number(page) < 1 || Number(page) > (provider === "anilist" ? 250 : 500)) invalid();
+    if (action === "discover") return { action, provider, mediaType, language, page: Number(page) };
     if (typeof body.query !== "string" || /[\p{Cc}\p{Cf}]/u.test(body.query)) invalid();
     const query = body.query.normalize("NFC").trim().replace(/\s+/gu, " ");
-    const page = body.page ?? 1;
-    if (Array.from(query).length < 2 || Array.from(query).length > 100 || !Number.isInteger(page) || Number(page) < 1 || Number(page) > 500) invalid();
+    if (Array.from(query).length < 2 || Array.from(query).length > 100) invalid();
     return { action, provider, mediaType, language, query, page: Number(page) };
   }
   if (action !== "detail" || typeof body.id !== "string" || !/^[1-9][0-9]{0,9}$/.test(body.id) || Number(body.id) > 2147483647) invalid();
@@ -41,8 +48,9 @@ export function parseCatalogRequest(value: unknown): CatalogRequest {
 }
 export function catalogCacheKey(request: CatalogRequest): string {
   // Namespace and version prevent movie/TV/GraphQL collisions. Language is a separate PK column.
-  return request.action === "detail" ? `v2:detail:${request.mediaType}:${request.id}`
-    : `v1:search:${request.mediaType}:${request.page}:${encodeURIComponent(request.query)}`;
+  if (request.action === "detail") return `v2:detail:${request.mediaType}:${request.id}`;
+  if (request.action === "discover") return `v1:discover:${request.mediaType}:${request.page}`;
+  return `v2:search:${request.mediaType}:${request.page}:${encodeURIComponent(request.query)}`;
 }
 async function readBody(request: Request): Promise<unknown> {
   if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") throw new CatalogError(415, "unsupported_media_type", "Envía una solicitud JSON.");
@@ -83,7 +91,7 @@ export function createCatalogHandler(options: { backend: CatalogBackend; fetcher
       throw error;
     }
     const created = now();
-    const ttl = data.action === "search" ? (data.items.length ? 900 : 300) : 21600;
+    const ttl = data.action === "detail" ? 21600 : !data.items.length ? 300 : data.action === "discover" ? 1800 : 900;
     const entry = { payload: data, expiresAt: new Date(created + ttl * 1000).toISOString() };
     await backend.write(request, key, entry, new Date(created).toISOString());
     return entry;

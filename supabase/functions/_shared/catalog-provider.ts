@@ -82,6 +82,20 @@ async function providerJson(fetcher: Fetcher, url: URL | string, init: RequestIn
   }
 }
 
+// TMDB genre 16 is Animation in both namespaces. Origin metadata distinguishes
+// titles routed to AniList from live-action adaptations and western animation.
+const TMDB_ANIMATION = 16;
+function tmdbAnimated(item: ObjectValue): boolean {
+  return (Array.isArray(item.genre_ids) && item.genre_ids.includes(TMDB_ANIMATION))
+    || (Array.isArray(item.genres) && item.genres.some(genre => object(genre).id === TMDB_ANIMATION));
+}
+function routesToAniList(item: ObjectValue): boolean {
+  const countries = Array.isArray(item.origin_country) ? item.origin_country : [];
+  return tmdbAnimated(item) && (item.original_language === "ja" || countries.includes("JP")
+    || (item.original_language === "ko" && countries.includes("KR"))
+    || (item.original_language === "zh" && countries.includes("CN")));
+}
+
 function tmdbTitle(value: unknown, request: CatalogRequest): CatalogTitle {
   const item = object(value);
   const externalId = id(item.id);
@@ -97,7 +111,7 @@ function tmdbTitle(value: unknown, request: CatalogRequest): CatalogTitle {
     return { externalId: id(season.id), number, name: seasonName, episodeCount: count(season.episode_count) };
   }) : [];
   return {
-    provider: "tmdb", externalId, mediaType: request.mediaType, name,
+    provider: "tmdb", externalId, mediaType: request.mediaType, name, animated: tmdbAnimated(item),
     originalName: text(series ? item.original_name : item.original_title), overview: text(item.overview),
     posterUrl: image(item.poster_path, "tmdb"), backdropUrl: image(item.backdrop_path, "tmdb", "w1280"),
     releaseDate, year: releaseDate ? Number(releaseDate.slice(0, 4)) : null,
@@ -112,6 +126,9 @@ const ANILIST_FIELDS = `id type format isAdult title { romaji english native } d
   coverImage { large } bannerImage startDate { year month day } genres averageScore status episodes duration`;
 export const ANILIST_SEARCH = `query AstraSearch($query: String!, $page: Int!) {
   Page(page: $page, perPage: 20) { pageInfo { hasNextPage } media(search: $query, type: ANIME, isAdult: false, sort: SEARCH_MATCH) { ${ANILIST_FIELDS} } }
+}`;
+export const ANILIST_DISCOVER = `query AstraDiscover($page: Int!) {
+  Page(page: $page, perPage: 20) { pageInfo { hasNextPage } media(type: ANIME, isAdult: false, sort: TRENDING_DESC) { ${ANILIST_FIELDS} } }
 }`;
 export const ANILIST_DETAIL = `query AstraDetail($id: Int!) { Media(id: $id, type: ANIME, isAdult: false) { ${ANILIST_FIELDS} } }`;
 function anilistTitle(value: unknown): CatalogTitle {
@@ -129,6 +146,7 @@ function anilistTitle(value: unknown): CatalogTitle {
   const cover = item.coverImage ? object(item.coverImage) : {};
   return {
     provider: "anilist", externalId, mediaType: "anime", name, format: text(item.format), originalName: text(title.native) || text(title.romaji),
+    aliases: [...new Set([text(title.english), text(title.romaji), text(title.native)].filter((value): value is string => !!value))],
     overview: plain(item.description), posterUrl: image(cover.large, "anilist"), backdropUrl: image(item.bannerImage, "anilist"),
     releaseDate, year, genres: Array.isArray(item.genres) ? item.genres.filter((v): v is string => typeof v === "string") : [],
     providerScore: score(item.averageScore, 10), providerVoteCount: null, status: text(item.status),
@@ -142,11 +160,15 @@ export async function fetchCatalog(request: CatalogRequest, options: { fetcher?:
   if (request.provider === "tmdb") {
     if (!options.tmdbKey) throw new CatalogError(503, "provider_not_configured", "El catálogo de películas y series aún no está configurado.");
     const media = request.mediaType === "series" ? "tv" : "movie";
-    const url = new URL(`https://api.themoviedb.org/3/${request.action === "search" ? `search/${media}` : `${media}/${request.id}`}`);
+    const path = request.action === "detail" ? `${media}/${request.id}`
+      : request.action === "search" ? `search/${media}` : `${media}/popular`;
+    const url = new URL(`https://api.themoviedb.org/3/${path}`);
     url.searchParams.set("api_key", options.tmdbKey);
     url.searchParams.set("language", request.language);
+    if (request.action !== "detail") url.searchParams.set("page", String(request.page));
     if (request.action === "search") {
-      url.searchParams.set("query", request.query); url.searchParams.set("page", String(request.page)); url.searchParams.set("include_adult", "false");
+      url.searchParams.set("query", request.query);
+      url.searchParams.set("include_adult", "false");
     }
     const body = object(await providerJson(fetcher, url, { headers: { accept: "application/json" } }, timeoutMs));
     if (request.action === "detail") {
@@ -156,12 +178,17 @@ export async function fetchCatalog(request: CatalogRequest, options: { fetcher?:
       return { action: "detail", item };
     }
     if (body.page !== request.page || count(body.total_pages) === null) throw unavailable();
-    return { action: "search", items: array(body.results).filter(value => object(value).adult !== true).map(value => tmdbTitle(value, request)),
+    const items = array(body.results).filter(value => {
+      const item = object(value);
+      return item.adult !== true && !routesToAniList(item);
+    }).map(value => tmdbTitle(value, request));
+    return { action: request.action, items,
       page: request.page, hasNextPage: request.page < Math.min(Number(body.total_pages), 500) };
   }
   const body = object(await providerJson(fetcher, "https://graphql.anilist.co", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" },
-    body: JSON.stringify({ query: request.action === "search" ? ANILIST_SEARCH : ANILIST_DETAIL,
-      variables: request.action === "search" ? { query: request.query, page: request.page } : { id: Number(request.id) } }) }, timeoutMs));
+    body: JSON.stringify({ query: request.action === "detail" ? ANILIST_DETAIL : request.action === "search" ? ANILIST_SEARCH : ANILIST_DISCOVER,
+      variables: request.action === "detail" ? { id: Number(request.id) }
+        : request.action === "search" ? { query: request.query, page: request.page } : { page: request.page } }) }, timeoutMs));
   if (Array.isArray(body.errors) && body.errors.length) {
     if (body.errors.some(value => object(value).status === 404)) throw new CatalogError(404, "title_not_found", "No encontramos ese anime en el proveedor.");
     if (body.errors.some(value => object(value).status === 429)) throw new CatalogError(429, "provider_rate_limited", "El proveedor alcanzó su límite temporal.", 60);
@@ -177,6 +204,6 @@ export async function fetchCatalog(request: CatalogRequest, options: { fetcher?:
   const page = object(data.Page);
   const pageInfo = object(page.pageInfo);
   if (typeof pageInfo.hasNextPage !== "boolean") throw unavailable();
-  return { action: "search", items: array(page.media).filter(value => object(value).isAdult !== true).map(anilistTitle),
-    page: request.page, hasNextPage: request.page < 500 && pageInfo.hasNextPage };
+  return { action: request.action, items: array(page.media).filter(value => object(value).isAdult !== true).map(anilistTitle),
+    page: request.page, hasNextPage: request.page < 250 && pageInfo.hasNextPage };
 }

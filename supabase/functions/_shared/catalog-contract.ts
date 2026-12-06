@@ -6,7 +6,7 @@ export type CatalogRequest = {
   provider: CatalogProvider;
   mediaType: CatalogMediaType;
   language: CatalogLanguage;
-} & ({ action: "search"; query: string; page: number } | { action: "detail"; id: string });
+} & ({ action: "search"; query: string; page: number } | { action: "discover"; page: number } | { action: "detail"; id: string });
 
 export interface CatalogTitle {
   provider: CatalogProvider;
@@ -14,6 +14,8 @@ export interface CatalogTitle {
   mediaType: CatalogMediaType;
   name: string;
   format?: string | null; // AniList release format; never a season number.
+  animated?: boolean;
+  aliases?: string[];
   originalName: string | null;
   overview: string | null;
   posterUrl: string | null;
@@ -36,7 +38,7 @@ export interface CatalogRegistration {
   seasons: { id: string; externalId: string; number: number | null; name: string; episodeCount: number | null }[];
 }
 export type CatalogData =
-  | { action: "search"; items: CatalogTitle[]; page: number; hasNextPage: boolean }
+  | { action: "search" | "discover"; items: CatalogTitle[]; page: number; hasNextPage: boolean }
   | { action: "detail"; item: CatalogTitle; registration?: CatalogRegistration };
 export interface CatalogResponse {
   data: CatalogData;

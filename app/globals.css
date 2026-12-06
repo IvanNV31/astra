@@ -490,3 +490,6 @@ input.switch:checked::before { left: 17px; background: var(--on-ink); }
 .personal-collection .collection-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .personal-collection .collection-summary button[aria-current="page"] { color: var(--accent-strong); }
 .personal-collection .list-card-info strong { overflow-wrap: anywhere; }
+
+.catalog-card-meta { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 4px; }
+.catalog-card-meta .icon-button[aria-pressed="true"] { color: var(--accent-strong); }

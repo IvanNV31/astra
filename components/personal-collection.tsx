@@ -171,7 +171,12 @@ export function PersonalCollection({ view, name, navigate }: { view: string; nam
         <div className="search-field"><input aria-label={view === "inicio" ? "Buscar en tu colección" : "Buscar en esta lista"} placeholder="Buscar títulos…" value={query}
           onChange={event => setQueries(value => ({ ...value, [view]: event.target.value }))} /></div>
         <div className="filters" role="group" aria-label="Filtrar por tipo">{TYPES.map(([value, label]) =>
-          <button key={value} aria-pressed={kind === value} className={kind === value ? "active" : ""} onClick={() => setKinds(previous => ({ ...previous, [view]: value }))}>{label}</button>)}</div>
+          <button key={value} aria-pressed={kind === value} className={kind === value ? "active" : ""} onClick={() => setKinds(previous => ({ ...previous, [view]: value }))}>{label}</button>)}
+          {(query || kind !== "all") && <button onClick={() => {
+            setKinds(previous => ({ ...previous, [view]: "all" }));
+            setQueries(previous => ({ ...previous, [view]: "" }));
+          }}>Restablecer filtros</button>}
+        </div>
         {titles.length ? <div className="title-grid">{titles.map(title => {
           const favorite = favorites.has(title.id);
           const pending = watchlist.has(title.id);
