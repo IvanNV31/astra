@@ -495,11 +495,40 @@ export type Database = {
                 };
                 Returns: number;
             };
+            "create_personal_list": {
+                Args: {
+                    "p_description": string;
+                    "p_id": string;
+                    "p_name": string;
+                    "p_titles"?: (string)[];
+                };
+                Returns: undefined;
+            };
+            "get_list_access": {
+                Args: Record<PropertyKey, never>;
+                Returns: Json;
+            };
+            "invite_to_list": {
+                Args: {
+                    "p_list": string;
+                    "p_role"?: string;
+                    "p_username": string;
+                };
+                Returns: undefined;
+            };
             "register_catalog_title": {
                 Args: {
                     "p_item": Json;
                 };
                 Returns: Json;
+            };
+            "set_list_item": {
+                Args: {
+                    "p_list": string;
+                    "p_selected": boolean;
+                    "p_title": string;
+                };
+                Returns: undefined;
             };
             "set_personal_rating": {
                 Args: {

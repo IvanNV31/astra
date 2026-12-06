@@ -265,7 +265,7 @@ test("Mis listas shows only active sharing and owner edits survive reload and re
       expect((await readerClient.from("list_members").update({ status: "active" }).eq("list_id", listId).eq("user_id", reader)).error).toBeNull();
       await readerPage.getByRole("button", { name: "Actualizar listas", exact: true }).click();
       await expect(shared.getByRole("button", { name: `${oldName} 1 título · Edición` })).toBeVisible();
-      await expect(readerPage.getByText(hiddenName, { exact: true })).toHaveCount(0);
+      await expect(shared.getByText(hiddenName, { exact: true })).toHaveCount(0);
       await readerPage.screenshot({ path: test.info().outputPath("listas-compartidas.png"), fullPage: true });
       await shared.getByRole("button", { name: `${oldName} 1 título · Edición` }).click();
       await expect(readerPage.getByRole("button", { name: "Editar lista", exact: true })).toHaveCount(0);
@@ -294,6 +294,152 @@ test("Mis listas shows only active sharing and owner edits survive reload and re
     } finally { await readerContext.close(); }
   } finally {
     expect((await admin.from("lists").delete().in("id", [listId, hiddenId])).error).toBeNull();
+  }
+});
+
+// AST-023/024/028: provider responses are fixtures; all account/list writes use local RLS.
+test("list draft selection and adding/removing titles preserve personal ratings", async ({ page }) => {
+  await catalog(page); await login(page);
+  await navigate(page, "Mis listas"); await page.getByRole("button", { name: "Nueva lista", exact: true }).click();
+  const name = `Selección de borrador ${test.info().project.name}`;
+  await page.getByLabel("Nombre de la lista", { exact: true }).fill(name);
+  await page.getByRole("button", { name: "Seleccionar títulos (0)", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("searchbox", { name: "Buscar en el catálogo", exact: true }).fill("prueba");
+  await dialog.getByRole("button", { name: "Seleccionar Árbol de prueba", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Quitar selección de Árbol de prueba", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: "Volver al formulario", exact: true }).click();
+  await expect(dialog.getByLabel("Nombre de la lista", { exact: true })).toHaveValue(name);
+  await expect(dialog.getByRole("button", { name: "Seleccionar títulos (1)", exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "Crear lista", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Ver ficha de Árbol de prueba", exact: true })).toBeVisible();
+  const listHash = new URL(page.url()).hash;
+  const listId = listHash.slice("#lista/".length);
+  await page.getByRole("button", { name: "Añadir títulos", exact: true }).click();
+  await dialog.getByRole("searchbox", { name: "Buscar en el catálogo", exact: true }).fill("prueba");
+  await dialog.getByRole("button", { name: "Seleccionar Serie de prueba", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Quitar selección de Serie de prueba", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Añadir títulos", exact: true })).toBeFocused();
+  await page.getByRole("button", { name: "Ver ficha de Árbol de prueba", exact: true }).click();
+  await rate(page, "Mi puntuación", "4.5"); await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Quitar de la lista: Árbol de prueba", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Ver ficha de Árbol de prueba", exact: true })).toHaveCount(0);
+  const score = await admin.from("ratings").select("score").eq("user_id", process.env.ASTRA_AUTH_A_ID!).eq("title_id", fixtures[0].registration.id);
+  expect(score.data).toEqual([{ score: 4.5 }]);
+  await page.reload(); await expect(page.getByRole("button", { name: "Ver ficha de Serie de prueba", exact: true })).toBeVisible();
+  expect((await admin.from("list_items").select("title_id").eq("list_id", listId)).data).toEqual([{ title_id: fixtures[1].registration.id }]);
+  await page.screenshot({ path: test.info().outputPath("list-selection.png"), fullPage: true });
+});
+
+test("save in multiple real lists recovers a failed mutation without a phantom selection", async ({ page }) => {
+  await catalog(page); await login(page);
+  const names = [`Picker uno ${test.info().project.name}`, `Picker dos ${test.info().project.name}`];
+  for (const name of names) expect((await admin.from("lists").insert({ owner_id: process.env.ASTRA_AUTH_A_ID!, name })).error).toBeNull();
+  await navigate(page, "Mis listas"); await open(page, 0);
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("checkbox", { name: names[0], exact: true }).click();
+  await expect(dialog.getByRole("status").filter({ hasText: "Lista actualizada" })).toBeVisible();
+  let broken = true;
+  await page.route(url => url.pathname === "/rest/v1/rpc/set_list_item", route => broken ? route.fulfill({ status: 503, json: { message: "private SQL detail" } }) : route.continue());
+  await dialog.getByRole("checkbox", { name: names[1], exact: true }).click();
+  await expect(dialog.getByRole("alert")).toContainText("No pudimos confirmar");
+  await expect(dialog.getByRole("checkbox", { name: names[1], exact: true })).not.toBeChecked();
+  await expect(dialog.getByRole("checkbox", { name: names[0], exact: true })).toBeChecked();
+  await expect(page.getByText("private SQL detail")).toHaveCount(0);
+  broken = false; await dialog.getByRole("button", { name: "Reintentar colección", exact: true }).click();
+  await dialog.getByRole("checkbox", { name: names[1], exact: true }).click();
+  await expect(dialog.getByRole("status").filter({ hasText: "Lista actualizada" })).toBeVisible();
+  await page.reload(); await open(page, 0);
+  for (const name of names) await expect(dialog.getByRole("checkbox", { name, exact: true })).toBeChecked();
+  await dialog.getByRole("checkbox", { name: names[0], exact: true }).click();
+  await expect(dialog.getByRole("status").filter({ hasText: "Lista actualizada" })).toBeVisible();
+  await expect(dialog.getByRole("checkbox", { name: names[0], exact: true })).not.toBeChecked();
+  await expect(dialog.getByRole("checkbox", { name: names[1], exact: true })).toBeChecked();
+});
+
+test("exact username invitations, acceptance, shared editing, downgrade and revocation", async ({ page, browser }) => {
+  await catalog(page); await login(page);
+  const name = `Acceso compartido ${test.info().project.name}`;
+  const created = await admin.from("lists").insert({ owner_id: process.env.ASTRA_AUTH_A_ID!, name }).select("id").single();
+  expect(created.error).toBeNull(); const listId = created.data!.id;
+  const member = await admin.from("profiles").select("username").eq("id", process.env.ASTRA_AUTH_B_ID!).single(); expect(member.error).toBeNull();
+  await page.goto(`/#lista/${listId}`);
+  await page.getByRole("button", { name: "Compartir y gestionar acceso", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox", { name: "@usuario", exact: true }).fill(`@${member.data!.username}`);
+  await dialog.getByRole("combobox", { name: "Acceso", exact: true }).selectOption("editor");
+  await dialog.getByRole("button", { name: "Enviar invitación", exact: true }).click();
+  await expect(dialog.getByText("Invitación pendiente", { exact: true })).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("list-access.png"), fullPage: true });
+  const context = await browser.newContext({ baseURL: "http://127.0.0.1:4174", viewport: page.viewportSize()! });
+  try {
+    const other = await context.newPage(); await catalog(other); await login(other, "B"); await navigate(other, "Mis listas");
+    const inbox = other.getByRole("region", { name: "Invitaciones pendientes", exact: true });
+    await expect(inbox.getByText(name, { exact: true })).toBeVisible();
+    await other.screenshot({ path: test.info().outputPath("list-invitation.png"), fullPage: true });
+    await inbox.getByRole("button", { name: `Aceptar ${name}`, exact: true }).click();
+    await expect(inbox.getByText(name, { exact: true })).toHaveCount(0);
+    await other.goto(`/#lista/${listId}`); await expect(other.getByRole("button", { name: "Añadir títulos", exact: true })).toBeVisible();
+    await other.getByRole("button", { name: "Añadir títulos", exact: true }).click();
+    await other.getByRole("searchbox", { name: "Buscar en el catálogo", exact: true }).fill("prueba");
+    await other.getByRole("button", { name: "Seleccionar Árbol de prueba", exact: true }).click();
+    await expect(other.getByRole("button", { name: "Quitar selección de Árbol de prueba", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await other.keyboard.press("Escape");
+    await other.getByRole("button", { name: "Ver ficha de Árbol de prueba", exact: true }).click();
+    await expect(other.getByRole("checkbox", { name: `${name} · Edición`, exact: true })).toBeChecked();
+    await other.keyboard.press("Escape");
+    await page.keyboard.press("Escape"); await page.reload();
+    await expect(page.getByRole("button", { name: "Ver ficha de Árbol de prueba", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Compartir y gestionar acceso", exact: true }).click();
+    await dialog.getByRole("combobox", { name: `Acceso de @${member.data!.username}`, exact: true }).selectOption("viewer");
+    await expect(dialog.getByRole("status").filter({ hasText: "Permiso actualizado" })).toBeVisible();
+    await other.reload(); await expect(other.getByRole("button", { name: "Añadir títulos", exact: true })).toHaveCount(0);
+    await other.getByRole("button", { name: "Ver ficha de Árbol de prueba", exact: true }).click();
+    await expect(other.getByRole("checkbox", { name: `${name} · Lectura`, exact: true })).toBeChecked();
+    await expect(other.getByRole("checkbox", { name: `${name} · Lectura`, exact: true })).toBeDisabled();
+    await other.keyboard.press("Escape");
+    await dialog.getByRole("button", { name: `Retirar acceso a @${member.data!.username}`, exact: true }).click();
+    await expect(dialog.getByText(`@${member.data!.username}`, { exact: true })).toHaveCount(0);
+    await other.reload(); await expect(other.getByRole("heading", { name: "Esta lista no está disponible", exact: true })).toBeVisible();
+  } finally { await context.close(); }
+});
+
+test("pending invitations can be rejected from Mis listas without opening the list", async ({ page }) => {
+  const name = `Rechazar QA ${test.info().project.name}`;
+  const list = await admin.from("lists").insert({ owner_id: process.env.ASTRA_AUTH_B_ID!, name }).select("id").single(); expect(list.error).toBeNull();
+  expect((await admin.from("list_members").insert({ list_id: list.data!.id, user_id: process.env.ASTRA_AUTH_A_ID!, role: "viewer" })).error).toBeNull();
+  await login(page); await navigate(page, "Mis listas");
+  const inbox = page.getByRole("region", { name: "Invitaciones pendientes", exact: true });
+  await inbox.getByRole("button", { name: `Rechazar ${name}`, exact: true }).click();
+  await expect(inbox.getByText(name, { exact: true })).toHaveCount(0);
+  expect((await admin.from("list_members").select("user_id").eq("list_id", list.data!.id)).data).toEqual([]);
+});
+
+test("accepting a full list reports capacity and keeps the invitation pending", async ({ page }) => {
+  const extras: string[] = [];
+  let listId: string | undefined;
+  try {
+    for (let index = 0; index < 3; index++) {
+      const result = await admin.auth.admin.createUser({ email: `capacity-${crypto.randomUUID()}@example.test`, email_confirm: true });
+      expect(result.error).toBeNull(); extras.push(result.data.user!.id);
+    }
+    const name = `Lista llena ${test.info().project.name}`;
+    const list = await admin.from("lists").insert({ owner_id: process.env.ASTRA_AUTH_B_ID!, name }).select("id").single();
+    expect(list.error).toBeNull(); listId = list.data!.id;
+    expect((await admin.from("list_members").insert([
+      ...[process.env.ASTRA_AUTH_C_ID!, ...extras].map(user_id => ({ list_id: listId, user_id, status: "active", role: "viewer" })),
+      { list_id: listId, user_id: process.env.ASTRA_AUTH_A_ID!, status: "invited", role: "editor" },
+    ])).error).toBeNull();
+    await login(page); await navigate(page, "Mis listas");
+    await page.getByRole("button", { name: `Aceptar ${name}`, exact: true }).click();
+    await expect(page.getByRole("region", { name: "Mi colección real", exact: true }).getByRole("alert")).toContainText("5 participantes activos");
+    await page.getByRole("button", { name: "Reintentar colección", exact: true }).click();
+    await expect(page.getByRole("button", { name: `Aceptar ${name}`, exact: true })).toBeEnabled();
+    expect((await admin.from("list_members").select("status").eq("list_id", listId).eq("user_id", process.env.ASTRA_AUTH_A_ID!)).data).toEqual([{ status: "invited" }]);
+  } finally {
+    if (listId) expect((await admin.from("lists").delete().eq("id", listId)).error).toBeNull();
+    for (const id of extras) expect((await admin.auth.admin.deleteUser(id)).error).toBeNull();
   }
 });
 

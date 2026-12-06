@@ -1,0 +1,70 @@
+-- AST-023/024/028: exact-handle invitations without public profiles; list writes by role.
+begin;
+set local search_path=public,extensions;
+select no_plan();
+insert into auth.users(id,raw_user_meta_data) values
+ ('00000000-0000-0000-0000-000000000071','{"username":"sharing_owner"}'),
+ ('00000000-0000-0000-0000-000000000072','{"username":"sharing_editor"}'),
+ ('00000000-0000-0000-0000-000000000073','{"username":"sharing_viewer"}'),
+ ('00000000-0000-0000-0000-000000000074','{"username":"sharing_outsider"}');
+insert into titles(id,provider,external_id,media_type,rating_mode,name) values
+ ('10000000-0000-0000-0000-000000000071','tmdb','70001','movie','title','Sharing fixture');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000071',true);
+select lives_ok($$select create_personal_list('30000000-0000-0000-0000-000000000071','Shared QA','Draft',array['10000000-0000-0000-0000-000000000071','10000000-0000-0000-0000-000000000071']::uuid[])$$,'Draft selection saved atomically');
+select is((select count(*) from list_items),1::bigint,'Draft deduplicates catalog identities');
+select throws_ok($$select create_personal_list('30000000-0000-0000-0000-000000000072','Invalid draft','',array['10000000-0000-0000-0000-000000000099']::uuid[])$$,'23503',null,'Invalid catalog selection rejected');
+select is((select count(*) from lists),1::bigint,'Failed selection leaves no partial list');
+select lives_ok($$select invite_to_list('30000000-0000-0000-0000-000000000071',' @SHARING_EDITOR ','editor')$$,'Owner invites normalized exact username');
+select lives_ok($$select invite_to_list('30000000-0000-0000-0000-000000000071','sharing_editor','viewer')$$,'Repeat invite is idempotent');
+select is((select role from list_members),'editor','Repeat does not downgrade existing role');
+select is(jsonb_array_length(get_list_access()->'members'),1,'Owner sees scoped participant handle');
+select throws_ok($$select invite_to_list('30000000-0000-0000-0000-000000000071','sharing_owner','viewer')$$,'22023',null,'Self invite rejected');
+select throws_ok($$select invite_to_list('30000000-0000-0000-0000-000000000071','missing_user','viewer')$$,'22023',null,'Missing recipient rejected');
+select throws_ok($$select invite_to_list('30000000-0000-0000-0000-000000000071','sharing_viewer','owner')$$,'22023',null,'Owner role cannot be assigned');
+select lives_ok($$select invite_to_list('30000000-0000-0000-0000-000000000071','sharing_viewer','viewer')$$,'Owner invites reader');
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000072',true);
+select is(jsonb_array_length(get_list_access()->'invitations'),1,'Invitee sees pending invitation');
+select is(get_list_access()->'invitations'->0->>'name','Shared QA','Invitation names list without exposing contents');
+select is(jsonb_array_length(get_list_access()->'members'),0,'Invitee cannot enumerate other invitations');
+select is((select count(*) from list_items),0::bigint,'Pending invite cannot read titles');
+select is((select count(*) from profiles),1::bigint,'Profiles remain private');
+select throws_ok($$select set_list_item('30000000-0000-0000-0000-000000000071','10000000-0000-0000-0000-000000000071',false)$$,'42501',null,'Pending invite cannot change items');
+select lives_ok($$update list_members set status='active' where user_id=auth.uid()$$,'Invitee accepts own invitation');
+select is(jsonb_array_length(get_list_access()->'invitations'),0,'Accepted invitation removed from inbox');
+select lives_ok($$select set_personal_rating('10000000-0000-0000-0000-000000000071',null,4.5)$$,'Editor saves independent personal rating');
+select lives_ok($$select set_list_item('30000000-0000-0000-0000-000000000071','10000000-0000-0000-0000-000000000071',false)$$,'Editor removes title');
+select is((select score from ratings),4.5::numeric,'Removal preserves personal rating');
+select is((select count(*) from titles where id='10000000-0000-0000-0000-000000000071'),1::bigint,'Removal preserves catalog');
+select lives_ok($$select set_list_item('30000000-0000-0000-0000-000000000071','10000000-0000-0000-0000-000000000071',true)$$,'Editor adds title');
+select lives_ok($$select set_list_item('30000000-0000-0000-0000-000000000071','10000000-0000-0000-0000-000000000071',true)$$,'Stale repeated add remains selected');
+select is((select count(*) from list_items),1::bigint,'Exactly one saved item');
+select throws_ok($$select invite_to_list('30000000-0000-0000-0000-000000000071','sharing_outsider','editor')$$,'42501',null,'Editor cannot invite');
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000073',true);
+select lives_ok($$delete from list_members where user_id=auth.uid()$$,'Invitee can reject');
+select is(jsonb_array_length(get_list_access()->'invitations'),0,'Rejected invitation removed');
+reset role;
+select set_config('request.jwt.claim.sub','',true);
+insert into list_members(list_id,user_id,role,status) values('30000000-0000-0000-0000-000000000071','00000000-0000-0000-0000-000000000073','viewer','active');
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000073',true);
+set local role authenticated;
+select is((select count(*) from list_items),1::bigint,'Reader sees membership selection');
+select throws_ok($$select set_list_item('30000000-0000-0000-0000-000000000071','10000000-0000-0000-0000-000000000071',false)$$,'42501',null,'Reader cannot remove');
+select throws_ok($$select set_list_item('30000000-0000-0000-0000-000000000071','10000000-0000-0000-0000-000000000071',true)$$,'42501',null,'Reader cannot add');
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000074',true);
+select is(get_list_access(),'{"members":[],"invitations":[]}'::jsonb,'Outsider sees no invitation or member data');
+select throws_ok($$select set_list_item('30000000-0000-0000-0000-000000000071','10000000-0000-0000-0000-000000000071',false)$$,'42501',null,'Outsider cannot mutate');
+select throws_ok($$select invite_to_list('30000000-0000-0000-0000-000000000071','sharing_editor','viewer')$$,'42501',null,'Outsider cannot invite');
+select is((select count(*) from list_items),0::bigint,'Outsider cannot read items');
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000071',true);
+select lives_ok($$update list_members set role='viewer' where user_id='00000000-0000-0000-0000-000000000072'$$,'Owner changes active editor to reader');
+select lives_ok($$delete from list_members where user_id='00000000-0000-0000-0000-000000000072'$$,'Owner revokes member');
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000072',true);
+select throws_ok($$select set_list_item('30000000-0000-0000-0000-000000000071','10000000-0000-0000-0000-000000000071',false)$$,'42501',null,'Revoked editor cannot mutate using stale UI');
+reset role;
+set local role anon;
+select throws_ok('select get_list_access()','42501',null,'Anonymous inbox rejected');
+select throws_ok($$select invite_to_list('30000000-0000-0000-0000-000000000071','sharing_editor','viewer')$$,'42501',null,'Anonymous invite rejected');
+select throws_ok($$select set_list_item('30000000-0000-0000-0000-000000000071','10000000-0000-0000-0000-000000000071',true)$$,'42501',null,'Anonymous mutation rejected');
+select * from finish();
+rollback;

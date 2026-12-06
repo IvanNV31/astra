@@ -86,7 +86,7 @@ function TitlePersonalActions({ item, registration }: { item: CatalogTitle; regi
   const collection = state.states.find(row => row.title_id === registration.id);
   const favorite = state.favorites.some(row => row.title_id === registration.id);
   const disabled = state.busy || state.status !== "ready";
-  const ownLists = state.lists.filter(list => list.owner_id === controller.userId);
+  const ownLists = state.lists;
   return <section aria-label="Tus acciones personales" className="personal-actions">
     <h4>{registration.ratingMode === "season" ? "Tu promedio de temporadas" : "Tu nota"}: <span data-testid="personal-average">{personalScore(personalAverage(ratings))}</span></h4>
     <PersonalFeedback />
@@ -100,7 +100,7 @@ function TitlePersonalActions({ item, registration }: { item: CatalogTitle; regi
       <button className="button" aria-pressed={!!collection?.in_watchlist} disabled={disabled || (ratings.length > 0 && !collection?.in_watchlist)} onClick={() => void controller.collection(registration.id, "in_watchlist")}>{collection?.in_watchlist ? "Quitar de Por ver" : "Añadir a Por ver"}</button>
       {item.mediaType !== "movie" && <button className="button" aria-pressed={!!collection?.is_following} disabled={disabled} onClick={() => void controller.collection(registration.id, "is_following")}>{collection?.is_following ? "Dejar de seguir para calendario" : "Seguir para calendario"}</button>}</div>
     {!!ratings.length && <p className="form-hint">Los títulos puntuados salen de Por ver. Quitar una nota mantiene tus Favoritas y listas.</p>}
-    <fieldset className="personal-save-lists" disabled={disabled}><legend>Guardar en tus listas</legend>{ownLists.length ? ownLists.map(list => <label key={list.id}><input type="checkbox" checked={state.items.some(row => row.list_id === list.id && row.title_id === registration.id)} onChange={() => void controller.listItem(registration.id, list.id)} />{list.name}</label>) : <p className="form-hint">Crea tu primera lista en Mis listas para guardar este título.</p>}</fieldset>
+    <fieldset className="personal-save-lists" disabled={disabled}><legend>Guardar en tus listas</legend>{ownLists.length ? ownLists.map(list => <label key={list.id}><input type="checkbox" checked={state.items.some(row => row.list_id === list.id && row.title_id === registration.id)} disabled={list.owner_id !== controller.userId && !state.memberships.some(member => member.list_id === list.id && member.role === "editor")} onChange={event => void controller.listItem(registration.id, list.id, event.target.checked)} />{list.name}{list.owner_id !== controller.userId && <span className="form-hint"> · {state.memberships.some(member => member.list_id === list.id && member.role === "editor") ? "Edición" : "Lectura"}</span>}</label>) : <p className="form-hint">Crea tu primera lista en Mis listas para guardar este título.</p>}</fieldset>
   </section>;
 }
 
@@ -172,7 +172,17 @@ function CatalogGrid({ items, onOpen }: { items: CatalogTitle[]; onOpen: (item: 
   </>;
 }
 
-export function CatalogSearch({ controller, onRecommendations }: { controller: CatalogSearchController; onRecommendations: () => void }) {
+type CatalogSelection = {
+  choose: (item: CatalogTitle) => void;
+  selected: (item: CatalogTitle) => boolean;
+  busy: boolean;
+};
+
+export function CatalogSearch({ controller, onRecommendations, selection }: {
+  controller: CatalogSearchController;
+  onRecommendations?: () => void;
+  selection?: CatalogSelection;
+}) {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   const [selected, setSelected] = useState<CatalogTitle | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -185,13 +195,13 @@ export function CatalogSearch({ controller, onRecommendations }: { controller: C
       restoreMoreFocus.current = false;
     }
   }, [state.loadingMore, state.items]);
-  useEffect(() => { controller.browseIfIdle(); }, [controller]);
+  useEffect(() => { if (!selection) controller.browseIfIdle(); }, [controller, selection]);
   const pending = state.status === "waiting" || state.status === "loading";
   const browsing = !state.query.trim();
   const change = (query: string, kind: CatalogKind = state.kind) => controller.search(query, kind);
   return <section className="catalog-search" aria-label="Buscar en el catálogo">
-    <header className="page-heading"><div><span className="eyebrow">ENCUENTRA TU PRÓXIMA HISTORIA</span><h1 tabIndex={-1}>Descubrir</h1><p>Busca películas, series y anime en el catálogo.</p></div>
-      <button className="button" onClick={onRecommendations}><Sparkles size={16} />Recomendaciones</button>
+    <header className="page-heading"><div><span className="eyebrow">ENCUENTRA TU PRÓXIMA HISTORIA</span><h1 tabIndex={-1}>{selection ? "Seleccionar títulos" : "Descubrir"}</h1><p>Busca películas, series y anime en el catálogo.</p></div>
+      {onRecommendations && <button className="button" onClick={onRecommendations}><Sparkles size={16} />Recomendaciones</button>}
     </header>
     <label className="sr-only" htmlFor="catalog-query">Buscar en el catálogo</label>
     <div className="search-field"><Search size={18} aria-hidden="true" /><input id="catalog-query" ref={input} type="search" autoComplete="off" placeholder="Buscar películas, series o anime…" value={state.query} maxLength={200}
@@ -205,14 +215,24 @@ export function CatalogSearch({ controller, onRecommendations }: { controller: C
       <div className="section-heading"><h2>Búsquedas recientes</h2><button className="text-button" onClick={() => controller.clearHistory()}>Borrar historial</button></div>
       <div>{state.history.map(entry => <button className="button" key={`${entry.kind}:${entry.query}`} onClick={() => { change(entry.query, entry.kind); input.current?.focus(); }}>{entry.query}</button>)}</div>
     </section>}
-    {state.status === "idle" && !browsing && <EmptyState title="Busca por título" text="Escribe al menos 2 caracteres para buscar." />}
+    {state.status === "idle" && (!browsing || !!selection) && <EmptyState title="Busca por título" text="Escribe al menos 2 caracteres para buscar." />}
     {pending && <LoadingState label={browsing ? "Cargando títulos populares…" : state.status === "waiting" ? "Preparando búsqueda…" : "Buscando en el catálogo…"} cards={6} />}
     {!!state.errors.length && <RetrySources key={state.errors.map(error => error.retryAt).join(":")} errors={state.errors} busy={state.loadingMore} onRetry={() => controller.retry()} />}
-    <PersonalFeedback />
+    {!selection && <PersonalFeedback />}
     {state.status === "ready" && <div aria-busy={state.loadingMore}>
       {!!state.items.length && <>
         <h2 ref={resultsHeading} tabIndex={-1} className="catalog-result-heading">{browsing ? `Populares en el catálogo (${state.items.length})` : `Resultados cargados (${state.items.length})`}</h2>
-        <CatalogGrid items={state.items} onOpen={setSelected} />
+        {selection ? <div className="title-grid">{state.items.map(item => {
+          const checked = selection.selected(item);
+          return <article className="catalog-card" key={catalogTitleKey(item)}>
+            <button className="catalog-open" disabled={selection.busy} aria-pressed={checked}
+              aria-label={`${checked ? "Quitar selección de" : "Seleccionar"} ${item.name}`} onClick={() => selection.choose(item)}>
+              <CatalogPoster item={item} /><strong>{item.name}</strong>
+            </button>
+            <span className="card-meta">{item.year ?? "Año no disponible"} · {LABELS[item.mediaType]}</span>
+            <span className="catalog-source">{item.provider === "tmdb" ? "TMDB" : "AniList"}</span>
+          </article>;
+        })}</div> : <CatalogGrid items={state.items} onOpen={setSelected} />}
       </>}
       {!state.items.length && !state.errors.length && <EmptyState title={browsing && !state.hasMore ? "Sin títulos populares disponibles" : "Sin resultados"}
         text={state.hasMore ? "Puedes consultar más resultados." : browsing ? "El proveedor no devolvió títulos de este tipo." : "Prueba con otro nombre o selecciona otro tipo de título."} />}
@@ -220,7 +240,7 @@ export function CatalogSearch({ controller, onRecommendations }: { controller: C
       {state.hasMore && <button ref={more} disabled={state.loadingMore} className="button catalog-more" onClick={() => { restoreMoreFocus.current = true; controller.loadMore(); }}>Cargar más resultados</button>}
     </div>}
     <p className="catalog-attribution">Datos de TMDB y AniList. Este producto utiliza la API de TMDB, pero no está avalado ni certificado por TMDB.</p>
-    {selected && <CatalogInformation key={catalogTitleKey(selected)} item={selected} onClose={() => setSelected(null)} />}
+    {!selection && selected && <CatalogInformation key={catalogTitleKey(selected)} item={selected} onClose={() => setSelected(null)} />}
   </section>;
 }
 

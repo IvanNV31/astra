@@ -25,4 +25,7 @@ Las capturas muestran la interfaz; los resultados de pruebas y sus límites se d
 
 - [08 · Listas y seguimiento](08-listas-y-seguimiento/README.md) muestra calendario, listas compartidas y edición en móvil y escritorio con datos de prueba locales.
 
-- [09 · Descubrir y recomendaciones](09-descubrir/README.md) muestra sugerencias por tipo en móvil y escritorio.
+
+- [09 · Títulos e invitaciones](09-titulos-y-accesos/README.md): selección de títulos, acceso por @usuario y pendientes, con cuentas locales en móvil/escritorio.
+
+- [10 · Descubrir y recomendaciones](10-descubrir/README.md) muestra sugerencias por tipo en móvil y escritorio.
