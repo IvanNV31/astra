@@ -163,3 +163,8 @@ Se validaron 59 unitarias, 195 aserciones SQL y 20 recorridos de colección en m
 - **Límites:** comparación y detalle ampliado continúan en AST-029/025; despliegue web final en AST-053. No se usaron notas/listas alojadas de Iván para probar escrituras. No se fusionan PRs por cuenta del agente.
 
 El dry run alojado mostró únicamente `20261206000100_shared_lists.sql`. El CLI bloqueó la aplicación con `HostedMutationConsentRequiredError` y pidió confirmación antes de repetir con `--yes`; no se cambió el entorno alojado. Se completó el PR y la evidencia local antes de pedir la autorización. Tras ajustar el diálogo, pasaron los diez recorridos nuevos otra vez y se archivaron seis capturas finales en `evidencias/09-titulos-y-accesos/`.
+
+
+## 2026-12-06 · AST-023/024/028 · migración alojada autorizada
+
+Iván respondió «si autorizo la migracion». Se repitió el dry run y se aplicó únicamente `20261206000100_shared_lists.sql` en Astra-Proyecto-Final (`fwsbpmswvlgvqaccfisc`) mediante `--yes`. El historial confirmó las siete migraciones y el dry run posterior indicó que no quedaban pendientes. Consultas SQL de solo lectura verificaron las cuatro RPCs, ejecución autenticada, rechazo anónimo, `search_path` vacío y RLS activo en perfiles/listas/miembros/elementos. No se probaron escrituras sobre las listas o notas alojadas de Iván. Se actualizan QA y PR #71 para retirar el bloqueo de autorización; el PR permanece sin fusionar. El CI de la implementación `fc136e6` pasó ambos trabajos antes de esta actualización documental.

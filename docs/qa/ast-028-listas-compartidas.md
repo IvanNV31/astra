@@ -37,4 +37,8 @@ Tras ajustar espaciado y controles del diálogo de acceso, se recompiló y repit
 
 ## Estado alojado
 
-El dry run identificó una única migración pendiente (`20261206000100_shared_lists.sql`) en `fwsbpmswvlgvqaccfisc`. El CLI impidió aplicarla con `HostedMutationConsentRequiredError`: exige confirmación explícita antes de ejecutar con `--yes`. No se modificó el entorno alojado. La implementación y validación local están completas; activar estas RPCs en el proyecto alojado queda pendiente de esa confirmación. No se considera validada allí la gestión de invitaciones.
+El 6 de diciembre de 2026, Iván autorizó expresamente aplicar la migración. Tras repetir el dry run con un único archivo pendiente, se ejecutó `supabase db push --remote --yes` en Astra-Proyecto-Final (`fwsbpmswvlgvqaccfisc`). Se aplicó únicamente `20261206000100_shared_lists.sql`; el historial confirmó las siete versiones y un dry run posterior devolvió `upToDate: true`, sin migraciones pendientes.
+
+Consultas SQL de solo lectura confirmaron las cuatro RPCs, permiso de ejecución para `authenticated`, denegación para `anon` y `search_path` vacío. `create_personal_list` conserva ejecución como invocador; las otras tres usan definidor con autorización interna. RLS continúa activo en `profiles`, `lists`, `list_items` y `list_members`. No se modificaron listas, notas ni identidad de Iván para probar escrituras alojadas. Los recorridos funcionales mantienen la evidencia local descrita arriba.
+
+El [CI de la implementación](https://github.com/IvanNV31/astra/actions/runs/47702789203) pasó ambos trabajos sobre `fc136e6`. La actualización posterior solo documenta esta aplicación alojada. El PR #71 sigue abierto para revisión; no se fusionó.
