@@ -3,7 +3,10 @@ import type { Database, Tables } from "./database.types.ts";
 import type { CatalogTitle } from "../supabase/functions/_shared/catalog-contract.ts";
 
 export type PersonalTitle = CatalogTitle & { id: string; ratingMode: string };
-export type PersonalSnapshot = {
+export type ListInvitation = { list_id: string; name: string; owner_username: string; role: "editor" | "viewer" };
+export type ListMember = { list_id: string; user_id: string; username: string; role: "editor" | "viewer"; status: "invited" | "active" };
+export type ListAccess = { invitations: ListInvitation[]; members: ListMember[] };
+export type PersonalSnapshot = ListAccess & {
   status: "loading" | "ready" | "error"; busy: boolean; error: string; notice: string;
   titles: PersonalTitle[]; ratings: Tables<"ratings">[]; states: Tables<"collection_states">[];
   favorites: Tables<"favorites">[]; memberships: Tables<"list_members">[]; lists: Tables<"lists">[]; items: Tables<"list_items">[];
@@ -22,7 +25,7 @@ export function selectPersonalTitles(state: PersonalSnapshot, ids: Set<string>, 
   return state.titles.filter(title => ids.has(title.id) && (kind === "all" || title.mediaType === kind) && normalized(title.name).includes(normalized(query)))
     .sort((a, b) => (sort === "rating" ? score(b.id) - score(a.id) : sort === "year" ? (b.year ?? -1) - (a.year ?? -1) : sort === "title" ? 0 : latest(b.id) - latest(a.id)) || a.name.localeCompare(b.name, "es") || a.id.localeCompare(b.id));
 }
-const empty = (): PersonalSnapshot => ({ status: "loading", busy: false, error: "", notice: "", titles: [], ratings: [], states: [], favorites: [], memberships: [], lists: [], items: [] });
+const empty = (): PersonalSnapshot => ({ status: "loading", busy: false, error: "", notice: "", titles: [], ratings: [], states: [], favorites: [], memberships: [], lists: [], items: [], invitations: [], members: [] });
 export class PersonalCollectionController {
   sort = "recent";
   setSort(sort: string) {
@@ -71,13 +74,16 @@ export class PersonalCollectionController {
       if (!current()) return false;
       if (session.error || session.data.session?.user.id !== this.userId) throw new Error("account_changed");
       const bearer = `Bearer ${session.data.session.access_token}`;
-      const [ratings, states, favorites, lists, memberships] = await Promise.all([
+      const [ratings, states, favorites, lists, memberships, access] = await Promise.all([
         all<Tables<"ratings">>(from => this.client.from("ratings").select("*").eq("user_id", this.userId).order("id").range(from, from + 499).setHeader("Authorization", bearer).abortSignal(abort.signal)),
         all<Tables<"collection_states">>(from => this.client.from("collection_states").select("*").eq("user_id", this.userId).order("title_id").range(from, from + 499).setHeader("Authorization", bearer).abortSignal(abort.signal)),
         all<Tables<"favorites">>(from => this.client.from("favorites").select("*").eq("user_id", this.userId).order("title_id").range(from, from + 499).setHeader("Authorization", bearer).abortSignal(abort.signal)),
         all<Tables<"lists">>(from => this.client.from("lists").select("*").order("id").range(from, from + 499).setHeader("Authorization", bearer).abortSignal(abort.signal)),
         all<Tables<"list_members">>(from => this.client.from("list_members").select("*").eq("user_id", this.userId).eq("status", "active").order("list_id").range(from, from + 499).setHeader("Authorization", bearer).abortSignal(abort.signal)),
+        this.client.rpc("get_list_access").setHeader("Authorization", bearer).abortSignal(abort.signal),
       ]);
+      if (access.error || !access.data) throw new Error("read_failed");
+      const listAccess = access.data as unknown as ListAccess;
       const memberIds = new Set(memberships.map(row => row.list_id));
       const accessibleLists = lists.filter(list => list.owner_id === this.userId || memberIds.has(list.id));
       const items: Tables<"list_items">[] = [];
@@ -97,7 +103,7 @@ export class PersonalCollectionController {
         }
       }
       if (!current()) return false;
-      this.emit({ status: "ready", error: "", ratings, states, favorites, lists: accessibleLists, memberships, items, titles }); return true;
+      this.emit({ status: "ready", error: "", ratings, states, favorites, lists: accessibleLists, memberships, items, titles, ...listAccess }); return true;
     } catch {
       if (current()) this.emit({ status: "error", error: "No pudimos actualizar tu colección. Reintenta para ver su estado guardado." });
       return false;
@@ -115,11 +121,11 @@ export class PersonalCollectionController {
       if (session.error || session.data.session?.user.id !== this.userId) throw new Error("account_changed");
       const result = await operation(session.data.session.access_token);
       if (epoch !== this.epoch) return false;
-      if (result.error) throw new Error("write_failed");
+      if (result.error) throw result.error;
       if (!await this.refresh()) return false;
       this.emit({ notice });
       return true;
-    } catch { if (epoch === this.epoch) this.emit({ status: "error", error: "No pudimos confirmar el cambio. Actualiza la colección antes de volver a guardar." }); return false; }
+    } catch (error) { if (epoch === this.epoch) this.emit({ status: "error", error: mutationMessage(error) }); return false; }
     finally { if (this.state.busy) this.emit({ busy: false }); }
   }
   rate(titleId: string, seasonId: string | null, score: number | null) {
@@ -147,17 +153,31 @@ export class PersonalCollectionController {
         .eq("user_id", this.userId).eq("title_id", titleId).setHeader("Authorization", headers);
     }, "Colección actualizada");
   }
-  listItem(titleId: string, listId: string) {
-    const exists = this.state.items.some(row => row.title_id === titleId && row.list_id === listId);
-    return this.mutate(token => (exists ? this.client.from("list_items").delete().eq("list_id", listId).eq("title_id", titleId)
-      : this.client.from("list_items").insert({ list_id: listId, title_id: titleId })).setHeader("Authorization", `Bearer ${token}`), "Lista actualizada");
+  listItem(titleId: string, listId: string, selected = !this.state.items.some(row => row.title_id === titleId && row.list_id === listId)) {
+    return this.mutate(token => this.client.rpc("set_list_item", { p_list: listId, p_title: titleId, p_selected: selected })
+      .setHeader("Authorization", `Bearer ${token}`), "Lista actualizada");
   }
-  async createList(name: string, description: string) {
+  async createList(name: string, description: string, titles: string[] = []) {
     const values = listValues(name, description);
     if (!values) return null;
     const id = crypto.randomUUID();
-    const saved = await this.mutate(token => this.client.from("lists").insert({ id, owner_id: this.userId, ...values }).setHeader("Authorization", `Bearer ${token}`), "Lista creada");
+    const saved = await this.mutate(token => this.client.rpc("create_personal_list", {
+      p_id: id, p_name: values.name, p_description: values.description, p_titles: titles,
+    }).setHeader("Authorization", `Bearer ${token}`), "Lista creada");
     return saved ? id : null;
+  }
+  invite(listId: string, username: string, role: "viewer" | "editor") {
+    return this.mutate(token => this.client.rpc("invite_to_list", { p_list: listId, p_username: username, p_role: role })
+      .setHeader("Authorization", `Bearer ${token}`), "Invitación enviada. Si ya participa, conserva su acceso.");
+  }
+  membership(listId: string, userId: string, action: "accept" | "remove" | "viewer" | "editor") {
+    return this.mutate(async token => {
+      const query = action === "remove" ? this.client.from("list_members").delete()
+        : this.client.from("list_members").update(action === "accept" ? { status: "active" } : { role: action });
+      const result = await query.eq("list_id", listId).eq("user_id", userId)
+        .setHeader("Authorization", `Bearer ${token}`).select("user_id").maybeSingle();
+      return { error: result.error ?? (result.data ? null : new Error("membership_unavailable")) };
+    }, action === "accept" ? "Invitación aceptada" : action === "remove" ? "Acceso retirado" : "Permiso actualizado");
   }
   editList(id: string, name: string, description: string) {
     const values = listValues(name, description);
@@ -175,4 +195,14 @@ export function listValues(name: string, description: string) {
   const values = { name: name.trim(), description: description.trim() };
   if (!values.name || Array.from(values.name).length > 50 || Array.from(values.description).length > 160) return null;
   return values;
+}
+
+function mutationMessage(error: unknown): string {
+  const message = error && typeof error === "object" && "message" in error ? String(error.message) : "";
+  const specific: Record<string, string> = {
+    recipient_unavailable: "No puedes invitar a ese @usuario. Comprueba que exista y que sea otra cuenta.",
+    list_forbidden: "Ya no tienes permiso para modificar esta lista.",
+    "List allows at most five active participants including owner": "La lista ya tiene 5 participantes activos. Pide al propietario que libere un lugar antes de aceptar.",
+  };
+  return (Object.hasOwn(specific, message) ? specific[message] + " Actualiza la colección para continuar." : "No pudimos confirmar el cambio. Actualiza la colección antes de volver a guardar.");
 }

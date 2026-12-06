@@ -70,3 +70,5 @@ AST-007 añade `20261203000200_catalog_limits.sql` y la función `catalog`, apli
 - Las funciones con privilegios están en `private`, con `search_path` vacío, nombres cualificados y ejecución revocada por defecto. El auxiliar de consulta de rol permite ejecución a `authenticated`. AST-005 permite únicamente la comprobación booleana de disponibilidad a `anon`/`authenticated`, con wrapper público invoker; los demás helpers conservan sus permisos.
 
 Referencias oficiales: [RLS y funciones auxiliares](https://supabase.com/docs/guides/database/postgres/row-level-security), [pruebas con pgTAP](https://supabase.com/docs/guides/database/testing), [configuración del CLI](https://supabase.com/docs/guides/local-development/cli/config).
+
+AST-023/024/028 incorpora `20261206000100_shared_lists.sql`: selección inicial atómica, cambios explícitos de pertenencia e invitaciones por handle. Las cuatro RPCs solo permiten `authenticated`; los perfiles siguen privados y el máximo de cinco activos se conserva bajo concurrencia. [Contrato, pruebas y límites](../docs/qa/ast-028-listas-compartidas.md).
