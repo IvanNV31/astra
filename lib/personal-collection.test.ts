@@ -13,7 +13,7 @@ test("personal average excludes pending units and rounds only at presentation", 
 function transport(getSession: () => Promise<unknown>) {
   const writes: string[] = [];
   const read = {
-    select() { return this; }, eq() { return this; }, order() { return this; }, range() { return this; },
+    select() { return this; }, eq() { return this; }, order() { return this; }, range() { return this; }, setHeader() { return this; },
     abortSignal() { return Promise.resolve({ data: [], error: null }); },
   };
   const client = { auth: { getSession }, from: () => read,
@@ -22,16 +22,20 @@ function transport(getSession: () => Promise<unknown>) {
   return { client, writes };
 }
 test("a collection cannot dispatch a write under a different account's session", async () => {
-  const h = transport(async () => ({ data: { session: { user: { id: "account-b" }, access_token: "fixture-b" } }, error: null }));
+  let id = "account-a";
+  const h = transport(async () => ({ data: { session: { user: { id }, access_token: "fixture" } }, error: null }));
   const controller = new PersonalCollectionController("account-a", h.client); await controller.refresh();
+  id = "account-b";
   await controller.rate("title", null, 4.5);
   assert.deepEqual(h.writes, []); assert.equal(controller.getSnapshot().status, "error");
 });
 test("logout during session lookup cancels a pending write before dispatch", async () => {
   let release!: (value: unknown) => void;
   const gate = new Promise(resolve => { release = resolve; });
-  const h = transport(() => gate);
+  let delayed = false;
+  const h = transport(() => delayed ? gate : Promise.resolve({ data: { session: { user: { id: "account-a" }, access_token: "fixture-a" } }, error: null }));
   const controller = new PersonalCollectionController("account-a", h.client); await controller.refresh();
+  delayed = true;
   const pending = controller.rate("title", null, 4.5); controller.dispose();
   release({ data: { session: { user: { id: "account-a" }, access_token: "fixture-a" } }, error: null });
   await pending; assert.deepEqual(h.writes, []); assert.equal(controller.getSnapshot().ratings.length, 0);

@@ -480,3 +480,13 @@ input.switch:checked::before { left: 17px; background: var(--on-ink); }
 .personal-collection .search-field input { min-width: 0; width: 100%; }
 .personal-collection .sort select { max-width: 145px; }
 .personal-collection fieldset:disabled { opacity: .65; }
+
+.personal-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.personal-card-actions .icon-button[aria-pressed="true"] { color: var(--accent-strong); }
+.personal-list-card .list-art .catalog-poster { width: 30px; height: 45px; flex: 0 0 30px; border-radius: 4px; }
+.personal-list-card .list-art .catalog-poster-fallback { padding: 0; }
+.personal-list-card .list-art .catalog-poster-fallback span { display: none; }
+.personal-list-card .list-art .catalog-poster-fallback svg { width: 16px; }
+.personal-collection .collection-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.personal-collection .collection-summary button[aria-current="page"] { color: var(--accent-strong); }
+.personal-collection .list-card-info strong { overflow-wrap: anywhere; }

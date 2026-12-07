@@ -22,3 +22,5 @@ El hito 03 comienza a recuperar la identidad del Astra original en el perfil (#3
 Las capturas muestran la interfaz; los resultados de pruebas y sus límites se documentan en [QA](../docs/qa/README.md) y en las notas de cada issue.
 
 - [07 · Fichas, notas y colección](07-calificaciones/README.md): notas persistidas y promedios en móvil/escritorio con cuentas locales; fichas reales de película/serie en el proyecto alojado.
+
+- [08 · Listas y seguimiento](08-listas-y-seguimiento/README.md) muestra calendario, listas compartidas y edición en móvil y escritorio con datos de prueba locales.
