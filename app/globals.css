@@ -491,6 +491,9 @@ input.switch:checked::before { left: 17px; background: var(--on-ink); }
 .personal-collection .collection-summary button[aria-current="page"] { color: var(--accent-strong); }
 .personal-collection .list-card-info strong { overflow-wrap: anywhere; }
 
+.catalog-card-meta { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 4px; }
+.catalog-card-meta .icon-button[aria-pressed="true"] { color: var(--accent-strong); }
+
 /* AST-023/028: title drafts and scoped list access. */
 .list-members, .draft-titles { padding: 0; list-style: none; display: grid; gap: 12px; }
 .list-members > li, .draft-titles > li { border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; overflow-wrap: anywhere; }

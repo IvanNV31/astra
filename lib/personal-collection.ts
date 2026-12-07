@@ -137,9 +137,9 @@ export class PersonalCollectionController {
     return this.mutate(token => (exists ? this.client.from("favorites").delete().eq("user_id", this.userId).eq("title_id", titleId)
       : this.client.from("favorites").upsert({ user_id: this.userId, title_id: titleId }, { onConflict: "user_id,title_id", ignoreDuplicates: true })).setHeader("Authorization", `Bearer ${token}`), exists ? "Quitada de Favoritas" : "Añadida a Favoritas");
   }
-  collection(titleId: string, field: "in_watchlist" | "is_following") {
+  collection(titleId: string, field: "in_watchlist" | "is_following", desired?: boolean) {
     const row = this.state.states.find(value => value.title_id === titleId);
-    const value = !row?.[field];
+    const value = desired ?? !row?.[field];
     const change = field === "in_watchlist" ? { in_watchlist: value } : { is_following: value };
     return this.mutate(async token => {
       const headers = `Bearer ${token}`;

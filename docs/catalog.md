@@ -97,3 +97,9 @@ La quinta migración, `20261204000100_personal_ratings.sql`, añade este RPC, la
 
 
 `20261205000100_watchlist_consistency.sql` protege la colección frente a pestañas desactualizadas: un título con notas propias permanece fuera de Por ver. Coordina las escrituras por cuenta mediante una tabla privada sin acceso de cliente. No cambia el contrato ni requiere otra versión de la Edge Function `catalog`. Detalles y pruebas de regresión: `docs/qa/ast-018-calificaciones.md`.
+
+## Populares y filtros (AST-012/014)
+
+La acción autenticada `discover` recibe proveedor, tipo, idioma y página. Usa `/movie/popular` y `/tv/popular` en TMDB y `TRENDING_DESC` en AniList. Conserva las cuotas compartidas, el límite de páginas y la separación por proveedor e idioma. La caché usa `v1:discover` por 30 minutos si hay resultados y cinco minutos si está vacía. La búsqueda pasa a `v2:search` para evitar resultados anteriores a las reglas de anime. El detalle mantiene `v2:detail` y sus IDs guardados.
+
+Alojado en la versión 3 de `catalog`, con verificación JWT. Pruebas y política de clasificación en [Descubrir y filtros](qa/ast-012-descubrir-y-filtros.md).

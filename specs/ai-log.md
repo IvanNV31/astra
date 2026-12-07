@@ -154,6 +154,13 @@ Viendo, Por ver y Favoritas comparten el estado de la cuenta con las fichas y lo
 
 Se validaron 59 unitarias, 195 aserciones SQL y 20 recorridos de colección en móvil y escritorio, con Auth y permisos reales locales y respuestas de proveedor de prueba. Se guardaron capturas en `evidencias/08-listas-y-seguimiento/`. GitHub confirmó cinco issues del sábado, tres del domingo y dos arrastres de catálogo como pendientes de Semana 1 antes de abrir el PR de este trabajo.
 
+
+## AST-012/014 · Descubrir y filtros
+
+Descubrir carga populares y tendencias con la consulta vacía, respeta los tipos en búsqueda y permite guardar Por ver desde la tarjeta. Las sugerencias básicas usan el tipo de una obra bien puntuada y candidatos de los proveedores. El servicio de explicaciones LLM sigue en AST-015/026.
+
+La clasificación aparta del listado TMDB la animación con los indicadores de origen documentados y, al combinar fuentes, conserva AniList ante una coincidencia de obra animada. Se activó `catalog` v3 en Supabase. Pasaron 63 unitarias, 12 recorridos locales y nueve integraciones locales. El adaptador obtuvo 20 tendencias y cuatro coincidencias de Cowboy Bebop en AniList real. Alcance y límites en `docs/qa/ast-012-descubrir-y-filtros.md`.
+
 ## 2026-12-06 · AST-023/024/028 · títulos e invitaciones de listas
 
 - **Petición real:** Iván pidió resolver los issues de hoy de Semana 1. GitHub confirmó #23, #24 y #28 para el 6 de diciembre. Un agente cubrió Frontend, Backend y QA, sin subagentes ni nuevos issues.
