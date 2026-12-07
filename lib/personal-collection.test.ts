@@ -17,7 +17,7 @@ function transport(getSession: () => Promise<unknown>) {
     abortSignal() { return Promise.resolve({ data: [], error: null }); },
   };
   const client = { auth: { getSession }, from: () => read,
-    rpc: () => ({ setHeader(_name: string, value: string) { writes.push(value); return Promise.resolve({ error: null }); } }),
+    rpc: (name: string) => name === "get_list_access" ? { setHeader() { return this; }, abortSignal() { return Promise.resolve({ data: { invitations: [], members: [] }, error: null }); } } : ({ setHeader(_name: string, value: string) { writes.push(value); return Promise.resolve({ error: null }); } }),
   } as unknown as SupabaseClient<Database>;
   return { client, writes };
 }

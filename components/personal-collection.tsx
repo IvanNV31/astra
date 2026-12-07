@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Bookmark, CalendarDays, Eye, Heart, List, Pencil
 import { getSupabaseClient } from "@/lib/supabase-client";
 import { PersonalCollectionController, personalAverage, personalScore, listValues, selectPersonalTitles, type PersonalTitle } from "@/lib/personal-collection";
 import { CatalogInformation, CatalogPoster } from "./catalog-search";
+import { ListTitleSearch, ListAccessDialog, PendingInvitations, type DraftTitle } from "./list-tools";
 import { EmptyState, LoadingState, Modal } from "./ui";
 
 const PersonalContext = createContext<PersonalCollectionController | null>(null);
@@ -37,6 +38,8 @@ function ListForm({ list, onClose, onSaved }: {
   const [name, setName] = useState(list?.name ?? "");
   const [description, setDescription] = useState(list?.description ?? "");
   const [error, setError] = useState("");
+  const [selecting, setSelecting] = useState(false);
+  const [draft, setDraft] = useState<DraftTitle[]>([]);
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!listValues(name, description)) {
@@ -45,13 +48,14 @@ function ListForm({ list, onClose, onSaved }: {
     }
     setError("");
     const id = list ? (await controller.editList(list.id, name, description) ? list.id : null)
-      : await controller.createList(name, description);
+      : await controller.createList(name, description, draft.map(title => title.id));
     if (id) onSaved(id);
   }
-  return <Modal title={list ? "Editar lista" : "Nueva lista"} onClose={onClose}>
-    <form onSubmit={submit}>
+  return <Modal title={selecting ? "Seleccionar títulos al crear lista" : list ? "Editar lista" : "Nueva lista"} onClose={onClose}>
+    {selecting ? <><button className="back-link" type="button" onClick={() => setSelecting(false)}>Volver al formulario</button><ListTitleSearch draft={draft} onDraft={setDraft} /></> : <form onSubmit={submit}>
       <label className="field">Nombre<input aria-label="Nombre de la lista" required maxLength={50} value={name} onChange={event => setName(event.target.value)} /></label>
       <label className="field">Descripción<textarea maxLength={160} value={description} onChange={event => setDescription(event.target.value)} /></label>
+      {!list && <button className="button" type="button" onClick={() => setSelecting(true)}>Seleccionar títulos ({draft.length})</button>}
       {error && <p role="alert" className="form-error">{error}</p>}
       <PersonalFeedback />
       <div className="form-actions">
@@ -60,7 +64,7 @@ function ListForm({ list, onClose, onSaved }: {
           {state.busy ? "Guardando…" : list ? "Guardar cambios" : "Crear lista"}
         </button>
       </div>
-    </form>
+    </form>}
   </Modal>;
 }
 
@@ -70,7 +74,7 @@ export function PersonalCollection({ view, name, navigate }: { view: string; nam
   const [kinds, setKinds] = useState<Record<string, string>>({});
   const [sort, setSort] = useState(controller.sort);
   const [selected, setSelected] = useState<PersonalTitle | null>(null);
-  const [form, setForm] = useState<"create" | "edit" | null>(null);
+  const [form, setForm] = useState<"create" | "edit" | "titles" | "access" | null>(null);
   useEffect(() => {
     const close = () => { setSelected(null); setForm(null); };
     window.addEventListener("popstate", close);
@@ -91,7 +95,8 @@ export function PersonalCollection({ view, name, navigate }: { view: string; nam
   const hub = view === "listas";
   const detail = view.startsWith("lista/");
   const list = state.lists.find(row => `lista/${row.id}` === view);
-  const ownsList = list?.owner_id === controller.userId;
+  const ownsList = !!list && list.owner_id === controller.userId;
+  const canEdit = ownsList || state.memberships.some(member => member.list_id === list?.id && member.role === "editor");
   const listItems = new Map<string, typeof state.items>();
   for (const item of state.items) {
     const entries = listItems.get(item.list_id);
@@ -145,6 +150,8 @@ export function PersonalCollection({ view, name, navigate }: { view: string; nam
       {hub && <button className="button primary" onClick={() => setForm("create")} disabled={disabled}>Nueva lista</button>}
       {ownsList && <button className="button" onClick={() => setForm("edit")} disabled={disabled}><Pencil size={16} />Editar lista</button>}
     </header>
+    {list && <div className="detail-actions">{canEdit && <button className="button primary" disabled={disabled} onClick={() => setForm("titles")}>Añadir títulos</button>}
+      {ownsList && <button className="button" disabled={disabled} onClick={() => setForm("access")}>Compartir y gestionar acceso</button>}</div>}
     {view === "inicio" && <button className="home-search" onClick={() => navigate("descubrir")}>
       <span>Busca una historia para tu colección</span><ArrowRight size={18} />
     </button>}
@@ -158,6 +165,7 @@ export function PersonalCollection({ view, name, navigate }: { view: string; nam
         </button>)}</nav>}
       {hub && <>
         <button className="text-button" disabled={disabled} onClick={() => void controller.refresh()}>Actualizar listas</button>
+        <PendingInvitations />
         {renderLists(false)}
         {renderLists(true)}
       </>}
@@ -188,6 +196,7 @@ export function PersonalCollection({ view, name, navigate }: { view: string; nam
               <button className="icon-button" aria-label={`${pending ? "Quitar de" : "Añadir a"} Por ver: ${title.name}`}
                 aria-pressed={pending} disabled={disabled || (!pending && rated.has(title.id))}
                 onClick={() => void controller.collection(title.id, "in_watchlist")}><Bookmark size={18} fill={pending ? "currentColor" : "none"} /></button>
+              {list && canEdit && <button className="text-button" disabled={disabled} onClick={() => void controller.listItem(title.id, list.id, false)}>Quitar de la lista: {title.name}</button>}
               {follows && view === "viendo" && <button className="text-button" disabled={disabled}
                 onClick={() => void controller.collection(title.id, "is_following")}>Dejar de seguir</button>}
             </div>
@@ -198,6 +207,8 @@ export function PersonalCollection({ view, name, navigate }: { view: string; nam
             action={<button className="button" onClick={() => navigate("descubrir")}>Explorar títulos <ArrowRight size={16} /></button>} />}
       </>}
     </>}
+    {form === "titles" && list && canEdit && <Modal title="Añadir títulos a la lista" onClose={() => setForm(null)} wide><ListTitleSearch listId={list.id} /></Modal>}
+    {form === "access" && list && ownsList && <ListAccessDialog listId={list.id} onClose={() => setForm(null)} />}
     {selected && <CatalogInformation key={selected.id} item={selected} onClose={() => setSelected(null)} />}
     {(form === "create" || (form === "edit" && ownsList)) && <ListForm list={form === "edit" ? list : undefined} onClose={() => setForm(null)}
       onSaved={id => { setForm(null); if (form === "create") navigate(`lista/${id}`); }} />}

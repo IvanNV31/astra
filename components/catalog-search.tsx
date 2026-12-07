@@ -86,7 +86,7 @@ function TitlePersonalActions({ item, registration }: { item: CatalogTitle; regi
   const collection = state.states.find(row => row.title_id === registration.id);
   const favorite = state.favorites.some(row => row.title_id === registration.id);
   const disabled = state.busy || state.status !== "ready";
-  const ownLists = state.lists.filter(list => list.owner_id === controller.userId);
+  const ownLists = state.lists;
   return <section aria-label="Tus acciones personales" className="personal-actions">
     <h4>{registration.ratingMode === "season" ? "Tu promedio de temporadas" : "Tu nota"}: <span data-testid="personal-average">{personalScore(personalAverage(ratings))}</span></h4>
     <PersonalFeedback />
@@ -100,11 +100,11 @@ function TitlePersonalActions({ item, registration }: { item: CatalogTitle; regi
       <button className="button" aria-pressed={!!collection?.in_watchlist} disabled={disabled || (ratings.length > 0 && !collection?.in_watchlist)} onClick={() => void controller.collection(registration.id, "in_watchlist")}>{collection?.in_watchlist ? "Quitar de Por ver" : "Añadir a Por ver"}</button>
       {item.mediaType !== "movie" && <button className="button" aria-pressed={!!collection?.is_following} disabled={disabled} onClick={() => void controller.collection(registration.id, "is_following")}>{collection?.is_following ? "Dejar de seguir para calendario" : "Seguir para calendario"}</button>}</div>
     {!!ratings.length && <p className="form-hint">Los títulos puntuados salen de Por ver. Quitar una nota mantiene tus Favoritas y listas.</p>}
-    <fieldset className="personal-save-lists" disabled={disabled}><legend>Guardar en tus listas</legend>{ownLists.length ? ownLists.map(list => <label key={list.id}><input type="checkbox" checked={state.items.some(row => row.list_id === list.id && row.title_id === registration.id)} onChange={() => void controller.listItem(registration.id, list.id)} />{list.name}</label>) : <p className="form-hint">Crea tu primera lista en Mis listas para guardar este título.</p>}</fieldset>
+    <fieldset className="personal-save-lists" disabled={disabled}><legend>Guardar en tus listas</legend>{ownLists.length ? ownLists.map(list => <label key={list.id}><input type="checkbox" checked={state.items.some(row => row.list_id === list.id && row.title_id === registration.id)} disabled={list.owner_id !== controller.userId && !state.memberships.some(member => member.list_id === list.id && member.role === "editor")} onChange={event => void controller.listItem(registration.id, list.id, event.target.checked)} />{list.name}{list.owner_id !== controller.userId && <span className="form-hint"> · {state.memberships.some(member => member.list_id === list.id && member.role === "editor") ? "Edición" : "Lectura"}</span>}</label>) : <p className="form-hint">Crea tu primera lista en Mis listas para guardar este título.</p>}</fieldset>
   </section>;
 }
 
-export function CatalogSearch({ controller }: { controller: CatalogSearchController }) {
+export function CatalogSearch({ controller, selection }: { controller: CatalogSearchController; selection?: { choose: (item: CatalogTitle) => void; selected: (item: CatalogTitle) => boolean; busy: boolean } }) {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   const [selected, setSelected] = useState<CatalogTitle | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -120,7 +120,7 @@ export function CatalogSearch({ controller }: { controller: CatalogSearchControl
   const pending = state.status === "waiting" || state.status === "loading";
   const change = (query: string, kind: CatalogKind = state.kind) => controller.search(query, kind);
   return <section className="catalog-search" aria-label="Buscar en el catálogo">
-    <header className="page-heading"><div><span className="eyebrow">ENCUENTRA TU PRÓXIMA HISTORIA</span><h1 tabIndex={-1}>Descubrir</h1><p>Busca películas, series y anime en el catálogo.</p></div></header>
+    <header className="page-heading"><div><span className="eyebrow">ENCUENTRA TU PRÓXIMA HISTORIA</span><h1 tabIndex={-1}>{selection ? "Seleccionar títulos" : "Descubrir"}</h1><p>Busca películas, series y anime en el catálogo.</p></div></header>
     <label className="sr-only" htmlFor="catalog-query">Buscar en el catálogo</label>
     <div className="search-field"><Search size={18} aria-hidden="true" /><input id="catalog-query" ref={input} type="search" autoComplete="off" placeholder="Buscar películas, series o anime…" value={state.query} maxLength={200}
       aria-describedby="catalog-query-help" aria-invalid={!!state.validation} onChange={event => change(event.target.value)} />
@@ -136,7 +136,7 @@ export function CatalogSearch({ controller }: { controller: CatalogSearchControl
     {!!state.errors.length && <RetrySources key={state.errors.map(error => error.retryAt).join(":")} errors={state.errors} busy={state.loadingMore} onRetry={() => controller.retry()} />}
     {state.status === "ready" && <div aria-busy={state.loadingMore}>
       {!!state.items.length && <><h2 ref={resultsHeading} tabIndex={-1} className="catalog-result-heading">Resultados cargados ({state.items.length})</h2><div className="title-grid">{state.items.map(item => <article className="catalog-card" key={catalogTitleKey(item)}>
-        <button className="catalog-open" aria-label={`Ver información de ${item.name}`} onClick={() => setSelected(item)}><CatalogPoster item={item} /><strong>{item.name}</strong></button>
+        <button className="catalog-open" disabled={selection?.busy} aria-pressed={selection ? selection.selected(item) : undefined} aria-label={selection ? `${selection.selected(item) ? "Quitar selección de" : "Seleccionar"} ${item.name}` : `Ver información de ${item.name}`} onClick={() => selection ? selection.choose(item) : setSelected(item)}><CatalogPoster item={item} /><strong>{item.name}</strong></button>
         <span className="card-meta">{item.year ?? "Año no disponible"} · {LABELS[item.mediaType]}</span><span className="catalog-source">{item.provider === "tmdb" ? "TMDB" : "AniList"}</span>
       </article>)}</div></>}
       {!state.items.length && !state.errors.length && <EmptyState title="Sin resultados" text="Prueba con otro nombre o selecciona otro tipo de título." />}

@@ -31,3 +31,7 @@ Las once tablas tienen RLS y permisos explícitos. Datos personales: solo propie
 No hay lectura general de perfiles ni notas ajenas. La invitación por @usuario y la comparación acotada a participantes/títulos de la lista se implementarán en #28 y #29. Tampoco se implementan en este issue las operaciones de UI, los promedios, la sincronización de Por ver al puntuar ni el catálogo HTTP: sus issues conservan esos criterios.
 
 `npm run db:test` cubre restricciones y roles reales de Postgres con identidades de prueba; `db:test:concurrency` comprueba el máximo con dos conexiones simultáneas. Los fixtures se revierten o se eliminan al terminar. La cobertura de producto se amplía en #20. Instrucciones de entorno y despliegue: `supabase/README.md`.
+
+## AST-023/024/028 · Selección e invitaciones
+
+La migración `20261206000100_shared_lists.sql` añade `create_personal_list` (lista y títulos iniciales atómicos bajo RLS), `set_list_item` (selección explícita idempotente para propietario/editor), `invite_to_list` (handle exacto, solo propietario) y `get_list_access` (invitaciones propias y miembros de listas propias). No cambia el modelo de tablas ni abre perfiles. Las invitaciones exponen solamente nombre de lista, handle del propietario y rol ofrecido; no sus títulos. El máximo de cinco participantes activos conserva el bloqueo de `membership_guard`. Pruebas y límites: `docs/qa/ast-028-listas-compartidas.md`.
