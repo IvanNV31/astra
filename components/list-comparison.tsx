@@ -39,13 +39,13 @@ export function ListComparison({ listId, showComparison }: { listId: string; sho
         <label>Ordenar comparación<select value={sort} onChange={event=>setSort(event.target.value)}><option value="title">Título</option><option value="average">Promedio</option><option value="difference">Mayor diferencia</option></select></label></div>
       {!detail.titles.length ? <p>Esta lista aún no tiene títulos para comparar.</p> : !titles.length ? <p>No hay títulos con estos filtros.</p> : <div className={layout==="posters" ? "title-grid" : "comparison-rows"}>{titles.map(row=><article className="comparison-title" key={row.id}>
         <CatalogPoster item={row.item} decorative /><div><h3>{row.item.name}</h3><p>Promedio: {personalScore(row.average)}</p>
-          <p>{row.rated_count===0 ? "Nadie ha puntuado" : row.rated_count===1 ? "Falta otra opinión para comparar" : `Diferencia: ${row.difference!.toLocaleString("es",{maximumFractionDigits:1})}${row.difference===0 ? " · Unanimidad" : ""}`}</p>
+          <p>{row.rated_count===0 ? "Nadie ha puntuado" : row.rated_count===1 ? "Falta otra opinión para comparar" : `Diferencia: ${row.difference!.toLocaleString("es",{minimumFractionDigits:1,maximumFractionDigits:1})}${row.difference===0 ? " · Unanimidad" : ""}`}</p>
           <button className="button" onClick={()=>setOpened(row)}>Comparar {row.item.name}</button></div>
       </article>)}</div>}
       </>}
     </>}
     {title && detail && <Modal title={`Comparar ${title.item.name}`} onClose={()=>setOpened(null)}>
-      <p>Promedio: {personalScore(title.average)}</p><p>{title.rated_count<2 ? title.rated_count===0 ? "Nadie ha puntuado" : "Falta otra opinión para comparar" : `Diferencia: ${title.difference!.toLocaleString("es",{maximumFractionDigits:1})}${title.difference===0 ? " · Unanimidad" : ""}`}</p>
+      <p>Promedio: {personalScore(title.average)}</p><p>{title.rated_count<2 ? title.rated_count===0 ? "Nadie ha puntuado" : "Falta otra opinión para comparar" : `Diferencia: ${title.difference!.toLocaleString("es",{minimumFractionDigits:1,maximumFractionDigits:1})}${title.difference===0 ? " · Unanimidad" : ""}`}</p>
       <ul className="list-members">{detail.participants.map(person=><li key={person.id}><strong>{person.name} (@{person.username})</strong><span>{personalScore(title.opinions.find(opinion=>opinion.user_id===person.id)?.score ?? null)}</span></li>)}</ul>
       <p className="form-hint">Cada participante aporta una opinión. En series y anime se promedian primero sus temporadas puntuadas.</p>
     </Modal>}

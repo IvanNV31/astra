@@ -51,7 +51,7 @@ test("authorized comparison averages people before seasons and updates through r
  await region.getByRole("button",{name:"Comparar Película compartida QA",exact:true}).click();
  const dialog=page.getByRole("dialog");await expect(dialog.getByText("Sin puntuar",{exact:true})).toBeVisible();
  const second=await client("B");expect((await second.rpc("set_personal_rating",{p_title:fixtures[0].registration.id,p_score:4})).error).toBeNull();
- await expect(dialog.getByText("Diferencia: 0 · Unanimidad",{exact:true})).toBeVisible();
+ await expect(dialog.getByText("Diferencia: 0,0 · Unanimidad",{exact:true})).toBeVisible();
  await page.screenshot({path:test.info().outputPath("shared-opinions.png"),fullPage:false});
  expect((await second.rpc("set_personal_rating",{p_title:fixtures[0].registration.id})).error).toBeNull();
  await expect(dialog.getByText("Falta otra opinión para comparar",{exact:true})).toBeVisible();
