@@ -1,0 +1,666 @@
+/* Base visual de Astra.
+   Solo el tema principal (claro/oscuro); se omiten temas alternos y
+   accesibilidad avanzada, que quedan fuera de la entrega. */
+/* Tipografía y escala de títulos. Una sola fuente sans (como Instagram,
+   WhatsApp o X) y tres tamaños fijos de título para que todas las pantallas
+   se vean iguales. Cambia aquí y cambia en toda la app. */
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, var(--font-inter), "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Alias heredado: los títulos ya no usan serif. */
+  --font-display: var(--font-sans);
+
+  --title-screen: 1.75rem;   /* 28px — título de cada pantalla */
+  --title-sheet: 1.375rem;   /* 22px — hojas, diálogos y modales */
+  --title-section: 1.25rem;  /* 20px — secciones dentro de una pantalla */
+  --title-weight: 800;
+  --title-tracking: -0.022em;
+  --title-leading: 1.15;
+}
+@media (min-width: 1024px) {
+  :root { --title-screen: 2.125rem; } /* 34px en escritorio */
+}
+
+/* Astra — paleta cálida del rediseño mobile-first. */
+:root {
+  --bg: #fbf3ec;
+  --surface: #ffffff;
+  --surface-warm: #fff8f2;
+  --border: #f0e2d7;
+  --text: #241310;
+  --muted: #8c7268;
+  --faint: #bba89d;
+  --poster-a: #ead7c7;
+  --poster-b: #f6e7dc;
+  --star-off: #ebddcf;
+  --field: #fffaf6;
+
+  --red: #e5322b;
+  --accent: #e5322b;
+  --coral: #ff6f3c;
+  --amber: #ffb100;
+  --amber-deep: #c77e00;
+  --on-accent: #ffffff;
+  --accent-soft: #fde5e0;
+  --accent-line: #f7d0ca;
+  --shadow-soft: 0 14px 36px rgba(36, 19, 16, 0.08);
+  --list-coral: #e5322b;
+  --list-gold: #d99100;
+  --list-violet: #7356d8;
+  --list-blue: #3177d6;
+  --list-green: #149c6e;
+  --app-background: var(--bg);
+}
+
+:root[data-theme="dark"] {
+  --bg: #0b0a20;
+  --surface: #17143a;
+  --surface-warm: #1e1946;
+  --border: #2a2557;
+  --text: #ece9ff;
+  --muted: #948dc4;
+  --faint: #69629c;
+  --poster-a: #201b49;
+  --poster-b: #2b255a;
+  --star-off: #3a3568;
+  --field: #120f2e;
+
+  --red: #e15cc0;
+  --accent: #8b6bff;
+  --coral: #e15cc0;
+  --amber: #fbbf3c;
+  --amber-deep: #f0b84a;
+  --on-accent: #ffffff;
+  --accent-soft: #251e56;
+  --accent-line: #3a2f72;
+  --shadow-soft: 0 18px 44px rgba(2, 1, 12, 0.38);
+  --list-coral: #e15cc0;
+  --list-gold: #e9ad2e;
+  --list-violet: #8b6bff;
+  --list-blue: #65a5ff;
+  --list-green: #38c991;
+  --app-background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg);
+}
+
+html {
+  height: -webkit-fill-available;
+}
+
+body {
+  /* En algunos iPhone la safe area inferior queda fuera del shell. */
+  background: linear-gradient(
+    to bottom,
+    var(--bg) 0 calc(100% - env(safe-area-inset-bottom, 0px)),
+    color-mix(in srgb, var(--surface) 70%, var(--bg)) calc(100% - env(safe-area-inset-bottom, 0px)) 100%
+  );
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.45;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  touch-action: manipulation;
+  min-height: -webkit-fill-available;
+}
+
+:where(h1, h2, h3) {
+  font-family: var(--font-sans);
+  line-height: var(--title-leading);
+  text-wrap: balance;
+}
+:where(h1, h2) { letter-spacing: var(--title-tracking); }
+
+/* Títulos con tamaño constante. Úsalos en lugar de fontSize en línea. */
+.astra-screen-title,
+.astra-sheet-title,
+.astra-section-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: var(--title-weight);
+  line-height: var(--title-leading);
+  letter-spacing: var(--title-tracking);
+  overflow-wrap: anywhere;
+}
+.astra-screen-title { font-size: var(--title-screen); }
+.astra-sheet-title { font-size: var(--title-sheet); }
+.astra-section-title { font-size: var(--title-section); }
+
+/* El logotipo «Astra» conserva la serif de marca. */
+.astra-brand-wordmark {
+  font-family: var(--font-brand), Iowan Old Style, Baskerville, Georgia, serif;
+  font-optical-sizing: auto;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+:root[data-theme="dark"] body {
+  background: linear-gradient(
+    to bottom,
+    var(--bg) 0 calc(100% - env(safe-area-inset-bottom, 0px)),
+    color-mix(in srgb, var(--surface) 66%, var(--bg)) calc(100% - env(safe-area-inset-bottom, 0px)) 100%
+  );
+}
+
+/* Tarjetas bento con fondos claros hardcodeados: en modo oscuro adoptan la
+   paleta violeta de la referencia (equivalente a .dark .favc / avgcard). */
+:root[data-theme="dark"] .astra-bento-average {
+  background: linear-gradient(140deg, #1b1642, #141033) !important;
+  border-color: #2a2557 !important;
+}
+:root[data-theme="dark"] .astra-statcard-fav {
+  background: linear-gradient(140deg, #241c52, #191340) !important;
+  border-color: #3a2f72 !important;
+}
+
+/* El shell vive con position:fixed + inset:0 — no debe llevar height
+   explícito: en iOS, height:100% / -webkit-fill-available se resuelven sin
+   la safe area inferior y anulan el bottom:0, dejando el tab bar flotando
+   por encima del home indicator. */
+
+.astra-safe-shell {
+  --astra-tab-height: 60px;
+  --astra-tab-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: 0;
+  padding-left: env(safe-area-inset-left, 0px);
+}
+
+:root[data-astra-text-scale="sm"] .astra-main { zoom: 0.9; }
+:root[data-astra-text-scale="lg"] .astra-main { zoom: 1.1; width: 90.91% !important; }
+:root[data-astra-text-scale="xl"] .astra-main { zoom: 1.2; width: 83.34% !important; }
+
+:root[data-astra-reduce-transparency="true"] .astra-shell-header {
+  background: var(--surface) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+:root[data-astra-reduce-transparency="true"] [style*="backdrop-filter"],
+:root[data-astra-reduce-transparency="true"] [style*="backdropFilter"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+:root[data-astra-reduce-motion="true"] *,
+:root[data-astra-reduce-motion="true"] *::before,
+:root[data-astra-reduce-motion="true"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 0.001ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(80, 56, 45, 0.24);
+  border-radius: 8px;
+  background-clip: padding-box;
+  border: 3px solid transparent;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--faint);
+}
+select {
+  appearance: none;
+}
+
+/* Evita el auto-zoom de iOS Safari al enfocar un campo: necesita >=16px. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+.astra-card {
+  box-shadow: 0 2px 14px rgba(36, 19, 16, 0.06);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.astra-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent-line);
+  box-shadow: 0 18px 34px -20px rgba(36, 19, 16, 0.34);
+}
+
+/* Interaction rhythm shared by the collection, navigation and discovery. */
+:root { --motion-ease: cubic-bezier(.2,.75,.25,1); }
+.astra-safe-shell button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.astra-safe-shell :is(button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+.astra-pressable,
+.astra-dashboard-poster,
+.astra-nav-button {
+  transition: scale 160ms var(--motion-ease), translate 220ms var(--motion-ease),
+    background-color 180ms ease, color 180ms ease, box-shadow 220ms ease;
+}
+.astra-safe-shell button:disabled { opacity: .5; cursor: not-allowed; }
+.astra-pressable:active,
+.astra-dashboard-poster:active { scale: .97; }
+.astra-main { overscroll-behavior-y: contain; scrollbar-gutter: stable; }
+
+.astra-tab-bar {
+  position: fixed;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  bottom: var(--astra-tab-bottom);
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 456px;
+  min-height: var(--astra-tab-height);
+  margin-inline: auto;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--text) 14%, transparent), 0 1px 2px color-mix(in srgb, var(--text) 8%, transparent);
+}
+:root[data-theme="dark"] .astra-tab-bar {
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+}
+:root[data-astra-reduce-transparency="true"] .astra-tab-bar {
+  background: var(--surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .astra-tab-bar { background: var(--surface); }
+}
+.astra-nav-button {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  transition: flex-grow 230ms var(--motion-ease), background-color 180ms ease, color 180ms ease;
+}
+.astra-nav-icon { position: relative; display: grid; place-items: center; flex: 0 0 22px; width: 22px; height: 22px; }
+@media (hover: hover) { .astra-nav-button:not([aria-current="page"]):hover { color: var(--text); } }
+.astra-nav-button[aria-current="page"] { background: var(--accent); color: var(--on-accent); }
+.astra-nav-badge {
+  position: absolute; top: -5px; right: -9px;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 16px; height: 16px; padding: 0 4px;
+  border-radius: 8px;
+  background: var(--accent); color: var(--on-accent);
+  box-shadow: 0 0 0 2px var(--surface);
+  font-size: 9.5px; font-weight: 800;
+}
+.astra-nav-button[aria-current="page"] .astra-nav-badge { background: var(--on-accent); color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.astra-tab-bar:not([data-all-labels="true"]) .astra-nav-button[aria-current="page"] { flex-grow: 2.2; }
+.astra-nav-avatar { display: flex; border-radius: 50%; }
+.astra-nav-label { display: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8125rem; line-height: 1.15; font-weight: 700; }
+.astra-nav-button[aria-current="page"] .astra-nav-label,
+.astra-tab-bar[data-all-labels="true"] .astra-nav-label { display: block; }
+.astra-tab-bar[data-all-labels="true"] .astra-nav-button { flex-basis: auto; flex-direction: column; gap: 1px; }
+.astra-tab-bar[data-all-labels="true"] .astra-nav-label { max-width: 100%; text-align: center; font-size: .6875rem; }
+.astra-safe-shell .astra-nav-button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+@media (max-width: 360px) {
+  .astra-nav-button { gap: 3px; padding-inline: 1px; }
+  .astra-nav-label { font-size: .75rem; }
+  .astra-tab-bar[data-all-labels="true"] .astra-nav-label { font-size: .625rem; }
+}
+
+/* Móvil (< 1024px): mismo diseño de siempre, pero con vidrio más translúcido
+   que deja ver el contenido que pasa por debajo. «Reducir transparencia» la
+   deja sólida. En PC, desktop-layout.css la convierte en el riel lateral. */
+@media (max-width: 1023px) {
+  .astra-tab-bar,
+  :root[data-theme="dark"] .astra-tab-bar {
+    border-color: color-mix(in srgb, var(--border) 70%, transparent);
+    background: color-mix(in srgb, var(--surface) 64%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(1.8);
+    backdrop-filter: blur(24px) saturate(1.8);
+  }
+  :root[data-astra-reduce-transparency="true"] .astra-tab-bar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+.astra-discovery-filters { margin-bottom: 28px; }
+.astra-type-segments {
+  display: flex; gap: 4px; padding: 5px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 18px; margin-bottom: 12px;
+}
+.astra-type-segments button {
+  min-height: 44px; min-width: 0; flex: 1; padding: 8px 5px;
+  border: 0; border-radius: 13px; background: transparent; color: var(--muted);
+  font: inherit; font-size: 13px; font-weight: 750; cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, scale 160ms ease;
+}
+.astra-type-segments button[aria-pressed="true"] {
+  background: var(--text); color: var(--surface); box-shadow: 0 3px 8px #00000012;
+}
+.astra-type-segments button:active { scale: .96; }
+.astra-filter-disclosure { border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
+.astra-filter-disclosure summary {
+  display: flex; align-items: center; gap: 10px; padding: 14px 16px;
+  min-height: 50px; list-style: none; cursor: pointer; font-size: 13px; font-weight: 750;
+}
+.astra-filter-disclosure summary::-webkit-details-marker { display: none; }
+.astra-filter-chevron { margin-left: auto; transition: rotate 220ms var(--motion-ease); }
+.astra-filter-disclosure[open] .astra-filter-chevron { rotate: 180deg; }
+.astra-filter-count { display: grid; place-items: center; min-width: 22px; height: 22px; border-radius: 8px; color: var(--accent); background: var(--accent-soft); font-size: 11px; }
+.astra-filter-body { padding: 0 16px 16px; border-top: 1px solid var(--border); }
+.astra-filter-body > button { display: block; margin: 6px 0 6px auto; min-height: 40px; }
+.astra-filter-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 12px; }
+.astra-filter-grid .astra-select { width: 100%; min-width: 0; min-height: 44px; }
+.astra-filter-disclosure[open] .astra-filter-body { animation: astra-soft-enter 220ms var(--motion-ease); }
+.astra-watched-switch { display: flex; align-items: center; gap: 9px; min-height: 48px; width: fit-content; cursor: pointer; }
+.astra-watched-switch input { position: absolute; opacity: 0; }
+.astra-switch-track { position: relative; width: 34px; height: 21px; border-radius: 999px; background: var(--star-off); transition: background-color 180ms ease; }
+.astra-switch-track::after { content: ""; position: absolute; width: 15px; height: 15px; left: 3px; top: 3px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 3px #0002; transition: translate 220ms var(--motion-ease); }
+.astra-watched-switch input:checked + .astra-switch-track { background: var(--accent); }
+.astra-watched-switch input:checked + .astra-switch-track::after { translate: 13px; background: var(--on-accent); }
+.astra-watched-switch input:focus-visible + .astra-switch-track { outline: 3px solid var(--accent); outline-offset: 4px; }
+
+.astra-discovery-feedback { min-height: 24px; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--muted); font-size: 12px; }
+.astra-discovery-feedback:empty { min-height: 0; margin: 0; }
+.astra-discovery-feedback button { background: var(--accent-soft); color: var(--accent); border: 0; border-radius: 10px; min-height: 40px; padding: 8px 12px; font: inherit; font-weight: 750; cursor: pointer; }
+@keyframes astra-loading-pulse { to { opacity: .35; } }
+.astra-discovery-section { margin-bottom: 30px; animation: astra-soft-enter 280ms var(--motion-ease); }
+.astra-discovery-heading { margin-bottom: 14px; }
+.astra-discovery-heading p { line-height: 1.5; }
+.astra-discovery-rail { display: flex; align-items: stretch; gap: 14px; overflow-x: auto; padding: 4px 3px 14px; margin: 0 -3px; scroll-snap-type: x proximity; scrollbar-width: thin; }
+.astra-discovery-card {
+  flex: 0 0 clamp(158px, 26vw, 190px); display: flex; flex-direction: column;
+  min-width: 0; overflow: hidden; border-radius: 20px; background: var(--surface);
+  border: 1px solid var(--border); scroll-snap-align: start;
+  box-shadow: 0 3px 12px color-mix(in srgb,var(--text) 5%,transparent);
+  transition: translate 240ms var(--motion-ease), box-shadow 240ms ease, border-color 200ms ease;
+}
+.astra-discovery-poster { position: relative; display: block; width: 100%; aspect-ratio: 2/3; padding: 0; border: 0; background: var(--poster-a); cursor: pointer; overflow: hidden; flex-shrink: 0; }
+.astra-discovery-poster img { transition: scale 450ms var(--motion-ease); }
+.astra-discovery-copy { flex: 1; display: flex; flex-direction: column; padding: 12px; }
+.astra-discovery-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 36px; border: 0; padding: 0; background: none; color: var(--text); text-align: left; font: inherit; font-size: 13px; font-weight: 800; line-height: 1.4; cursor: pointer; }
+.astra-discovery-reason { margin: 10px 0 12px; font-size: 11px; line-height: 1.5; font-weight: 650; color: var(--muted); }
+.astra-discovery-add,.astra-discovery-saved { display: grid; place-items: center; min-height: 42px; width: 100%; margin-top: auto; padding: 8px; border: 0; border-radius: 11px; font: inherit; font-size: 11.5px; font-weight: 800; text-align: center; }
+.astra-discovery-add { cursor: pointer; color: var(--accent); background: var(--accent-soft); }
+.astra-discovery-saved { color: var(--muted); background: var(--field); animation: astra-soft-enter 200ms ease; }
+@media (pointer: coarse) {
+  .astra-type-segments button,
+  .astra-filter-grid .astra-select,
+  .astra-filter-body > button,
+  .astra-discovery-add,
+  .astra-discovery-feedback button { min-height: 48px; }
+  .astra-discovery-title { min-height: 44px; }
+  .astra-discovery-poster:active { opacity: .8; }
+  .astra-discovery-title:active { color: var(--accent); }
+}
+@keyframes astra-soft-enter { from { opacity: 0; translate: 0 7px; } to { opacity: 1; translate: 0 0; } }
+@media (hover: hover) and (pointer: fine) {
+  .astra-discovery-card:hover { translate: 0 -3px; border-color: var(--accent-line); box-shadow: var(--shadow-soft); }
+  .astra-discovery-poster:hover img { scale: 1.035; }
+  .astra-dashboard-poster:hover { translate: 0 -3px; }
+}
+@media (hover: none) { .astra-card:hover { transform: none; } .astra-pressable:hover { filter: none; } }
+@media (min-width: 760px) { .astra-filter-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@media (max-width: 360px) { .astra-type-segments button { font-size: 11.5px; } .astra-filter-grid { grid-template-columns: minmax(0,1fr); } }
+@media (prefers-reduced-motion: reduce) {
+  .astra-safe-shell :is(.astra-pressable,.astra-dashboard-poster,.astra-nav-button,.astra-type-segments button):active { scale: 1; }
+  .astra-discovery-card:hover,.astra-dashboard-poster:hover { translate: none; }
+  .astra-discovery-poster:hover img { scale: 1; }
+}
+:root[data-astra-reduce-motion="true"] .astra-safe-shell :is(.astra-pressable,.astra-dashboard-poster,.astra-nav-button,.astra-type-segments button):active { scale: 1; }
+:root[data-astra-reduce-motion="true"] :is(.astra-discovery-card,.astra-dashboard-poster):hover { translate: none; }
+:root[data-astra-reduce-motion="true"] .astra-discovery-poster:hover img { scale: 1; }
+.astra-pressable {
+  transition: scale 160ms var(--motion-ease), filter 150ms ease,
+    background 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .astra-pressable:hover { filter: brightness(1.08); }
+}
+
+/* Selects nativos con vestido propio: fuera la flecha del sistema y un
+   chevron acorde a la paleta. El data URI no admite variables CSS, así que
+   el trazo replica --muted de cada tema. Los ajustes por sitio (ancho,
+   sombra) van inline con backgroundColor — nunca background, que taparía
+   el chevron. */
+select.astra-select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 9px 34px 9px 13px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238c7268' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 15px 15px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+select.astra-select:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+:root[data-theme="dark"] select.astra-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23948dc4' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+
+@keyframes astra-theme-wipe-grow {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+@keyframes astra-brand-twinkle {
+  0%, 100% { opacity: 0.22; transform: scale(0.75) rotate(-8deg); }
+  50% { opacity: 1; transform: scale(1.18) rotate(6deg); }
+}
+@keyframes astra-brand-stars-in {
+  from { opacity: 0; transform: translateY(-5px) scale(0.9); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes astra-brand-shoot {
+  0% { opacity: 0; transform: translate(0, 0) rotate(24deg) scaleX(0.35); }
+  4% { opacity: 1; }
+  16% { opacity: 0.9; }
+  22%, 100% { opacity: 0; transform: translate(150px, 34px) rotate(24deg) scaleX(1); }
+}
+@keyframes ovIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes astra-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes astra-skeleton {
+  0% { background-position: 120% 0; }
+  100% { background-position: -120% 0; }
+}
+@keyframes astra-toast {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@keyframes astra-like-burst {
+  0% { opacity: 0; transform: scale(.55); }
+  22% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 0; transform: scale(1.42); }
+}
+.astra-spinner {
+  --spinner-size: 18px;
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--spinner-size);
+  height: var(--spinner-size);
+  border-radius: 50%;
+  border: max(2px, calc(var(--spinner-size) / 9)) solid color-mix(in srgb, currentColor 20%, transparent);
+  border-top-color: currentColor;
+  animation: astra-spin 0.7s linear infinite;
+}
+.astra-loading-block { display: flex; justify-content: center; color: var(--muted); }
+.astra-loading-block .astra-spinner { color: var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+  .astra-spinner { animation: astra-loading-pulse .9s ease-in-out infinite alternate; border-color: currentColor; opacity: 1; }
+}
+:root[data-astra-reduce-motion="true"] .astra-spinner { animation: astra-loading-pulse .9s ease-in-out infinite alternate; border-color: currentColor; }
+.astra-skeleton {
+  background: linear-gradient(90deg, var(--poster-a), var(--surface), var(--poster-a));
+  background-size: 220% 100%;
+  animation: astra-skeleton 1.15s ease-in-out infinite;
+}
+.astra-theme-wipe {
+  position: fixed;
+  z-index: 9999;
+  border-radius: 50%;
+  pointer-events: none;
+  transform: scale(0);
+  transform-origin: center;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent),
+    0 0 60px 6px color-mix(in srgb, var(--accent) 26%, transparent);
+  animation: astra-theme-wipe-grow 440ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.astra-brand {
+  position: relative;
+  z-index: 1;
+}
+/* Swap de logo con un solo elemento: la imagen es un background que cambia
+   según data-theme. Robusto ante HMR/caché (no hay dos <img> alternándose) y
+   siempre en sync con el tema realmente aplicado. */
+.astra-logo-img {
+  display: block;
+  background-image: url("/astra-logo.png?v=2.3");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+:root[data-theme="dark"] .astra-logo-img {
+  background-image: url("/astra-logo-dark.png");
+}
+.astra-brand-stars {
+  display: none;
+}
+:root[data-theme="dark"] .astra-brand-stars {
+  display: block;
+  position: absolute;
+  top: 4px;
+  left: 16px;
+  right: 16px;
+  width: auto;
+  height: 46px;
+  pointer-events: none;
+  z-index: 0;
+  animation: astra-brand-stars-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.astra-brand-stars i {
+  position: absolute;
+  color: var(--amber);
+  font-style: normal;
+  line-height: 1;
+  text-shadow: 0 0 6px rgba(251, 191, 60, 0.55);
+  animation: astra-brand-twinkle 2.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+.astra-brand-stars i::before {
+  content: "\2726";
+}
+/* Estrella fugaz que cruza el título cada pocos segundos. */
+:root[data-theme="dark"] .astra-brand-stars::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 4%;
+  width: 42px;
+  height: 1.6px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--amber));
+  box-shadow: 0 0 7px rgba(251, 191, 60, 0.75);
+  opacity: 0;
+  transform-origin: right center;
+  animation: astra-brand-shoot 7.5s ease-in 1.8s infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .astra-brand-stars,
+  .astra-brand-stars i,
+  :root[data-theme="dark"] .astra-brand-stars::after {
+    animation: none !important;
+  }
+}
+.astra-episode-number::-webkit-outer-spin-button,
+.astra-episode-number::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.astra-episode-number {
+  -moz-appearance: textfield;
+}
+@keyframes sheetIn {
+  from { transform: translateY(101%); }
+  to { transform: translateY(0); }
+}
+
+@media (max-width: 680px) {
+  .astra-shell-header {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+
+  .astra-main {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+
+  .astra-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .astra-bento-average,
+  .astra-bento-wide {
+    grid-column: span 2 !important;
+  }
+
+  .astra-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 13px !important;
+  }
+}

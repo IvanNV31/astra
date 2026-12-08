@@ -1,11 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
 import type { CatalogRequest, CatalogResponse, CatalogTitle } from "../../lib/catalog-client";
+import { fillSignIn, logout, navigate } from "./helpers";
 
 async function login(page: Page, label = "A") {
   await page.goto("/#descubrir");
-  await page.getByLabel("Correo", { exact: true }).fill(process.env[`ASTRA_AUTH_${label}_EMAIL`]!);
-  await page.getByLabel("Contraseña", { exact: true }).fill(process.env[`ASTRA_AUTH_${label}_PASSWORD`]!);
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await fillSignIn(page, process.env[`ASTRA_AUTH_${label}_EMAIL`]!, process.env[`ASTRA_AUTH_${label}_PASSWORD`]!);
   await expect(page.getByRole("heading", { name: "Descubrir", exact: true })).toBeVisible();
 }
 function fixture(request: CatalogRequest, id = "1"): CatalogTitle {
@@ -36,7 +35,7 @@ test("real Auth opens catalog UI; debounce, paging, information, history and col
   await input.fill("Du"); await input.fill("Dun"); await input.fill("Dune");
   await expect(page.getByRole("heading", { name: "Resultados cargados (4)", exact: true })).toBeVisible();
   expect(calls.length).toBe(3); expect(calls.every(call => call.action === "search" && call.query === "Dune")).toBe(true);
-  await expect(page.getByText("Sin imagen", { exact: true })).toHaveCount(4);
+  await expect(page.locator(".astra-grid .astra-poster-fallback")).toHaveCount(4);
   await page.getByRole("button", { name: "Cargar más resultados", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Resultados cargados (5)", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Resultados cargados (5)", exact: true })).toBeFocused();
@@ -44,15 +43,15 @@ test("real Auth opens catalog UI; debounce, paging, information, history and col
   await open.click();
   await expect(page.getByRole("dialog").getByRole("heading", { name: "movie detalle 1", exact: true })).toBeVisible();
   await page.keyboard.press("Escape"); await expect(open).toBeFocused();
-  await page.getByRole("button", { name: "Limpiar búsqueda de catálogo", exact: true }).click();
-  await expect(page.getByRole("region", { name: "Búsquedas recientes" })).toBeVisible();
+  await page.getByRole("button", { name: "Limpiar búsqueda", exact: true }).click();
+  await expect(page.getByText("Búsquedas recientes", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Dune", exact: true }).click();
   await expect(input).toHaveValue("Dune");
   await expect(page.getByRole("heading", { name: "Resultados cargados (4)", exact: true })).toBeVisible();
   const before = calls.length;
-  await page.getByRole("button", { name: "Vistas", exact: true }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Inicio", exact: true }).click();
-  await page.getByRole("textbox", { name: "Buscar en tu colección", exact: true }).fill("Dune");
+  await navigate(page, "Favoritas");
+  await page.getByRole("searchbox", { name: "Buscar en tu lista…", exact: true }).fill("Dune");
+  await expect(page.getByRole("heading", { name: "No encontramos ese título", exact: true })).toBeVisible();
   expect(calls.length).toBe(before);
 });
 test("a delayed obsolete query cannot replace the new results", async ({ page }) => {
@@ -97,12 +96,12 @@ test("catalog history and pending state never transfer to another account", asyn
   const query = "Búsqueda privada de Ana";
   await page.getByRole("searchbox", { name: "Buscar en el catálogo", exact: true }).fill(query);
   await expect(page.getByRole("heading", { name: "Resultados cargados (3)", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Abrir configuración", exact: true }).click();
-  await page.getByRole("button", { name: "Cerrar sesión", exact: true }).first().click();
-  await expect(page.getByRole("heading", { name: "Iniciar sesión", exact: true })).toBeVisible();
+  await logout(page);
+  await page.goto("/#descubrir");
   await login(page, "B");
   await expect(page.getByRole("searchbox", { name: "Buscar en el catálogo", exact: true })).toHaveValue("");
   await expect(page.getByText(query, { exact: true })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Búsquedas recientes" })).toHaveCount(0);
+  await page.getByRole("searchbox", { name: "Buscar en el catálogo", exact: true }).focus();
+  await expect(page.getByText("Búsquedas recientes", { exact: true })).toHaveCount(0);
   expect(await page.evaluate(value => JSON.stringify({ ...localStorage, ...sessionStorage }).includes(value), query)).toBe(false);
 });

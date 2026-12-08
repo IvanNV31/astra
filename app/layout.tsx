@@ -1,17 +1,33 @@
 import type { Metadata, Viewport } from "next";
+import { Inter, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
+import "../styles/astra/base.css";
+import "../styles/astra/home-detail.css";
+import "../styles/astra/calendar.css";
+import "../styles/astra/discover.css";
+import "../styles/astra/profile.css";
+import "../styles/astra/search-bar.css";
+import "../styles/astra/desktop-layout.css";
+
+// Fuente del sistema con Inter de respaldo y la serif solo para el logotipo.
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const brandSerif = Source_Serif_4({ subsets: ["latin"], variable: "--font-brand", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Astra · Wireframe",
-  description: "Tu colección de películas, series y anime. Primer wireframe navegable de Astra.",
+  title: "Astra",
+  description: "Tu colección de películas, series y anime.",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f7f7f5",
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fbf3ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0a20" },
+  ],
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="es"><body>{children}</body></html>;
+  return <html lang="es" data-theme="light" className={`${inter.variable} ${brandSerif.variable}`} suppressHydrationWarning><body>{children}</body></html>;
 }

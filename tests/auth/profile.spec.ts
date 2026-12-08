@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import { fillSignIn } from "./helpers";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 if (!["localhost", "127.0.0.1"].includes(new URL(url).hostname)) throw new Error("Local profile tests only");
@@ -7,9 +8,7 @@ const admin = createClient(url, process.env.ASTRA_LOCAL_AUTH_ADMIN_KEY!, { auth:
 const account = { id: process.env.ASTRA_AUTH_C_ID!, email: process.env.ASTRA_AUTH_C_EMAIL!, password: process.env.ASTRA_AUTH_C_PASSWORD! };
 async function signIn(page: Page) {
   await page.goto("/#perfil");
-  await page.getByLabel("Correo", { exact: true }).fill(account.email);
-  await page.getByLabel("Contraseña", { exact: true }).fill(account.password);
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await fillSignIn(page, account.email, account.password);
 }
 async function capture(page: Page, name: string) {
   const device = test.info().project.name === "desktop" ? "escritorio" : "movil";
@@ -21,45 +20,42 @@ async function originalProfile() {
   expect(result.error).toBeNull(); return result.data!;
 }
 
-test("a new profile shows real identity and initials, settings, themes and keyboard logout", async ({ page }) => {
+test("a new profile shows real identity, empty year, options, dark theme and keyboard logout", async ({ page }) => {
   const profile = await originalProfile();
   const rows = await admin.from("ratings").select("id").eq("user_id", account.id);
   expect(rows.error).toBeNull(); expect(rows.data).toEqual([]);
   await signIn(page);
   const region = page.getByRole("region", { name: "Mi perfil" });
   await expect(region.getByRole("heading", { name: profile.display_name, exact: true })).toBeVisible();
-  await expect(region.getByLabel(`Iniciales de ${profile.display_name}`, { exact: true })).toHaveText("ÁN");
   await expect(region.getByText(`@${profile.username}`, { exact: true })).toBeVisible();
-  await expect(region.getByRole("heading", { name: "Tu perfil está listo" })).toBeVisible();
+  await expect(region.getByRole("heading", { name: "Tu año en Astra" })).toBeVisible();
+  await expect(region.getByText("Puntúa tu primer título para ver tu año aquí.")).toBeVisible();
   await expect(page.getByRole("heading", { name: /Actividad reciente|Mis favoritas|Mi radar/ })).toHaveCount(0);
-  await expect(page.locator(".profile-stats, .profile-favorites, .activity-item, .right-panel, .nav-count")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await capture(page, "01-perfil-claro");
-  if (test.info().project.name === "mobile") {
-    await region.getByRole("button", { name: "Cerrar sesión", exact: true }).click({ trial: true });
-    await capture(page, "05-acciones-claro");
-  }
-  await region.getByRole("button", { name: "Configuración", exact: true }).focus();
+  await region.getByRole("button", { name: "Opciones", exact: true }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "Configuración", exact: true })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Opciones", exact: true })).toBeFocused();
   await expect(page.getByLabel("Nombre", { exact: true })).toHaveValue(profile.display_name);
   await expect(page.getByLabel("Usuario", { exact: true })).toHaveValue(profile.username);
-  await page.getByRole("button", { name: "Oscuro", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Oscuro", exact: true })).toHaveAttribute("aria-pressed", "true");
+  const dark = page.getByRole("switch", { name: "Modo oscuro", exact: true });
+  await dark.click();
+  await expect(dark).toBeChecked();
+  await expect(page.locator(".astra")).toHaveAttribute("data-theme", "dark");
   await capture(page, "02-configuracion-oscuro");
   await page.getByRole("button", { name: "Volver al perfil", exact: true }).click();
   await expect(region.getByRole("heading", { name: profile.display_name, exact: true })).toBeFocused();
-  await expect(page.locator(".astra")).toHaveAttribute("data-theme", "dark");
   await capture(page, "03-perfil-oscuro");
   await page.reload();
   await expect(region.getByRole("heading", { name: profile.display_name, exact: true })).toBeVisible();
   await expect(page.locator(".astra")).toHaveAttribute("data-theme", "dark");
-  await region.getByRole("button", { name: "Cerrar sesión", exact: true }).focus();
+  await region.getByRole("button", { name: "Opciones", exact: true }).click();
+  await page.getByRole("button", { name: "Cerrar sesión", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Iniciar sesión", exact: true })).toBeFocused();
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("astra-auth:") || key.startsWith("astra-account-preview-v1:")))).toEqual([]);
   await page.goto("/#perfil");
-  await expect(page.getByRole("heading", { name: "Iniciar sesión", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Iniciar sesión", exact: true })).toBeAttached();
 });
 
 test("a missing real profile supports repair/retry and logout without unlocking private screens", async ({ page }) => {

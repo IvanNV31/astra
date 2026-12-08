@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
-import { ArrowRight, LoaderCircle } from "lucide-react";
 import { AuthController, ProfileLoadError } from "@/lib/auth-controller";
 import { activateAccount, clearPrivateState } from "@/lib/demo-store";
 import { getSupabaseClient } from "@/lib/supabase-client";
@@ -11,6 +10,8 @@ import { PersonalCollectionProvider } from "./personal-collection";
 import AstraWireframe from "./astra-wireframe";
 import { ProfileError } from "./account-profile";
 import { LoadingState } from "./ui";
+import { AuthShell } from "./auth-shell";
+import styles from "./login.module.css";
 
 function activate(user: User) {
   const metadata = user.user_metadata;
@@ -58,24 +59,47 @@ export default function AstraApp() {
   if (auth.status === "profile-error") return <ProfileError message={auth.message}
     onRetry={() => void controller.restore(true)} onSignOut={signOut} />;
 
-  return <div className="astra" data-theme="light"><main className="login-page">
-    <div className="login-card"><span className="login-symbol" aria-hidden="true">✦</span><h1>Astra</h1>
-      <p>Un universo de historias por descubrir.</p>
-      {auth.status === "loading" ? <LoadingState className="auth-loading" label="Comprobando tu sesión…" />
-        : auth.status === "unavailable" ? <div className="auth-unavailable"><p className="form-error" role="alert">{auth.message}</p><button className="button full-width" onClick={() => {
+  return <AuthShell>
+    {auth.status === "loading" ? <div className={styles.form}><LoadingState className="auth-loading" label="Comprobando tu sesión…" /></div>
+      : auth.status === "unavailable" ? <div className={styles.form}>
+        <p className={styles.error} role="alert">{auth.message}</p>
+        <button type="button" className={styles.primary} onClick={() => {
           if (getSupabaseClient()) void controller.restore(true); else window.location.reload();
-        }}>Reintentar</button></div>
-          : <AccessForms message={confirmationError || auth.message} onSignIn={async (email, password) => {
-            setConfirmationError("");
-            await controller.signIn(email, password);
-            if (controller.getSnapshot().status === "signed-in" && window.location.hash === "#login") {
-              window.history.replaceState(null, "", "#inicio");
-              window.dispatchEvent(new PopStateEvent("popstate"));
-            }
-          }} />}
-    </div>
-  </main></div>;
+        }}>Reintentar</button>
+      </div>
+        : <AccessForms message={confirmationError || auth.message} onSignIn={async (email, password) => {
+          setConfirmationError("");
+          await controller.signIn(email, password);
+          if (controller.getSnapshot().status === "signed-in" && window.location.hash === "#login") {
+            window.history.replaceState(null, "", "#inicio");
+            window.dispatchEvent(new PopStateEvent("popstate"));
+          }
+        }} />}
+  </AuthShell>;
 }
+
+function PasswordField({ label, autoComplete, minLength, describedBy, disabled = false }: {
+  label: string; autoComplete: "current-password" | "new-password"; minLength?: number; describedBy?: string; disabled?: boolean;
+}) {
+  const [visible, setVisible] = useState(false);
+  return <div className={styles.field}>
+    <label htmlFor="password">{label}</label>
+    <div className={styles.passwordField}>
+      <input id="password" name="password" type={visible ? "text" : "password"} autoComplete={autoComplete} autoCapitalize="none" autoCorrect="off"
+        spellCheck={false} required minLength={minLength} maxLength={128} aria-describedby={describedBy} disabled={disabled} />
+      <button type="button" className={styles.passwordToggle} aria-controls="password"
+        aria-label={`${visible ? "Ocultar contraseña" : "Mostrar contraseña"} (${label})`} onClick={() => setVisible(current => !current)}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          {visible ? <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A10 10 0 0 1 12 5c6 0 10 7 10 7a15.4 15.4 0 0 1-2 2.6M6.3 6.3C3.6 8.3 2 12 2 12s4 7 10 7a10 10 0 0 0 5.7-1.7M3 3l18 18" />
+            : <><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>}
+        </svg>
+      </button>
+    </div>
+  </div>;
+}
+
+const Spinner = () => <span className="astra-spinner" aria-hidden="true" />;
+const go = (hash: string) => { window.location.hash = hash; };
 
 function AccessForms({ message, onSignIn }: { message: string; onSignIn: (email: string, password: string) => Promise<void> }) {
   const [signup, setSignup] = useState(false);
@@ -84,7 +108,12 @@ function AccessForms({ message, onSignIn }: { message: string; onSignIn: (email:
     update(); window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
   }, []);
-  return signup ? <RegistrationForm /> : <LoginForm message={message} onSignIn={onSignIn} />;
+  return <>
+    {signup ? <RegistrationForm /> : <LoginForm message={message} onSignIn={onSignIn} />}
+    <p className={styles.switchMode}>{signup ? "¿Ya tienes cuenta?" : "¿No tienes cuenta?"}{" "}
+      <button type="button" onClick={() => go(signup ? "login" : "registro")}>{signup ? "Inicia sesión" : "Regístrate"}</button>
+    </p>
+  </>;
 }
 
 function RegistrationForm() {
@@ -120,21 +149,30 @@ function RegistrationForm() {
     } catch { setError("No pudimos conectar. Inténtalo de nuevo."); }
     finally { setBusy(false); }
   }
-  return <>{sent ? <section><h2 tabIndex={-1} ref={node => node?.focus()}>Revisa tu correo</h2><p role="status" className="auth-notice">{CHECK_EMAIL}</p>
-    <p className="form-hint">El enlace abrirá Astra y completará tu acceso. Revisa también la carpeta de spam.</p>
-    <button className="button full-width" disabled={busy || resent} onClick={() => void resend()}>{resent ? "Solicitud enviada" : busy ? "Enviando…" : "Reenviar confirmación"}</button>
-  </section> : <form onSubmit={submit} aria-busy={busy}><h2>Crear cuenta</h2><fieldset disabled={busy} className="auth-fields">
-    <label className="field">Nombre<input name="name" autoComplete="name" required maxLength={40} /></label>
-    <label className="field">@usuario<input name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" required minLength={3} maxLength={20} pattern="[a-zA-Z0-9_]{3,20}" aria-describedby="username-hint" /></label>
-    <p id="username-hint" className="form-hint">De 3 a 20 letras, números o guiones bajos. Se guardará en minúsculas.</p>
-    <label className="field">Correo<input type="email" name="email" autoComplete="email" autoCapitalize="none" required maxLength={254} /></label>
-    <label className="field">Contraseña<input type="password" name="password" autoComplete="new-password" required minLength={8} maxLength={128} aria-describedby="password-hint" /></label>
-    <p id="password-hint" className="form-hint">Al menos 8 caracteres.</p>
-    <button className="button primary full-width" type="submit">{busy ? <><LoaderCircle className="auth-spinner" size={16} />Creando cuenta…</> : "Crear cuenta"}</button>
-  </fieldset></form>}
-    {error && <p className="form-error" role="alert">{error}</p>}
-    <p className="login-demo-note"><a className="text-button" href="#login">Ya tengo una cuenta · Iniciar sesión</a></p>
-  </>;
+  if (sent) return <section className={styles.form}>
+    <h2 tabIndex={-1} ref={node => node?.focus()}>Revisa tu correo</h2>
+    <div className={styles.notice} role="status"><strong>Un paso más</strong><span>{CHECK_EMAIL}</span></div>
+    <p className={styles.formIntro}>El enlace abrirá Astra y completará tu acceso. Revisa también la carpeta de spam.</p>
+    {error && <p className={styles.error} role="alert">{error}</p>}
+    <button type="button" className={styles.secondary} disabled={busy || resent} onClick={() => void resend()}>{resent ? "Solicitud enviada" : busy ? "Enviando…" : "Reenviar confirmación"}</button>
+  </section>;
+  return <form onSubmit={submit} aria-busy={busy} className={styles.form} aria-labelledby="signup-title">
+    <h2 id="signup-title">Crear cuenta</h2>
+    <label className={styles.field} htmlFor="name"><span>Nombre</span>
+      <input id="name" name="name" autoComplete="name" required maxLength={40} disabled={busy} /></label>
+    <div className={styles.field}><label htmlFor="username">Nombre de usuario</label>
+      <div className={styles.usernameField}><b aria-hidden="true">@</b>
+        <input id="username" name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" required minLength={3} maxLength={20}
+          pattern="[a-zA-Z0-9_]{3,20}" aria-describedby="username-hint" disabled={busy} /></div></div>
+    <p id="username-hint" className={styles.formIntro}>De 3 a 20 letras, números o guiones bajos.</p>
+    <label className={styles.field} htmlFor="email"><span>Email</span>
+      <input id="email" type="email" name="email" autoComplete="email" autoCapitalize="none" required maxLength={254} disabled={busy} /></label>
+    <PasswordField label="Contraseña" autoComplete="new-password" minLength={8} describedBy="password-hint" disabled={busy} />
+    <p id="password-hint" className={styles.formIntro}>Al menos 8 caracteres.</p>
+    {error && <p className={styles.error} role="alert">{error}</p>}
+    <button type="submit" disabled={busy} aria-busy={busy} className={styles.primary} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+      {busy && <Spinner />}{busy ? "Creando cuenta…" : "Crear cuenta"}</button>
+  </form>;
 }
 
 function LoginForm({ message, onSignIn }: { message: string; onSignIn: (email: string, password: string) => Promise<void> }) {
@@ -155,12 +193,14 @@ function LoginForm({ message, onSignIn }: { message: string; onSignIn: (email: s
     }
   }
   const notice = message.startsWith("Sesión cerrada");
-  return <><form onSubmit={submit} aria-busy={busy}><h2 ref={heading} tabIndex={-1}>Iniciar sesión</h2>
-    <fieldset disabled={busy} className="auth-fields">
-      <label className="field">Correo<input type="email" name="email" placeholder="tu@correo.com" autoComplete="email" required autoCapitalize="none" autoCorrect="off" /></label>
-      <label className="field">Contraseña<input type="password" name="password" placeholder="Tu contraseña" autoComplete="current-password" required /></label>
-      {message && <p className={notice ? "auth-notice" : "form-error"} role={notice ? "status" : "alert"}>{message}</p>}
-      <button className="button primary full-width" type="submit">{busy ? <><LoaderCircle className="auth-spinner" size={16} />Entrando…</> : <>Entrar <ArrowRight size={16} /></>}</button>
-    </fieldset>
-  </form><p className="login-demo-note">¿Primera vez en Astra? <a className="text-button" href="#registro">Crear cuenta</a></p></>;
+  return <form onSubmit={submit} aria-busy={busy} className={styles.form} aria-labelledby="signin-title">
+    <h2 id="signin-title" ref={heading} tabIndex={-1} className="sr-only">Iniciar sesión</h2>
+    <label className={styles.field} htmlFor="email"><span>Email</span>
+      <input id="email" type="email" name="email" autoComplete="email" required autoCapitalize="none" autoCorrect="off" disabled={busy} /></label>
+    <PasswordField label="Contraseña" autoComplete="current-password" disabled={busy} />
+    {message && (notice ? <div className={styles.notice} role="status"><strong>Hasta pronto</strong><span>{message}</span></div>
+      : <p className={styles.error} role="alert">{message}</p>)}
+    <button type="submit" disabled={busy} aria-busy={busy} className={styles.primary} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+      {busy && <Spinner />}{busy ? "Entrando…" : "Iniciar sesión"}</button>
+  </form>;
 }
