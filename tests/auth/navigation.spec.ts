@@ -5,6 +5,8 @@ async function login(page: Page) {
   await page.goto("/#perfil");
   await fillSignIn(page, process.env.ASTRA_AUTH_A_EMAIL!, process.env.ASTRA_AUTH_A_PASSWORD!);
   await expect(page.getByRole("region", { name: "Mi perfil" })).toBeVisible();
+  // Al montar la vista, la app lleva el foco a su h1 en el siguiente fotograma.
+  await expect(page.locator("#main-content h1")).toBeFocused();
 }
 test("review index traps keyboard, closes with Escape and restores its trigger", async ({ page }) => {
   await login(page);

@@ -136,6 +136,10 @@ test("opening Descubrir browses real source types and a provider can recover ind
   await expect(catalog.getByRole("heading", { name: "Resultados cargados (3)", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Limpiar búsqueda de catálogo", exact: true }).click();
   await expect(catalog.getByRole("heading", { name: "Populares en el catálogo (3)", exact: true })).toBeVisible();
+  // Con la búsqueda vacía y enfocada se abre el historial reciente; Escape lo cierra.
+  await expect(page.getByText("Búsquedas recientes", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("Búsquedas recientes", { exact: true })).toHaveCount(0);
   await catalog.getByRole("button", { name: "Recomendaciones", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Aún faltan notas", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Volver a Descubrir", exact: true }).click();
