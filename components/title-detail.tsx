@@ -83,8 +83,11 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
   const following = !!collection?.is_following;
   const rated = ratings.length > 0;
   const disabled = !id || state.busy || state.status !== "ready";
-  const ownLists = state.lists.filter(list => list.owner_id === controller.userId);
-  const inList = !!id && state.items.some(row => row.title_id === id && ownLists.some(list => list.id === row.list_id));
+  // Listas propias y compartidas; las de solo lectura se muestran pero no se pueden cambiar.
+  const pickerLists = state.lists;
+  const listRole = (list: (typeof pickerLists)[number]) => list.owner_id === controller.userId ? "owner"
+    : state.memberships.find(member => member.list_id === list.id)?.role === "editor" ? "editor" : "viewer";
+  const inList = !!id && state.items.some(row => row.title_id === id && pickerLists.some(list => list.id === row.list_id));
   const series = title.mediaType !== "movie";
   const seasons = registration?.ratingMode === "season" ? registration.seasons : [];
   const meta = [title.year ?? "—", title.mediaType === "movie" && title.runtimeMinutes ? `${title.runtimeMinutes} min` : null,
@@ -104,7 +107,7 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
   const toggleFavorite = () => { if (id) void controller.favorite(id); };
   const toggleFollowing = () => { if (id) void controller.collection(id, "is_following"); };
   const watchState = following ? "watching" : rated ? "watched" : "none";
-  const listButton = ownLists.length > 0;
+  const listButton = pickerLists.length > 0;
 
   const ratingPanels = <>
               <PersonalFeedback />
@@ -290,13 +293,15 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
           <span className="astra-sheet-row-info"><strong>Por ver</strong><small>{state.states.filter(row => row.in_watchlist).length} títulos · Lista predeterminada</small></span>
           <span aria-hidden="true" className="astra-sheet-mark" data-selected={watchlist}>{watchlist ? "✓" : ""}</span>
         </button>
-        {ownLists.map(list => {
+        {pickerLists.map(list => {
         const selected = state.items.some(row => row.list_id === list.id && row.title_id === id);
         const count = state.items.filter(row => row.list_id === list.id).length;
-        return <button key={list.id} type="button" className="astra-sheet-row" role="checkbox" aria-checked={selected} aria-label={list.name} disabled={disabled}
-          onClick={() => void controller.listItem(id, list.id)}>
+        const role = listRole(list);
+        const access = role === "owner" ? "" : role === "editor" ? " · Edición" : " · Lectura";
+        return <button key={list.id} type="button" className="astra-sheet-row" role="checkbox" aria-checked={selected} aria-label={list.name + access}
+          disabled={disabled || role === "viewer"} onClick={() => void controller.listItem(id, list.id, !selected)}>
           <span className="astra-sheet-row-art" aria-hidden="true">{Array.from(list.name.trim())[0]?.toLocaleUpperCase()}</span>
-          <span className="astra-sheet-row-info"><strong>{list.name}</strong><small>{count} {count === 1 ? "título" : "títulos"}</small></span>
+          <span className="astra-sheet-row-info"><strong>{list.name}</strong><small>{count} {count === 1 ? "título" : "títulos"}{access}</small></span>
           <span aria-hidden="true" className="astra-sheet-mark" data-selected={selected}>{selected ? "✓" : ""}</span>
         </button>;
       })}

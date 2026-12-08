@@ -15,8 +15,8 @@ export type CardScreen = keyof typeof SCREENS;
 const TYPE_FILTERS = [["all", "Todas"], ["movie", "Películas"], ["series", "Series"], ["anime", "Animes"]] as const;
 const fmt = (value: number) => value.toFixed(1).replace(".", ",").replace(",0", "");
 
-export function TitleCardScreen({ screen, titles, filtered, kind, onKind, score, favorites, watchlist, following, disabled, onBack, onOpen, onFavorite, onRemove, onCalendar }: {
-  screen: CardScreen; titles: PersonalTitle[]; filtered: boolean; kind: string; onKind(kind: string): void; score: (id: string) => number | null;
+export function TitleCardScreen({ screen, titles, filtered, kind, onKind, onReset, score, favorites, watchlist, following, disabled, onBack, onOpen, onFavorite, onRemove, onCalendar }: {
+  screen: CardScreen; titles: PersonalTitle[]; filtered: boolean; kind: string; onKind(kind: string): void; onReset(): void; score: (id: string) => number | null;
   favorites: Set<string>; watchlist: Set<string>; following: Set<string>; disabled: boolean;
   onBack(): void; onOpen(title: PersonalTitle): void; onFavorite(title: PersonalTitle): void; onRemove(title: PersonalTitle): void; onCalendar(): void;
 }) {
@@ -39,6 +39,7 @@ export function TitleCardScreen({ screen, titles, filtered, kind, onKind, score,
         <div className="astra-filter-chip-row" role="group" aria-label="Filtrar por tipo">
           {TYPE_FILTERS.map(([value, label]) => <button key={value} type="button" aria-pressed={kind === value}
             className="astra-pressable astra-filter-chip" onClick={() => onKind(value)}>{label}</button>)}
+          {filtered && <button type="button" className="astra-pressable astra-filter-chip astra-filter-reset" onClick={onReset}>Restablecer filtros</button>}
         </div>
       </div>
     </section>

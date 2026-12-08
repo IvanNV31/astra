@@ -84,3 +84,37 @@ test("function errors are sanitized and success must match the requested provide
   await assert.rejects(requestCatalog(client({ data: bad, error: null }), request), CatalogRequestError);
   assert.equal((await requestCatalog(client({ data: response(request), error: null }), request)).data.action, "search");
 });
+
+test("popular discovery and typed search share filters and clear predictably", async () => {
+  const calls: CatalogRequest[] = [];
+  const controller = new CatalogSearchController(async request => {
+    calls.push(request);
+    assert.ok(request.action !== "detail");
+    return { ...response({ ...request, action: "search", query: "fixture" }), data: { action: request.action, items: [item(request)], page: request.page, hasNextPage: false } };
+  }, 0);
+  controller.browseIfIdle(); await until(() => controller.getSnapshot().status === "ready");
+  assert.equal(calls.length, 3);
+  assert.ok(calls.every(request => request.action === "discover"));
+  assert.deepEqual(controller.getSnapshot().history, []);
+  controller.search("Story", "anime"); await until(() => controller.getSnapshot().status === "ready");
+  assert.deepEqual(calls[3], { action: "search", provider: "anilist", mediaType: "anime", language: "es-ES", query: "Story", page: 1 });
+  controller.search("", "anime"); await until(() => controller.getSnapshot().status === "ready");
+  assert.equal(calls[4].action, "discover");
+  assert.equal(calls[4].mediaType, "anime");
+  assert.equal(controller.getSnapshot().history.length, 1);
+  controller.search("", "all"); await until(() => controller.getSnapshot().status === "ready");
+  assert.equal(controller.getSnapshot().items.length, 3);
+  controller.dispose();
+});
+
+test("combined results prefer AniList for matching animated works but retain live adaptations and other years", async () => {
+  const { mergeCatalogPages } = await import("./catalog-search.ts");
+  const request = { action: "discover", provider: "tmdb", mediaType: "series", language: "es-ES", page: 1 } as const;
+  const animated = { ...item(request), name: "Sky Story", year: 2024, animated: true };
+  const live = { ...animated, externalId: "2", animated: false };
+  const remake = { ...animated, externalId: "3", year: 2022 };
+  const unrelatedMovie = { ...animated, externalId: "1", mediaType: "movie" as const };
+  const anime = { ...item({ ...request, provider: "anilist", mediaType: "anime" }), name: "Historia del cielo", aliases: ["Sky-Story"],
+    format: "TV", year: 2024 };
+  assert.deepEqual(mergeCatalogPages([animated, live, remake, unrelatedMovie, anime, anime]), [live, remake, unrelatedMovie, anime]);
+});

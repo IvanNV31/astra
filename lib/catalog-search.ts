@@ -33,26 +33,31 @@ export class CatalogSearchController {
     const normalized = query.normalize("NFC").trim().replace(/\s+/gu, " ");
     const length = Array.from(normalized).length;
     this.partitions = [];
+    const isSearch = length > 0;
     const validation = length > 100 || /[\p{Cc}\p{Cf}]/u.test(query) ? "Usa entre 2 y 100 caracteres, sin caracteres de control." : "";
-    this.publish({ query, kind, items: [], errors: [], hasMore: false, loadingMore: false, validation, status: length < 2 || validation ? "idle" : "waiting" });
-    if (length < 2 || validation) return;
+    this.publish({ query, kind, items: [], errors: [], hasMore: false, loadingMore: false, validation, status: validation || (isSearch && length < 2) ? "idle" : isSearch ? "waiting" : "loading" });
+    if (validation || (isSearch && length < 2)) return;
     const epoch = this.epoch;
-    this.timer = setTimeout(() => {
+    const start = () => {
       if (epoch !== this.epoch) return;
       this.partitions = SOURCES.filter(source => kind === "all" || source.mediaType === kind).map(source => ({ source, page: 0, hasNext: true, items: [], error: null, retryAt: 0 }));
-      const history = [{ query: normalized, kind }, ...this.state.history.filter(item => item.query.toLocaleLowerCase("es") !== normalized.toLocaleLowerCase("es") || item.kind !== kind)].slice(0, 6);
+      const history = isSearch ? [{ query: normalized, kind }, ...this.state.history.filter(item => item.query.toLocaleLowerCase("es") !== normalized.toLocaleLowerCase("es") || item.kind !== kind)].slice(0, 6) : this.state.history;
       this.publish({ status: "loading", history });
       void this.load(this.partitions, normalized, epoch);
-    }, this.debounceMs);
+    };
+    if (isSearch) this.timer = setTimeout(start, this.debounceMs);
+    else start();
   }
   private async load(targets: Partition[], query: string, epoch: number) {
     this.abort = new AbortController();
     const signal = this.abort.signal;
     await Promise.all(targets.map(async partition => {
       try {
-        const result = await this.transport({ action: "search", provider: partition.source.provider, mediaType: partition.source.mediaType, query, page: partition.page + 1, language: "es-ES" }, signal);
+        const params = { provider: partition.source.provider, mediaType: partition.source.mediaType, page: partition.page + 1, language: "es-ES" } as const;
+        const request: CatalogRequest = query ? { ...params, action: "search", query } : { ...params, action: "discover" };
+        const result = await this.transport(request, signal);
         if (epoch !== this.epoch || signal.aborted) return;
-        if (result.data.action !== "search" || result.data.page !== partition.page + 1) throw new CatalogRequestError();
+        if (result.data.action === "detail" || result.data.action !== request.action || result.data.page !== partition.page + 1) throw new CatalogRequestError();
         partition.items.push(...result.data.items); partition.page = result.data.page; partition.hasNext = result.data.hasNextPage && partition.page < 500;
         partition.error = null; partition.retryAt = 0;
       } catch (error) {
@@ -62,7 +67,7 @@ export class CatalogSearchController {
       }
     }));
     if (epoch !== this.epoch || signal.aborted) return;
-    const items = [...new Map(this.partitions.flatMap(partition => partition.items).map(item => [catalogTitleKey(item), item])).values()];
+    const items = mergeCatalogPages(this.partitions.flatMap(partition => partition.items));
     this.publish({ items, status: "ready", loadingMore: false, hasMore: this.partitions.some(partition => partition.hasNext && !partition.error),
       errors: this.partitions.filter(partition => partition.error).map(partition => ({ label: partition.source.label, message: partition.error!.message, retryAt: partition.retryAt })) });
   }
@@ -80,5 +85,29 @@ export class CatalogSearchController {
     this.publish({ loadingMore: true });
     void this.load(targets, this.state.query.normalize("NFC").trim().replace(/\s+/gu, " "), this.epoch);
   }
+  browseIfIdle() {
+    if (!this.state.query && this.state.status === "idle") this.search("", this.state.kind);
+  }
   clearHistory() { this.publish({ history: [] }); }
+}
+
+
+function matchKeys(title: CatalogTitle, format: "movie" | "series") {
+  if (!title.year) return [];
+  return [title.name, title.originalName, ...(title.aliases ?? [])].flatMap(value => {
+    const name = value?.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+    return name ? [`${format}:${title.year}:${name}`] : [];
+  });
+}
+
+export function mergeCatalogPages(titles: CatalogTitle[]) {
+  const unique = [...new Map(titles.map(item => [catalogTitleKey(item), item])).values()];
+  const animeKeys = new Set(unique.flatMap(item => {
+    if (item.provider !== "anilist") return [];
+    if (item.format === "MOVIE") return matchKeys(item, "movie");
+    if (["TV", "TV_SHORT", "ONA", "OVA", "SPECIAL"].includes(item.format ?? "")) return matchKeys(item, "series");
+    return [];
+  }));
+  return unique.filter(item => item.provider !== "tmdb" || !item.animated || item.mediaType === "anime"
+    || !matchKeys(item, item.mediaType).some(key => animeKeys.has(key)));
 }

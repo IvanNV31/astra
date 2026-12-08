@@ -7,6 +7,7 @@ import { ListDetail, ListsHub } from "./lists-screen";
 import { TitleCardScreen } from "./title-card-grid";
 import { EmptyState, LoadingState, Modal } from "./ui";
 import { HomeDashboard } from "./home-dashboard";
+import { ListAccessDialog, ListTitleSearch, PendingInvitations, type DraftTitle } from "./list-tools";
 
 const PersonalContext = createContext<PersonalCollectionController | null>(null);
 export function PersonalCollectionProvider({ userId, children }: { userId: string; children: ReactNode }) {
@@ -37,6 +38,8 @@ function ListForm({ list, onClose, onSaved }: {
   const [name, setName] = useState(list?.name ?? "");
   const [description, setDescription] = useState(list?.description ?? "");
   const [error, setError] = useState("");
+  const [selecting, setSelecting] = useState(false);
+  const [draft, setDraft] = useState<DraftTitle[]>([]);
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!listValues(name, description)) {
@@ -45,13 +48,19 @@ function ListForm({ list, onClose, onSaved }: {
     }
     setError("");
     const id = list ? (await controller.editList(list.id, name, description) ? list.id : null)
-      : await controller.createList(name, description);
+      : await controller.createList(name, description, draft.map(title => title.id));
     if (id) onSaved(id);
   }
-  return <Modal title={list ? "Editar lista" : "Nueva lista"} onClose={onClose}>
-    <form onSubmit={submit}>
+  return <Modal title={selecting ? "Seleccionar títulos al crear lista" : list ? "Editar lista" : "Nueva lista"} onClose={onClose} wide={selecting}>
+    {selecting ? <>
+      <button type="button" className="astra-pressable astra-back-pill" onClick={() => setSelecting(false)}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        Volver al formulario</button>
+      <ListTitleSearch draft={draft} onDraft={setDraft} />
+    </> : <form onSubmit={submit}>
       <label className="astra-sheet-field">Nombre<input aria-label="Nombre de la lista" required maxLength={50} value={name} onChange={event => setName(event.target.value)} /></label>
       <label className="astra-sheet-field">Descripción<textarea maxLength={160} value={description} onChange={event => setDescription(event.target.value)} /></label>
+      {!list && <button type="button" className="astra-sheet-secondary astra-sheet-select astra-pressable" onClick={() => setSelecting(true)}>Seleccionar títulos ({draft.length})</button>}
       {error && <p role="alert" className="astra-sheet-error">{error}</p>}
       <PersonalFeedback />
       <div className="astra-sheet-actions">
@@ -60,16 +69,18 @@ function ListForm({ list, onClose, onSaved }: {
           {state.busy ? "Guardando…" : list ? "Guardar cambios" : "Crear lista"}
         </button>
       </div>
-    </form>
+    </form>}
   </Modal>;
 }
 
-export function PersonalCollection({ view, name, query = "", navigate }: { view: string; name: string; query?: string; navigate: (view: string) => void }) {
+export function PersonalCollection({ view, name, query = "", onQuery, navigate }: {
+  view: string; name: string; query?: string; onQuery?: (query: string) => void; navigate: (view: string) => void;
+}) {
   const { state, controller } = usePersonalCollection();
   const [kinds, setKinds] = useState<Record<string, string>>({});
   const [sort, setSort] = useState(controller.sort);
   const [selected, setSelected] = useState<PersonalTitle | null>(null);
-  const [form, setForm] = useState<"create" | "edit" | null>(null);
+  const [form, setForm] = useState<"create" | "edit" | "titles" | "access" | null>(null);
   useEffect(() => {
     const close = () => { setSelected(null); setForm(null); };
     window.addEventListener("popstate", close);
@@ -90,7 +101,8 @@ export function PersonalCollection({ view, name, query = "", navigate }: { view:
   const hub = view === "listas";
   const detail = view.startsWith("lista/");
   const list = state.lists.find(row => `lista/${row.id}` === view);
-  const ownsList = list?.owner_id === controller.userId;
+  const ownsList = !!list && list.owner_id === controller.userId;
+  const canEdit = ownsList || state.memberships.some(member => member.list_id === list?.id && member.role === "editor");
   const listItems = new Map<string, typeof state.items>();
   for (const item of state.items) {
     const entries = listItems.get(item.list_id);
@@ -111,6 +123,8 @@ export function PersonalCollection({ view, name, query = "", navigate }: { view:
     {selected && <CatalogInformation key={selected.id} item={selected} onClose={() => setSelected(null)} />}
     {(form === "create" || (form === "edit" && ownsList)) && <ListForm list={form === "edit" ? list : undefined} onClose={() => setForm(null)}
       onSaved={id => { setForm(null); if (form === "create") navigate(`lista/${id}`); }} />}
+    {form === "titles" && list && canEdit && <Modal title="Añadir títulos a la lista" onClose={() => setForm(null)} wide><ListTitleSearch listId={list.id} /></Modal>}
+    {form === "access" && list && ownsList && <ListAccessDialog listId={list.id} onClose={() => setForm(null)} />}
   </>;
   if (view === "inicio") return <section className="personal-collection" aria-label="Mi colección real" aria-busy={state.busy}>
     <PersonalFeedback />
@@ -125,15 +139,17 @@ export function PersonalCollection({ view, name, query = "", navigate }: { view:
     <PersonalFeedback />
     {state.status === "loading" && <LoadingState label="Cargando tu colección…" cards={6} />}
     {ready && hub && <ListsHub state={state} userId={controller.userId} titlesFor={titlesFor} disabled={disabled}
-      counts={{ favoritas: favorites.size, "por-ver": watchlist.size, viendo: following.size }}
+      counts={{ favoritas: favorites.size, "por-ver": watchlist.size, viendo: following.size }} invitations={<PendingInvitations />}
       onCreate={() => setForm("create")} onRefresh={() => void controller.refresh()}
       onOpenList={id => navigate(`lista/${id}`)} onOpenSystem={navigate} />}
     {ready && detail && (list ? <ListDetail key={list.id} list={list} state={state} userId={controller.userId} titlesFor={titlesFor}
-      score={score} disabled={disabled} onBack={() => navigate("listas")} onEdit={() => setForm("edit")} onOpenTitle={setSelected} />
+      score={score} disabled={disabled} onBack={() => navigate("listas")} onEdit={() => setForm("edit")} onOpenTitle={setSelected}
+      onAddTitles={() => setForm("titles")} onShare={() => setForm("access")} onRemoveTitle={title => void controller.listItem(title.id, list.id, false)} />
       : <EmptyState title="Esta lista no está disponible" text="Vuelve a Tus listas para consultar las que puedes abrir."
         action={<button type="button" className="astra-pressable astra-back-pill" onClick={() => navigate("listas")}>Volver a tus listas</button>} />)}
     {ready && cardScreen && <TitleCardScreen screen={cardScreen} titles={selectPersonalTitles(state, ids, query, kind, sort)} score={score} filtered={!!query || kind !== "all"}
       kind={kind} onKind={value => setKinds(previous => ({ ...previous, [view]: value }))}
+      onReset={() => { setKinds(previous => ({ ...previous, [view]: "all" })); onQuery?.(""); }}
       favorites={favorites} watchlist={watchlist} following={following} disabled={disabled}
       onBack={() => navigate("listas")} onOpen={setSelected} onFavorite={title => void controller.favorite(title.id)}
       onRemove={title => void controller.collection(title.id, cardScreen === "viendo" ? "is_following" : "in_watchlist", false)}

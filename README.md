@@ -70,3 +70,5 @@ El esquema de AST-006 y la migración de disponibilidad de AST-005 están aplica
 
 
 AST-008/016/017/018/019 conectan Inicio/Puntuadas y las fichas a notas, temporadas y acciones personales de Supabase. La colección ya no usa títulos de ejemplo. La ficha permite guardar, editar y quitar notas, marcar Favoritas/Por ver, seguir para calendario y guardar en listas propias reales. Modelo de anime, pruebas y límites: [calificaciones](docs/qa/ast-018-calificaciones.md). El calendario de fechas y las demás superficies pendientes conservan su alcance en los issues existentes.
+
+AST-023/024/028 completan selección de títulos al crear listas, añadir/quitar en listas existentes, guardado desde ficha en listas propias/compartidas e invitaciones por @usuario. Mis listas permite aceptar/rechazar; el propietario administra lectura/edición y revoca acceso. El límite de cinco participantes se valida en servidor. [Comportamiento, pruebas y límites](docs/qa/ast-028-listas-compartidas.md).

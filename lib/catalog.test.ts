@@ -167,3 +167,52 @@ test("malformed upstream bodies, wrong identities, missing keys and timeouts can
   const adult = await fetchCatalog(search, { tmdbKey: "private", fetcher: async () => Response.json({ page: 1, total_pages: 1, results: [{ ...movie, adult: true }] }) });
   assert.equal(adult.action === "search" && adult.items.length, 0);
 });
+
+test("discovery uses provider popularity without querying or registering titles", async () => {
+  const request: CatalogRequest = { action: "discover", provider: "tmdb", mediaType: "movie", language: "es-ES", page: 1 };
+  assert.deepEqual(parseCatalogRequest(request), request);
+  assert.throws(() => parseCatalogRequest({ ...request, query: "Movie" }), CatalogError);
+  assert.throws(() => parseCatalogRequest({ ...request, provider: "anilist", mediaType: "anime", page: 251 }), CatalogError);
+  assert.notEqual(catalogCacheKey(request), catalogCacheKey(search));
+  const h = harness();
+  h.backend.register = async () => { throw new Error("Browsing cannot register titles"); };
+  const first = await h.send(request);
+  assert.equal(first.status, 200);
+  assert.equal((await first.json()).data.action, "discover");
+  assert.equal((await (await h.send(request)).json()).meta.cache, "hit");
+
+  const result = await fetchCatalog({ ...request, provider: "anilist", mediaType: "anime" }, {
+    fetcher: async (_, init) => {
+      const body = JSON.parse(String(init?.body));
+      assert.match(body.query, /TRENDING_DESC/);
+      assert.deepEqual(body.variables, { page: 1 });
+      return Response.json({ data: { Page: { media: [anime], pageInfo: { hasNextPage: true } } } });
+    },
+  });
+  assert.equal(result.action, "discover");
+  assert.equal(result.items[0].name, "Cowboy Bebop");
+});
+
+test("TMDB excludes Japanese animation from both list endpoints and preserves live action and western animation", async () => {
+  const fixture = { id: 66, name: "Live action", first_air_date: "2024-01-01", adult: false, original_language: "ja", origin_country: ["JP"] };
+  const items = [
+    { ...fixture, id: 1, name: "Anime", genre_ids: [16, 18] },
+    { ...fixture, id: 2, name: "Anime coproduction", original_language: "en", genre_ids: [16] },
+    { ...fixture, id: 3, name: "Western animation", original_language: "en", origin_country: ["US"], genre_ids: [16] },
+    { ...fixture, id: 4, genre_ids: [18] },
+  ];
+  for (const action of ["search", "discover"] as const) {
+    const common = { provider: "tmdb", mediaType: "series", language: "es-ES", page: 1 } as const;
+    const request = action === "search" ? { ...common, action, query: "Animation" } : { ...common, action };
+    const result = await fetchCatalog(request, { tmdbKey: "test", fetcher: async input => {
+      const url = new URL(String(input));
+      assert.equal(url.pathname, action === "search" ? "/3/search/tv" : "/3/tv/popular");
+      assert.equal(url.searchParams.has("query"), action === "search");
+      return Response.json({ page: 1, total_pages: 2, results: items });
+    } });
+    assert.equal(result.action, action);
+    assert.deepEqual(result.items.map(item => item.externalId), ["3", "4"]);
+    assert.equal(result.items[0].animated, true);
+    assert.equal(result.hasNextPage, true);
+  }
+});

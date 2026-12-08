@@ -153,3 +153,25 @@ La sexta migración se aplicó en `fwsbpmswvlgvqaccfisc` tras un dry-run con ese
 Viendo, Por ver y Favoritas comparten el estado de la cuenta con las fichas y los conteos. Calendario lee el seguimiento de Supabase y usa la fecha de estreno disponible en la ficha. Mis listas muestra listas propias y membresías activas con conteos reales. El propietario puede editar nombre y descripción con las políticas existentes. Los estrenos de episodios siguen en AST-044 y el flujo de invitaciones en AST-028.
 
 Se validaron 59 unitarias, 195 aserciones SQL y 20 recorridos de colección en móvil y escritorio, con Auth y permisos reales locales y respuestas de proveedor de prueba. Se guardaron capturas en `evidencias/08-listas-y-seguimiento/`. GitHub confirmó cinco issues del sábado, tres del domingo y dos arrastres de catálogo como pendientes de Semana 1 antes de abrir el PR de este trabajo.
+
+
+## AST-012/014 · Descubrir y filtros
+
+Descubrir carga populares y tendencias con la consulta vacía, respeta los tipos en búsqueda y permite guardar Por ver desde la tarjeta. Las sugerencias básicas usan el tipo de una obra bien puntuada y candidatos de los proveedores. El servicio de explicaciones LLM sigue en AST-015/026.
+
+La clasificación aparta del listado TMDB la animación con los indicadores de origen documentados y, al combinar fuentes, conserva AniList ante una coincidencia de obra animada. Se activó `catalog` v3 en Supabase. Pasaron 63 unitarias, 12 recorridos locales y nueve integraciones locales. El adaptador obtuvo 20 tendencias y cuatro coincidencias de Cowboy Bebop en AniList real. Alcance y límites en `docs/qa/ast-012-descubrir-y-filtros.md`.
+
+## 2026-12-06 · AST-023/024/028 · títulos e invitaciones de listas
+
+- **Petición real:** Iván pidió resolver los issues de hoy de Semana 1. GitHub confirmó #23, #24 y #28 para el 6 de diciembre. Un agente cubrió Frontend, Backend y QA, sin subagentes ni nuevos issues.
+- **Resultado:** selección sobre borrador y creación atómica; búsqueda y cambios de títulos en listas existentes; pertenencia real desde ficha para propietario, editor y lector; invitaciones por @usuario exacto, aceptación/rechazo en Mis listas y gestión de roles/revocación. Las notas y el catálogo se conservan al quitar títulos. El guardado explícito evita que repetir una petición antigua invierta la selección.
+- **Aislamiento:** aparecieron cambios concurrentes de catálogo en el directorio compartido. Se trasladó este trabajo a `/private/tmp/astra-issues-23-24-28`, rama `28-listas-titulos-y-accesos`, sobre la base de #70 sin fusionarla. Se conservaron los cambios de catálogo y AGENTS.md en el directorio original.
+- **Validación:** 59 unitarias, 238 aserciones SQL y ocho escenarios concurrentes correctos; lint/tipos/build correctos. La regresión completa pasó 80 recorridos en móvil/escritorio con Auth/PostgREST/RLS locales reales. Las nuevas pruebas cubren selección, error de guardado, roles, aceptación/rechazo y lista llena. Los proveedores usan fixtures explícitos. Una expectativa antigua que ocultaba el nombre de toda invitación pendiente se acotó a listas activas: la nueva bandeja muestra el nombre, pero sigue sin permitir leer el contenido antes de aceptar.
+- **Límites:** comparación y detalle ampliado continúan en AST-029/025; despliegue web final en AST-053. No se usaron notas/listas alojadas de Iván para probar escrituras. No se fusionan PRs por cuenta del agente.
+
+El dry run alojado mostró únicamente `20261206000100_shared_lists.sql`. El CLI bloqueó la aplicación con `HostedMutationConsentRequiredError` y pidió confirmación antes de repetir con `--yes`; no se cambió el entorno alojado. Se completó el PR y la evidencia local antes de pedir la autorización. Tras ajustar el diálogo, pasaron los diez recorridos nuevos otra vez y se archivaron seis capturas finales en `evidencias/09-titulos-y-accesos/`.
+
+
+## 2026-12-06 · AST-023/024/028 · migración alojada autorizada
+
+Iván respondió «si autorizo la migracion». Se repitió el dry run y se aplicó únicamente `20261206000100_shared_lists.sql` en Astra-Proyecto-Final (`fwsbpmswvlgvqaccfisc`) mediante `--yes`. El historial confirmó las siete migraciones y el dry run posterior indicó que no quedaban pendientes. Consultas SQL de solo lectura verificaron las cuatro RPCs, ejecución autenticada, rechazo anónimo, `search_path` vacío y RLS activo en perfiles/listas/miembros/elementos. No se probaron escrituras sobre las listas o notas alojadas de Iván. Se actualizan QA y PR #71 para retirar el bloqueo de autorización; el PR permanece sin fusionar. El CI de la implementación `fc136e6` pasó ambos trabajos antes de esta actualización documental.

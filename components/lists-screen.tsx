@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import type { ReactNode } from "react";
 import type { PersonalSnapshot, PersonalTitle } from "@/lib/personal-collection";
 import { useDesktopRail } from "./home-dashboard";
 import styles from "./lists-overlay.module.css";
@@ -22,6 +23,8 @@ const listIconPaths = {
   film: "M4 4h16v16H4zM8 4v16M16 4v16M4 9h4m8 0h4M4 15h4m8 0h4",
   refresh: "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
   close: "m6 6 12 12M18 6 6 18",
+  share: "M16 8a3 3 0 1 0 0-.01M8 15a3 3 0 1 0 0-.01M16 22a3 3 0 1 0 0-.01M10.6 13.5l2.8-1.6M10.6 16.5l2.8 1.6",
+  users: "M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM21 20v-1a4 4 0 0 0-3-3.9M15.5 4.1a3.5 3.5 0 0 1 0 6.8",
 };
 export function ListIcon({ name }: { name: keyof typeof listIconPaths }) {
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -50,8 +53,8 @@ function ListPoster({ title }: { title: PersonalTitle }) {
 type ListRow = PersonalSnapshot["lists"][number];
 type Common = { state: PersonalSnapshot; userId: string; titlesFor: (listId: string) => PersonalTitle[] };
 
-export function ListsHub({ state, userId, titlesFor, counts, disabled, onCreate, onRefresh, onOpenList, onOpenSystem }: Common & {
-  counts: { favoritas: number; "por-ver": number; viendo: number }; disabled: boolean;
+export function ListsHub({ state, userId, titlesFor, counts, disabled, invitations, onCreate, onRefresh, onOpenList, onOpenSystem }: Common & {
+  counts: { favoritas: number; "por-ver": number; viendo: number }; disabled: boolean; invitations?: ReactNode;
   onCreate(): void; onRefresh(): void; onOpenList(id: string): void; onOpenSystem(view: "favoritas" | "por-ver" | "viendo"): void;
 }) {
   const mobile = !useDesktopRail();
@@ -77,6 +80,7 @@ export function ListsHub({ state, userId, titlesFor, counts, disabled, onCreate,
           <span className={styles.watchlistShortcut}><ListIcon name="tv" /></span><strong>Viendo</strong><small>{counts.viendo}</small>
         </button>
       </nav>
+      {invitations}
       {[{ id: "mine", title: "Mis listas", entries: own }, { id: "shared", title: "Compartidas conmigo", entries: shared }]
         .filter(({ entries }) => entries.length > 0).map(({ id, title, entries }) =>
           <section key={id} className={styles.hubSection} aria-labelledby={`lists-${id}-heading`}>
@@ -105,9 +109,10 @@ export function ListsHub({ state, userId, titlesFor, counts, disabled, onCreate,
   </section>;
 }
 
-export function ListDetail({ list, state, userId, titlesFor, score, disabled, onBack, onEdit, onOpenTitle }: Common & {
+export function ListDetail({ list, state, userId, titlesFor, score, disabled, onBack, onEdit, onOpenTitle, onAddTitles, onShare, onRemoveTitle }: Common & {
   list: ListRow; score: (id: string) => number | null; disabled: boolean;
   onBack(): void; onEdit(): void; onOpenTitle(title: PersonalTitle): void;
+  onAddTitles(): void; onShare(): void; onRemoveTitle(title: PersonalTitle): void;
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -117,6 +122,7 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
   const titles = titlesFor(list.id);
   const owner = list.owner_id === userId;
   const role = state.memberships.find(member => member.list_id === list.id)?.role;
+  const canEdit = owner || role === "editor";
   const needle = query.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("es").trim();
   const visible = titles.filter(title => title.name.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("es").includes(needle));
   const posters = titles.flatMap(title => title.posterUrl ? [title.posterUrl] : []);
@@ -137,8 +143,12 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
             onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); closeSearch(); } }} />}
           {searchOpen && <button type="button" className={styles.listSearchClose} aria-label="Cerrar búsqueda" onClick={closeSearch}><ListIcon name="close" /></button>}
         </div>}
-        {owner && <div className={styles.listActions}>
-          <details ref={actions} className={styles.listMore}
+        {canEdit && <div className={styles.listActions}>
+          <button type="button" className={`${styles.listIconButton} ${styles.listAdd}`} disabled={disabled} onClick={onAddTitles}
+            aria-label="Añadir títulos" title="Añadir títulos"><ListIcon name="add" /></button>
+          {owner && <button type="button" className={styles.listIconButton} disabled={disabled} onClick={onShare}
+            aria-label="Compartir y gestionar acceso" title="Compartir y gestionar acceso"><ListIcon name="users" /></button>}
+          {owner && <details ref={actions} className={styles.listMore}
             onKeyDown={event => {
               if (event.key !== "Escape" || !event.currentTarget.open) return;
               event.stopPropagation(); event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus();
@@ -149,7 +159,7 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
                 <ListIcon name="edit" />Editar lista
               </button>
             </div>
-          </details>
+          </details>}
         </div>}
       </div>
       <div className={styles.listMasthead}>
@@ -164,7 +174,7 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
       </div>
     </header>
     {titles.length === 0 ? <div className="astra-list-empty">
-      <strong>Esta lista está vacía</strong><p>Guarda títulos desde su ficha para encontrarlos aquí.</p>
+      <strong>Esta lista está vacía</strong><p>{canEdit ? "Añade títulos con + o guárdalos desde su ficha." : "Aún no hay títulos en esta lista."}</p>
     </div> : visible.length === 0 ? <p className="astra-list-empty"><strong>No encontramos ese título</strong></p>
       : <div className={styles.collectionItems} data-view="posters">{visible.map(title => {
         const rating = score(title.id) ?? 0;
@@ -174,6 +184,8 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
             <button type="button" className={styles.collectionTitle} aria-label={`Ver ficha de ${title.name}. ${label}`} onClick={() => onOpenTitle(title)}>
               <span className={styles.collectionArtwork}><ListPoster title={title} /></span>
             </button>
+            {canEdit && <button type="button" className="astra-list-remove" disabled={disabled} aria-label={`Quitar de la lista: ${title.name}`}
+              title="Quitar de la lista" onClick={() => onRemoveTitle(title)}><ListIcon name="close" /></button>}
             <div className={styles.posterCaption}>
               <strong aria-hidden="true">{title.name}</strong>
               {(title.year != null || rating > 0) && <div className={styles.posterMeta}>

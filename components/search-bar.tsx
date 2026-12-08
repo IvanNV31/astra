@@ -8,8 +8,8 @@ export type SearchBarHandle = { focus(): void };
 export const SearchBar = forwardRef<SearchBarHandle, {
   value: string; onChange(value: string): void; onSubmit?(value: string): void;
   history?: string[]; onClearHistory?(): void; placeholder: string; label?: string;
-  invalid?: boolean; describedBy?: string; maxLength?: number; inputId?: string;
-}>(function SearchBar({ value, onChange, onSubmit, history = [], onClearHistory, placeholder, label, invalid, describedBy, maxLength, inputId }, ref) {
+  invalid?: boolean; describedBy?: string; maxLength?: number; inputId?: string; clearLabel?: string;
+}>(function SearchBar({ value, onChange, onSubmit, history = [], onClearHistory, placeholder, label, invalid, describedBy, maxLength, inputId, clearLabel = "Limpiar búsqueda" }, ref) {
   const [open, setOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -37,7 +37,7 @@ export const SearchBar = forwardRef<SearchBarHandle, {
       <input ref={inputRef} id={inputId} type="search" value={value} onChange={event => onChange(event.target.value)} onClick={() => setOpen(true)}
         placeholder={placeholder} aria-label={label ?? placeholder} autoComplete="off" enterKeyHint="search"
         aria-invalid={invalid || undefined} aria-describedby={describedBy} maxLength={maxLength} />
-      {value && <button type="button" className="astra-search-clear" aria-label="Limpiar búsqueda" onClick={() => {
+      {value && <button type="button" className="astra-search-clear" aria-label={clearLabel} onClick={() => {
         onChange(""); inputRef.current?.focus(); setOpen(true);
       }}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>

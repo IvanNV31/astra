@@ -120,3 +120,33 @@ for (const isolation of ["read committed", "repeatable read"]) {
     }
   }
 }
+
+// AST-028: two requests for the same exact handle never duplicate a membership.
+for (const isolation of ["read committed", "repeatable read"]) {
+  const owner = randomUUID(), member = randomUUID(), list = randomUUID();
+  const handle = `qa_${member.replaceAll("-", "").slice(0, 12)}`;
+  try {
+    const setup = await sql(`insert into auth.users(id,raw_user_meta_data) values
+      ('${owner}','{}'),('${member}','{"username":"${handle}"}');
+      insert into public.lists(id,owner_id,name) values('${list}','${owner}','Invite concurrency');`);
+    assert.equal(setup.code, 0, setup.stderr);
+    const transaction = suffix => `begin isolation level ${isolation}; set local request.jwt.claim.sub='${owner}';
+      set local role authenticated; select public.invite_to_list('${list}','${handle}','editor'); ${suffix} commit;`;
+    let competing;
+    const first = await sql(transaction("select 'astra-invite-held'; select pg_sleep(1);"), {
+      marker: "astra-invite-held", onMarker() { competing = sql(transaction("")); },
+    });
+    assert.equal(first.code, 0, first.stderr); assert.ok(competing);
+    const second = await competing;
+    if (second.code !== 0) {
+      assert.match(second.stderr, /could not serialize access/);
+      const retry = await sql(transaction("")); assert.equal(retry.code, 0, retry.stderr);
+    }
+    const count = await sql(`select count(*) from public.list_members where list_id='${list}';`);
+    assert.equal(count.stdout.trim(), "1");
+    console.log(`PASS: concurrent duplicate invitations under ${isolation}`);
+  } finally {
+    const cleanup = await sql(`delete from auth.users where id in ('${owner}','${member}');`);
+    assert.equal(cleanup.code, 0, cleanup.stderr);
+  }
+}
