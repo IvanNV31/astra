@@ -23,8 +23,8 @@ const accounts = [];
 const signupPrefix = `signup-${randomUUID().slice(0, 8)}-`;
 async function cleanupRequest(operation) {
   for (let attempt = 0; attempt < 3; attempt++) {
-    const result = await operation();
-    if (!result.error) return result;
+    try { const result = await operation(); if (!result.error) return result; }
+    catch { /* Local HTTP connections can close while services reconnect. */ }
     if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
   }
   throw new Error("Local Auth test cleanup failed after three attempts");
@@ -50,10 +50,14 @@ try {
     env[`${prefix}_ID`] = account.id; env[`${prefix}_EMAIL`] = account.email; env[`${prefix}_PASSWORD`] = account.password;
   }
   run("npm", ["run", "build"], { env, stdio: "inherit" });
-  run("playwright", ["test", ...process.argv.slice(2)], { env, stdio: "inherit" });
+  run("playwright", ["test", ...process.argv.slice(2)], { env, stdio: "inherit", timeout: 600000 });
 } finally {
   // Known IDs can be removed even when a temporary listing failure occurs.
-  for (const account of accounts) await cleanupRequest(() => admin.auth.admin.deleteUser(account.id));
+  for (const account of accounts) {
+    const files = await cleanupRequest(() => admin.storage.from("avatars").list(account.id,{limit:1000}));
+    if (files.data.length) await cleanupRequest(() => admin.storage.from("avatars").remove(files.data.map(file => `${account.id}/${file.name}`)));
+    await cleanupRequest(() => admin.auth.admin.deleteUser(account.id));
+  }
   const signupIds = [];
   // Only this run's exact randomized namespace, including failed browser tests.
   for (let page = 1; ; page++) {

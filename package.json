@@ -17,7 +17,7 @@
     "db:stop": "supabase stop",
     "db:test:concurrency": "node scripts/test-db-concurrency.mjs",
     "db:types": "node scripts/generate-db-types.mjs",
-    "auth:start": "supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor",
+    "auth:start": "supabase start -x imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor",
     "test:auth": "node scripts/test-auth.mjs",
     "test:catalog": "node scripts/test-catalog.mjs",
     "qa:catalog": "node scripts/catalog-review.mjs"

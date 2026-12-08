@@ -29,3 +29,5 @@ Las capturas muestran la interfaz; los resultados de pruebas y sus límites se d
 - [09 · Títulos e invitaciones](09-titulos-y-accesos/README.md): selección de títulos, acceso por @usuario y pendientes, con cuentas locales en móvil/escritorio.
 
 - [10 · Descubrir y recomendaciones](10-descubrir/README.md) muestra sugerencias por tipo en móvil y escritorio.
+
+- [11 · Comparación y perfil editable](11-listas-comparacion-y-perfil/README.md): opiniones actualizadas en vivo, avatar privado e identidad/configuración persistidas, con servicios locales reales.

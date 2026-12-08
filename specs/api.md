@@ -20,3 +20,10 @@ Las funciones validan parámetros, identidad y permisos. Devuelven errores disti
 No se aceptan claves privilegiadas del cliente. Las peticiones de catálogo/LLM pasan por backend; sus secretos se documentan por nombre de variable, nunca por valor. Cada respuesta normalizada conserva identidad de proveedor para evitar mezclar títulos con IDs numéricos iguales.
 
 La versión final documentará rutas exactas, ejemplos de petición/respuesta y configuración real de funciones en #56.
+
+## AST-025/029/031/035 · Comparación y perfil
+
+- `get_list_detail(p_list uuid)` requiere sesión y rol propietario/miembro activo. Devuelve `list`, `role`, `participants` (`id`, `name`, `username`, `role`) y `titles` (`id`, `item`, `opinions`, `average`, `difference`, `rated_count`). Cada opinión representa el promedio personal de temporadas existentes o la nota por título. No se incluyen invitados pendientes, externos ni títulos fuera de la lista. Sin acceso: `42501`; sin notas: promedio/diferencia `null`.
+- `update_own_profile(p_name text, p_username text, p_avatar text default null, p_change_avatar boolean default false)` actualiza únicamente el perfil de `auth.uid()`. Nombre recortado de 1–40 caracteres, handle normalizado válido/único. Cuando se cambia avatar, la ruta debe existir en el bucket privado y prefijo de cuenta; `null` permite retirarlo. Conflicto de usuario: `23505`; datos/ruta inválidos: `22023`.
+- Realtime suscribe `public.list_updates` filtrado por `list_id`. El evento solo invalida: no sustituye la lectura autorizada de `get_list_detail`. `ratings` no se publica. El cliente espera la suscripción de Postgres efectiva, concilia al suscribir/reconectar y retira el canal al salir.
+- Storage: bucket privado `avatars`, PNG/JPEG/WebP hasta 2 MiB, rutas aleatorias `<uid>/<uuid>.<ext>`. Lectura mediante URL firmada corta, subida/borrado por propietario; sin permiso de sobrescritura. No se guardan URL firmadas en preferencias.
