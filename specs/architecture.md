@@ -37,4 +37,6 @@ AST-007 publica la Edge Function `catalog`: verifica Auth antes de acceder a cac
 
 AST-044 añade la acción `schedule` a la Edge Function `catalog`: episodios de la última y la próxima temporada en TMDB y emisiones con hora exacta en AniList, con la misma autenticación, límites y caché compartida (3 h). El calendario consulta solo los títulos que sigue la cuenta y agrupa por día local; las fechas sin hora no se desplazan. Requiere redesplegar `catalog` en el proyecto alojado.
 
+AST-055 completa la PWA: manifest e iconos, service worker generado en el build con caché versionada solo del shell público, aviso explícito sin conexión, actualización con consentimiento y guía de instalación en Opciones. Supabase y los proveedores nunca pasan por la caché. Detalle y funciones que requieren conexión: `docs/pwa.md`.
+
 Vercel hospeda la aplicación y Supabase el backend. Las migraciones, funciones y variables de cada entorno se versionan/documentan sin incluir secretos. El despliegue final requiere CI en verde y comprobación del recorrido principal. El diagrama final y la configuración realmente entregada se actualizan en #56.

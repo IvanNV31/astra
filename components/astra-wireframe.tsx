@@ -7,6 +7,7 @@ import { type Action, type DemoState } from "@/lib/wireframe-state";
 import { Modal } from "./ui";
 import { AuthShell } from "./auth-shell";
 import loginStyles from "./login.module.css";
+import { InstallGuide } from "./install-guide";
 import { DesktopSidePanel } from "./desktop-side-panel";
 import { runThemeWipe, type ThemePoint } from "@/lib/theme-wipe";
 import { ProfileForm, OwnAvatar } from "./profile-editor";
@@ -191,6 +192,10 @@ function Configuration({ state, onBack, onSave, onSignOut }: { state: DemoState;
       <div className="px-optlabel astra-option-label">Accesibilidad</div>
       <SettingsToggle label="Reducir movimiento" hint="Detiene las animaciones decorativas y acorta las transiciones de Astra." checked={state.preferences.reducedMotion}
         onChange={checked => onSave({ reducedMotion: checked })} />
+    </section>
+    <section className="astra-option-card" aria-labelledby="install-heading">
+      <div className="px-optlabel astra-option-label" id="install-heading">Instalar la app</div>
+      <InstallGuide />
     </section>
     <button type="button" className="astra-option-row astra-pressable" data-danger="true" onClick={onSignOut}>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" /></svg>
