@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { PersonalSnapshot, PersonalTitle } from "@/lib/personal-collection";
 import { useDesktopRail } from "./home-dashboard";
+import { ListComparison } from "./list-comparison";
 import styles from "./lists-overlay.module.css";
 
 // Hub de listas y ficha de una lista.
@@ -114,6 +115,7 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
   onBack(): void; onEdit(): void; onOpenTitle(title: PersonalTitle): void;
   onAddTitles(): void; onShare(): void; onRemoveTitle(title: PersonalTitle): void;
 }) {
+  const [comparison, setComparison] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -130,7 +132,7 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
   const fmt = (value: number) => value.toFixed(1).replace(".", ",").replace(",0", "");
 
   return <section aria-label={list.name} className={styles.pageEnter}>
-    <header className={styles.listHeading} data-search={searchOpen} data-comparison={false}>
+    <header className={styles.listHeading} data-search={searchOpen} data-comparison={comparison}>
       <span className={styles.coverAmbient} aria-hidden="true" style={{ background: DEFAULT_COVER }} />
       <div className={styles.listTopbar}>
         <button type="button" onClick={onBack} className={styles.listIconButton} aria-label="Volver a tus listas" title="Volver"><ListIcon name="back" /></button>
@@ -173,7 +175,12 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
         </div>
       </div>
     </header>
-    {titles.length === 0 ? <div className="astra-list-empty">
+    <div className="detail-actions" role="group" aria-label="Sección de la lista">
+      <button className="button" aria-pressed={!comparison} onClick={() => setComparison(false)}>Contenido</button>
+      <button className="button" aria-pressed={comparison} onClick={() => setComparison(true)}>Comparación de notas</button>
+    </div>
+    <ListComparison key={list.id} listId={list.id} showComparison={comparison} />
+    {!comparison && (titles.length === 0 ? <div className="astra-list-empty">
       <strong>Esta lista está vacía</strong><p>{canEdit ? "Añade títulos con + o guárdalos desde su ficha." : "Aún no hay títulos en esta lista."}</p>
     </div> : visible.length === 0 ? <p className="astra-list-empty"><strong>No encontramos ese título</strong></p>
       : <div className={styles.collectionItems} data-view="posters">{visible.map(title => {
@@ -195,6 +202,6 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
             </div>
           </div>
         </article>;
-      })}</div>}
+      })}</div>)}
   </section>;
 }

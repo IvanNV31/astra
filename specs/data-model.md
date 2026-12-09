@@ -35,3 +35,9 @@ No hay lectura general de perfiles ni notas ajenas. La invitación por @usuario 
 ## AST-023/024/028 · Selección e invitaciones
 
 La migración `20261206000100_shared_lists.sql` añade `create_personal_list` (lista y títulos iniciales atómicos bajo RLS), `set_list_item` (selección explícita idempotente para propietario/editor), `invite_to_list` (handle exacto, solo propietario) y `get_list_access` (invitaciones propias y miembros de listas propias). No cambia el modelo de tablas ni abre perfiles. Las invitaciones exponen solamente nombre de lista, handle del propietario y rol ofrecido; no sus títulos. El máximo de cinco participantes activos conserva el bloqueo de `membership_guard`. Pruebas y límites: `docs/qa/ast-028-listas-compartidas.md`.
+
+## AST-025/029/031/035 · Comparación y edición de perfil
+
+`get_list_detail` devuelve propietario, rol, participantes activos y opiniones acotadas a la lista. Promedia primero las temporadas de cada persona y después a las personas con nota; diferencia máxima–mínima, sin convertir ausencias en cero. `list_updates` contiene únicamente `list_id` y un contador; es la tabla publicada en Realtime, con RLS por acceso a lista. `ratings` permanece sin publicar.
+
+El bucket privado `avatars` limita MIME y tamaño a PNG/JPEG/WebP, 2 MiB, y restringe sus operaciones al prefijo de cuenta. `update_own_profile` normaliza y valida nombre/usuario y referencia de archivo. El trigger de avatar protege también escrituras directas. Las dos migraciones del 7 de diciembre y su validación están documentadas en `docs/qa/ast-025-029-031-035-semana2.md`.

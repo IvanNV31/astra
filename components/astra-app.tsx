@@ -7,6 +7,7 @@ import { activateAccount, clearPrivateState } from "@/lib/demo-store";
 import { getSupabaseClient } from "@/lib/supabase-client";
 import { CHECK_EMAIL, register, registrationError } from "@/lib/registration";
 import { PersonalCollectionProvider } from "./personal-collection";
+import { OwnProfileProvider } from "./profile-editor";
 import AstraWireframe from "./astra-wireframe";
 import { ProfileError } from "./account-profile";
 import { LoadingState } from "./ui";
@@ -26,10 +27,10 @@ export default function AstraApp() {
   const [confirmationError, setConfirmationError] = useState("");
   const [controller] = useState(() => new AuthController(getSupabaseClient()?.auth ?? null,
     { activate, clear: clearPrivateState, identity: async user => {
-      const result = await getSupabaseClient()!.from("profiles").select("id,username,display_name").eq("id", user.id).maybeSingle();
+      const result = await getSupabaseClient()!.from("profiles").select("id,username,display_name,avatar_path").eq("id", user.id).maybeSingle();
       if (result.error) throw new ProfileLoadError("unavailable");
       if (!result.data || result.data.id !== user.id) throw new ProfileLoadError("missing");
-      return { ...user, user_metadata: { ...user.user_metadata, username: result.data.username, display_name: result.data.display_name } };
+      return { ...user, user_metadata: { ...user.user_metadata, username: result.data.username, display_name: result.data.display_name, avatar_path: result.data.avatar_path } };
     } }));
   const auth = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getServerSnapshot);
   useEffect(() => controller.start(), [controller]);
@@ -55,7 +56,7 @@ export default function AstraApp() {
     window.history.replaceState(null, "", "#login");
     void controller.signOut();
   };
-  if (auth.status === "signed-in" && auth.user) return <PersonalCollectionProvider key={auth.user.id} userId={auth.user.id}><AstraWireframe onSignOut={signOut} /></PersonalCollectionProvider>;
+  if (auth.status === "signed-in" && auth.user) return <OwnProfileProvider key={auth.user.id} initial={{id:auth.user.id,display_name:auth.user.user_metadata.display_name,username:auth.user.user_metadata.username,avatar_path:auth.user.user_metadata.avatar_path ?? null}}><PersonalCollectionProvider key={auth.user.id} userId={auth.user.id}><AstraWireframe onSignOut={signOut} /></PersonalCollectionProvider></OwnProfileProvider>;
   if (auth.status === "profile-error") return <ProfileError message={auth.message}
     onRetry={() => void controller.restore(true)} onSignOut={signOut} />;
 

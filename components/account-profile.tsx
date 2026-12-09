@@ -3,7 +3,9 @@
 import { personalAverage, selectPersonalTitles, type PersonalTitle } from "@/lib/personal-collection";
 import { usePersonalCollection } from "./personal-collection";
 import { useDesktopRail } from "./home-dashboard";
-import { Avatar } from "./ui";
+import { Modal } from "./ui";
+import { useState } from "react";
+import { OwnAvatar, ProfileForm } from "./profile-editor";
 import { AuthShell } from "./auth-shell";
 import loginStyles from "./login.module.css";
 
@@ -28,6 +30,8 @@ export function AccountProfile({ name, username, onSettings, onViews, onOpenFavo
   name: string; username: string; onSettings(): void; onViews(): void; onOpenFavorites(): void; onOpenTitle(): void;
 }) {
   const desktop = useDesktopRail();
+  const [editing, setEditing] = useState(false);
+  const editor = editing && <Modal title="Editar perfil básico" onClose={() => setEditing(false)}><ProfileForm avatar /></Modal>;
   const { state } = usePersonalCollection();
   const rated = new Set(state.ratings.map(row => row.title_id));
   const favoriteIds = new Set(state.favorites.map(row => row.title_id));
@@ -71,7 +75,7 @@ export function AccountProfile({ name, username, onSettings, onViews, onOpenFavo
   if (!desktop) return <section className="pm-profile account-profile" aria-label="Mi perfil">
     <div className="pm-banner" style={{ background: BANNER }}><div className="pm-top">{actions}</div></div>
     <div className="pm-id">
-      <span className="pm-avatar-wrap"><span className="pm-avatar"><Avatar name={name} size={100} /></span></span>
+      <span className="pm-avatar-wrap"><span className="pm-avatar"><OwnAvatar name={name} className="astra-avatar astra-own-avatar-mobile" /></span></span>
       <h1 className="pm-name" tabIndex={-1}>{name}</h1>
       <p className="pm-user">@{username}</p>
     </div>
@@ -79,7 +83,7 @@ export function AccountProfile({ name, username, onSettings, onViews, onOpenFavo
       <div><b>{rated.size}</b><span>Puntuadas</span></div>
       <button type="button" onClick={onOpenFavorites}><b>{favoriteIds.size}</b><span>Favoritas</span></button>
     </div>
-    <div className="pm-btns pm-btns-single"><button type="button" onClick={onSettings}>Editar perfil</button></div>
+    <div className="pm-btns pm-btns-single"><button type="button" onClick={() => setEditing(true)}>Editar perfil</button></div>
     <section className="pm-sec">
       <div className="pm-head"><h2>Favoritas</h2>{favoriteIds.size > 0 && <button type="button" onClick={onOpenFavorites}>Ver todas</button>}</div>
       <div className="pm-top4">
@@ -90,6 +94,7 @@ export function AccountProfile({ name, username, onSettings, onViews, onOpenFavo
       </div>
     </section>
     {year}
+    {editor}
   </section>;
 
   return <section className="px-profile account-profile" aria-label="Mi perfil">
@@ -97,8 +102,8 @@ export function AccountProfile({ name, username, onSettings, onViews, onOpenFavo
       <div className="px-cover" style={{ background: BANNER }} />
       <div className="px-top-actions">{actions}</div>
       <div className="px-avatar-row">
-        <span className="px-avatar-ring"><Avatar name={name} size={92} /></span>
-        <button type="button" onClick={onSettings} className="px-edit astra-pressable">Editar perfil<span aria-hidden="true">↗</span></button>
+        <span className="px-avatar-ring"><OwnAvatar name={name} className="astra-avatar astra-own-avatar-desktop" /></span>
+        <button type="button" onClick={() => setEditing(true)} className="px-edit astra-pressable">Editar perfil<span aria-hidden="true">↗</span></button>
       </div>
       <div className="px-bio">
         <h1 className="px-name" tabIndex={-1}>{name}</h1>
@@ -116,6 +121,7 @@ export function AccountProfile({ name, username, onSettings, onViews, onOpenFavo
         : <p className="px-muted">Marca favoritas para mostrarlas aquí.</p>}
     </section>
     {year}
+    {editor}
   </section>;
 }
 

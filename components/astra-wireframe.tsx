@@ -4,11 +4,12 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { ArrowRight, CalendarDays, Check, Compass, Grid2X2, Home, List, UserRound, X } from "lucide-react";
 import { dispatch, getSnapshot, serverState, subscribe } from "@/lib/demo-store";
 import { type Action, type DemoState } from "@/lib/wireframe-state";
-import { Avatar, Modal } from "./ui";
+import { Modal } from "./ui";
 import { AuthShell } from "./auth-shell";
 import loginStyles from "./login.module.css";
 import { DesktopSidePanel } from "./desktop-side-panel";
 import { runThemeWipe, type ThemePoint } from "@/lib/theme-wipe";
+import { ProfileForm, OwnAvatar } from "./profile-editor";
 import { AccountProfile } from "./account-profile";
 import { PersonalCollection } from "./personal-collection";
 import { PersonalCalendar } from "./personal-calendar";
@@ -154,7 +155,7 @@ function AstraTabBar({ active, name, onChange }: { active: string; name: string;
     {NAV.map(({ id, label }) => <button key={id} type="button" className="astra-nav-button" aria-label={label} title={label}
       aria-current={active === id ? "page" : undefined} onClick={() => onChange(id)}>
       <span className="astra-nav-icon">{id === "perfil"
-        ? <span className="astra-nav-avatar"><Avatar name={name} size={22} /></span>
+        ? <span className="astra-nav-avatar"><OwnAvatar name={name} className="astra-avatar astra-own-avatar-nav" decorative /></span>
         : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">{NAV_ICONS[id]}</svg>}</span>
       <span className="astra-nav-label">{label}</span>
     </button>)}
@@ -179,9 +180,7 @@ function Configuration({ state, onBack, onSave, onSignOut }: { state: DemoState;
     <h1 className="astra-screen-title" tabIndex={-1}>Opciones</h1>
     <section className="astra-option-card">
       <div className="px-optlabel astra-option-label">Tu perfil</div>
-      <label className="field">Nombre<input value={state.preferences.name} maxLength={40} required autoComplete="name" readOnly /></label>
-      <label className="field">Usuario<span className="username-input"><span aria-hidden="true">@</span><input aria-label="Usuario" value={state.preferences.username} minLength={3} maxLength={20} required autoComplete="username" autoCapitalize="none" readOnly /></span></label>
-      <p className="form-hint">La edición del perfil estará disponible próximamente.</p>
+      <ProfileForm />
     </section>
     <section className="astra-option-card">
       <div className="px-optlabel astra-option-label">Apariencia</div>
