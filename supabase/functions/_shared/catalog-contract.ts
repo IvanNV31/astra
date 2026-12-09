@@ -6,7 +6,7 @@ export type CatalogRequest = {
   provider: CatalogProvider;
   mediaType: CatalogMediaType;
   language: CatalogLanguage;
-} & ({ action: "search"; query: string; page: number } | { action: "discover"; page: number } | { action: "detail"; id: string });
+} & ({ action: "search"; query: string; page: number } | { action: "discover"; page: number } | { action: "detail"; id: string } | { action: "schedule"; id: string });
 
 export interface CatalogTitle {
   provider: CatalogProvider;
@@ -37,9 +37,20 @@ export interface CatalogRegistration {
   ratingMode: "title" | "season";
   seasons: { id: string; externalId: string; number: number | null; name: string; episodeCount: number | null }[];
 }
+// AST-044: public release data for one title. TMDB gives calendar dates without time
+// (kept as dates); AniList gives an instant (airingAt) that the client shows in its own time zone.
+export interface CatalogScheduleEvent {
+  kind: "episode" | "release";
+  date: string; // YYYY-MM-DD; for instants, the UTC day (the client recalculates the local day).
+  airingAt: string | null; // ISO instant when the provider publishes an exact time.
+  season: number | null;
+  episode: number | null;
+  name: string | null;
+}
 export type CatalogData =
   | { action: "search" | "discover"; items: CatalogTitle[]; page: number; hasNextPage: boolean }
-  | { action: "detail"; item: CatalogTitle; registration?: CatalogRegistration };
+  | { action: "detail"; item: CatalogTitle; registration?: CatalogRegistration }
+  | { action: "schedule"; id: string; status: string | null; events: CatalogScheduleEvent[] };
 export interface CatalogResponse {
   data: CatalogData;
   meta: { provider: CatalogProvider; language: CatalogLanguage; cache: "hit" | "miss"; expiresAt: string };

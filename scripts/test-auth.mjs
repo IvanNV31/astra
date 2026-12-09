@@ -50,7 +50,7 @@ try {
     env[`${prefix}_ID`] = account.id; env[`${prefix}_EMAIL`] = account.email; env[`${prefix}_PASSWORD`] = account.password;
   }
   run("npm", ["run", "build"], { env, stdio: "inherit" });
-  // The mobile + desktop suite exceeds four minutes in CI; keep each test's own timeout.
+  // La suite E2E completa (móvil + escritorio) supera el límite general de 240 s.
   run("playwright", ["test", ...process.argv.slice(2)], { env, stdio: "inherit", timeout: 900000 });
 } finally {
   // Known IDs can be removed even when a temporary listing failure occurs.

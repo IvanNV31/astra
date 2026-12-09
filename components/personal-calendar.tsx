@@ -2,39 +2,37 @@
 
 import { useState } from "react";
 import type { PersonalTitle } from "@/lib/personal-collection";
+import { eventLabel, type AgendaEntry } from "@/lib/release-calendar";
 import { CatalogInformation } from "./catalog-search";
-import { followedTitles, PersonalFeedback, usePersonalCollection } from "./personal-collection";
+import { PersonalFeedback, useReleaseAgenda } from "./personal-collection";
 import { PosterFill } from "./ui";
 
-// Calendario mensual con agenda. Cada título seguido aporta su
-// fecha de estreno; los recordatorios y «Mis planes» quedan fuera de la entrega.
+// AST-044: calendario mensual con agenda de episodios y estrenos reales (TMDB/AniList vía
+// el proxy de catálogo con caché) de los títulos que sigue la cuenta. Sin planes, ni push.
 const LOCALE = "es-ES";
+const UPCOMING_DAYS = 20;
 const isoDay = (y: number, m: number, d: number) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 const parse = (iso: string) => new Date(`${iso}T00:00:00`);
 const formatDate = (iso: string) => new Intl.DateTimeFormat(LOCALE, { weekday: "long", day: "numeric", month: "long" }).format(parse(iso));
 const weekdays = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(LOCALE, { weekday: "short" }).format(new Date(2024, 0, 8 + i)));
+const kindLabel = (title: PersonalTitle) => title.mediaType === "movie" ? "Película" : title.mediaType === "anime" ? "Anime" : "Serie";
 
 export function PersonalCalendar({ navigate }: { navigate: (view: string) => void }) {
-  const { state } = usePersonalCollection();
+  const { state, following, followed, timeZone, loader, agenda } = useReleaseAgenda();
   const today = new Date();
   const todayIso = isoDay(today.getFullYear(), today.getMonth(), today.getDate());
   const [cursor, setCursor] = useState(() => ({ y: today.getFullYear(), m: today.getMonth() }));
   const [selectedState, setSelected] = useState<string | null | undefined>(undefined);
   const [opened, setOpened] = useState<PersonalTitle | null>(null);
 
-  const loading = state.status === "loading";
-  const following = followedTitles(state);
-  const followed = state.titles.filter(title => following.has(title.id));
-  const entries = followed.filter(title => title.releaseDate).sort((a, b) => a.releaseDate!.localeCompare(b.releaseDate!) || a.name.localeCompare(b.name, "es"));
-  const byDate = new Map<string, PersonalTitle[]>();
-  for (const title of entries) byDate.set(title.releaseDate!, [...(byDate.get(title.releaseDate!) ?? []), title]);
-  const listDates = [...byDate.keys()];
+  const byDate = agenda.byDay;
+  const loading = state.status === "loading" || (agenda.pending > 0 && agenda.days.length === 0);
   const monthPrefix = isoDay(cursor.y, cursor.m, 1).slice(0, 7);
-  const monthDates = listDates.filter(date => date.startsWith(monthPrefix));
+  const monthDates = agenda.days.filter(date => date.startsWith(monthPrefix));
   // Al abrir un mes se elige el estreno más cercano, salvo que el usuario ya eligiera otro día.
   const selected = selectedState === undefined ? monthDates.find(date => date >= todayIso) ?? monthDates[0] ?? null : selectedState;
   const activeSelected = selected?.startsWith(monthPrefix) ? selected : null;
-  const visibleDates = activeSelected ? [activeSelected] : listDates.filter(date => date >= todayIso);
+  const visibleDates = activeSelected ? [activeSelected] : agenda.days.filter(date => date >= todayIso).slice(0, UPCOMING_DAYS);
   const visibleCount = visibleDates.reduce((total, date) => total + (byDate.get(date)?.length ?? 0), 0);
   const monthCount = monthDates.reduce((total, date) => total + (byDate.get(date)?.length ?? 0), 0);
 
@@ -49,13 +47,13 @@ export function PersonalCalendar({ navigate }: { navigate: (view: string) => voi
   };
   const goToday = () => { setCursor({ y: today.getFullYear(), m: today.getMonth() }); setSelected(todayIso); };
 
-  const renderEntry = (title: PersonalTitle) => <article className={`ac-entry${title.mediaType === "movie" ? " is-movie" : ""}`} key={title.id}>
-    <button type="button" className="ac-entry-open" onClick={() => setOpened(title)} aria-label={`Ver ficha de ${title.name}`}>
+  const renderEntry = ({ key, title, event, time }: AgendaEntry<PersonalTitle>) => <article className={`ac-entry${title.mediaType === "movie" ? " is-movie" : ""}`} key={key}>
+    <button type="button" className="ac-entry-open" onClick={() => setOpened(title)} aria-label={`Ver ficha de ${title.name} · ${eventLabel(event, title.mediaType)}`}>
       <span className="ac-poster" aria-hidden="true"><PosterFill url={title.posterUrl} title={title.name} /></span>
       <span className="ac-entry-copy">
-        <span className="ac-entry-meta"><span className="ac-episode-tag">Estreno</span><span>{title.mediaType === "movie" ? "Película" : title.mediaType === "anime" ? "Anime" : "Serie"}</span></span>
+        <span className="ac-entry-meta"><span className="ac-episode-tag">{eventLabel(event, title.mediaType)}</span><span>{kindLabel(title)}</span>{time && <time dateTime={event.airingAt ?? undefined}>{time}</time>}</span>
         <strong>{title.name}</strong>
-        <span className="ac-episode-name">{title.genres.slice(0, 2).join(" · ") || "Estreno del título"}</span>
+        <span className="ac-episode-name">{event.name || title.genres.slice(0, 2).join(" · ") || "Estreno del título"}</span>
       </span>
       <span className="ac-open-arrow" aria-hidden="true">↗</span>
     </button>
@@ -66,7 +64,7 @@ export function PersonalCalendar({ navigate }: { navigate: (view: string) => voi
       <div>
         <span className="astra-eyebrow">Tu próxima sesión</span>
         <h1 tabIndex={-1}>Calendario</h1>
-        <p>Estrenos de los títulos que sigues.</p>
+        <p>Episodios y estrenos de los títulos que sigues. Horas en tu zona ({timeZone}).</p>
       </div>
     </header>
     <PersonalFeedback />
@@ -76,10 +74,14 @@ export function PersonalCalendar({ navigate }: { navigate: (view: string) => voi
       <span aria-hidden="true">↗</span>
     </button>
 
-    {!loading && entries.length === 0 ? <section className="ac-empty">
+    {agenda.failed.length > 0 && <div className="catalog-errors">
+      <p role="alert">No pudimos consultar las fechas de {agenda.failed.length === 1 ? agenda.failed[0].name : `${agenda.failed.length} títulos`}. El resto del calendario sigue disponible.</p>
+      <button type="button" onClick={() => loader.retry(agenda.failed)}>Reintentar fechas</button>
+    </div>}
+    {!loading && agenda.days.length === 0 ? <section className="ac-empty">
       <span className="ac-empty-icon" aria-hidden="true">▦</span>
       <h2>Tu calendario está vacío</h2>
-      <p>{followed.length ? "Los títulos que sigues aún no tienen fecha de estreno confirmada." : "Abre una serie o anime y actívale «Seguir para calendario»."}</p>
+      <p>{followed.length ? agenda.pending ? "Consultando fechas…" : "Los títulos que sigues aún no tienen fechas confirmadas." : "Abre una serie o anime y actívale «Seguir para calendario»."}</p>
     </section> : <div className="ac-layout">
       <section className="ac-month" aria-label={new Intl.DateTimeFormat(LOCALE, { month: "long", year: "numeric" }).format(new Date(cursor.y, cursor.m, 1))}>
         <div className="ac-month-header">
@@ -97,17 +99,17 @@ export function PersonalCalendar({ navigate }: { navigate: (view: string) => voi
           const dayEntries = byDate.get(iso) ?? [];
           return <button type="button" key={index} className={`ac-day${dayEntries.length ? " has-events" : ""}${iso < todayIso ? " is-past" : ""}`}
             aria-pressed={iso === selected} aria-current={iso === todayIso ? "date" : undefined}
-            aria-label={`${formatDate(iso)}${dayEntries.length ? ` · ${dayEntries.length} estrenos` : ""}`}
+            aria-label={`${formatDate(iso)}${dayEntries.length ? ` · ${dayEntries.length} ${dayEntries.length === 1 ? "evento" : "eventos"}` : ""}`}
             onClick={() => setSelected(iso === selected ? null : iso)}>
             <span>{day}</span>
             <span className="ac-day-dots" aria-hidden="true">
-              {dayEntries.some(title => title.mediaType !== "movie") && <i />}
-              {dayEntries.some(title => title.mediaType === "movie") && <i className="is-movie" />}
+              {dayEntries.some(entry => entry.title.mediaType !== "movie") && <i />}
+              {dayEntries.some(entry => entry.title.mediaType === "movie") && <i className="is-movie" />}
             </span>
           </button>;
         })}</div>
         <div className="ac-legend"><span><i />Series</span><span><i className="is-movie" />Películas</span><span className="ac-today-key">hoy</span></div>
-        <div className="ac-month-summary"><strong>{loading ? "…" : monthCount}</strong><span>estrenos este mes</span></div>
+        <div className="ac-month-summary"><strong>{loading ? "…" : monthCount}</strong><span>episodios y estrenos este mes</span></div>
       </section>
 
       <section className="ac-agenda" aria-labelledby="calendar-agenda-heading">
@@ -134,6 +136,11 @@ export function PersonalCalendar({ navigate }: { navigate: (view: string) => voi
         </div>}
       </section>
     </div>}
+    {!loading && agenda.undated.length > 0 && <section className="ac-undated" aria-labelledby="calendar-undated-heading">
+      <h2 id="calendar-undated-heading">Sin fecha confirmada</h2>
+      <p>El proveedor aún no publica próximos episodios o estrenos para estos títulos.</p>
+      <ul>{agenda.undated.map(title => <li key={title.id}><button type="button" onClick={() => setOpened(title)} aria-label={`Ver ficha de ${title.name}`}>{title.name}<small>{kindLabel(title)}</small></button></li>)}</ul>
+    </section>}
     {opened && <CatalogInformation key={opened.id} item={opened} onClose={() => setOpened(null)} />}
   </div>;
 }

@@ -1,6 +1,8 @@
 "use client";
-import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode, type FormEvent } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode, type FormEvent } from "react";
 import { getSupabaseClient } from "@/lib/supabase-client";
+import { requestCatalog, CatalogRequestError } from "@/lib/catalog-client";
+import { buildAgenda, ReleaseScheduleLoader } from "@/lib/release-calendar";
 import { PersonalCollectionController, personalAverage, listValues, selectPersonalTitles, type PersonalTitle } from "@/lib/personal-collection";
 import { CatalogInformation } from "./catalog-search";
 import { ListDetail, ListsHub } from "./lists-screen";
@@ -10,10 +12,31 @@ import { HomeDashboard } from "./home-dashboard";
 import { ListAccessDialog, ListTitleSearch, PendingInvitations, type DraftTitle } from "./list-tools";
 
 const PersonalContext = createContext<PersonalCollectionController | null>(null);
+const ScheduleContext = createContext<ReleaseScheduleLoader | null>(null);
 export function PersonalCollectionProvider({ userId, children }: { userId: string; children: ReactNode }) {
   const [controller] = useState(() => new PersonalCollectionController(userId, getSupabaseClient()!));
+  // Los horarios se cargan una vez por cuenta y se comparten entre el calendario y el panel lateral.
+  const [schedules] = useState(() => new ReleaseScheduleLoader((request, signal) => {
+    const client = getSupabaseClient();
+    return client ? requestCatalog(client, request, signal) : Promise.reject(new CatalogRequestError());
+  }));
   useEffect(() => { void controller.refresh(); return () => controller.dispose(); }, [controller]);
-  return <PersonalContext.Provider value={controller}>{children}</PersonalContext.Provider>;
+  useEffect(() => () => schedules.dispose(), [schedules]);
+  return <PersonalContext.Provider value={controller}><ScheduleContext.Provider value={schedules}>{children}</ScheduleContext.Provider></PersonalContext.Provider>;
+}
+/** Agenda de episodios y estrenos reales de los títulos que sigue esta cuenta (AST-044). */
+export function useReleaseAgenda() {
+  const { state } = usePersonalCollection();
+  const loader = useContext(ScheduleContext);
+  if (!loader) throw new Error("Release agenda requires a verified account");
+  const schedules = useSyncExternalStore(loader.subscribe, loader.getSnapshot, loader.getSnapshot);
+  const timeZone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, []);
+  const following = followedTitles(state);
+  const followed = state.titles.filter(title => following.has(title.id));
+  const followedKey = followed.map(title => title.id).sort().join(",");
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- followedKey captures the set of followed titles.
+  useEffect(() => { loader.ensure(followed); }, [loader, followedKey]);
+  return { state, following, followed, timeZone, loader, agenda: buildAgenda(followed, schedules, timeZone) };
 }
 export function usePersonalCollection() {
   const controller = useContext(PersonalContext);

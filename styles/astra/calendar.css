@@ -156,3 +156,11 @@
 .ac-agenda-loading { display: grid; gap: 4px; padding: 6px 0 4px; }
 .ac-agenda-loading > .astra-spinner { justify-self: center; margin: 6px 0 10px; }
 .ac-agenda-loading-row { display: flex; align-items: center; gap: 16px; padding: 14px 18px; }
+.ac-entry-meta time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.ac-undated { margin-top: 32px; padding-top: 22px; border-top: 1px solid var(--border); }
+.ac-undated h2 { margin: 0; font-size: 1.125rem; font-weight: var(--title-weight); letter-spacing: var(--title-tracking); }
+.ac-undated p { margin: 6px 0 14px; color: var(--muted); font-size: .875rem; }
+.ac-undated ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ac-undated button { display: inline-flex; align-items: baseline; gap: 8px; min-height: 40px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 999px; color: var(--text); background: var(--surface); font: 650 .8125rem var(--font-sans, system-ui); cursor: pointer; }
+.ac-undated button small { color: var(--muted); font-weight: 500; }
+.ac-undated button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

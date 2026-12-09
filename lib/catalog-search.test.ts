@@ -89,7 +89,7 @@ test("popular discovery and typed search share filters and clear predictably", a
   const calls: CatalogRequest[] = [];
   const controller = new CatalogSearchController(async request => {
     calls.push(request);
-    assert.ok(request.action !== "detail");
+    assert.ok(request.action === "search" || request.action === "discover");
     return { ...response({ ...request, action: "search", query: "fixture" }), data: { action: request.action, items: [item(request)], page: request.page, hasNextPage: false } };
   }, 0);
   controller.browseIfIdle(); await until(() => controller.getSnapshot().status === "ready");
