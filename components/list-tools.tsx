@@ -31,10 +31,10 @@ export function ListTitleSearch({ listId, draft = [], onDraft }: { listId?: stri
     finally { if (!requestAbort.signal.aborted) setBusy(false); if (abort.current === requestAbort) abort.current = null; }
   }
   return <>
-    <p className="form-hint">{listId ? "Cada cambio se guarda en esta lista." : "La selección se guardará al crear la lista."}</p>
-    {!listId && !!draft.length && <ul className="draft-titles" aria-label="Títulos seleccionados">{draft.map(title => <li key={title.id}><span>{title.item.name}</span><button type="button" className="text-button" disabled={busy} onClick={() => onDraft?.(draft.filter(row => row.id !== title.id))}>Quitar {title.item.name}</button></li>)}</ul>}
-    {busy && <p role="status">Comprobando título…</p>}
-    {error && <p role="alert">{error}</p>}
+    <p className="astra-sheet-sub">{listId ? "Cada cambio se guarda en esta lista." : "La selección se guardará al crear la lista."}</p>
+    {!listId && !!draft.length && <ul className="draft-titles" aria-label="Títulos seleccionados">{draft.map(title => <li key={title.id}><span>{title.item.name}</span><button type="button" className="astra-sheet-link" disabled={busy} onClick={() => onDraft?.(draft.filter(row => row.id !== title.id))}>Quitar {title.item.name}</button></li>)}</ul>}
+    {busy && <p className="personal-notice" role="status">Comprobando título…</p>}
+    {error && <div className="catalog-errors"><p role="alert">{error}</p></div>}
     <PersonalFeedback />
     <CatalogSearch controller={search} selection={{ choose: item => void choose(item), selected, busy: busy || state.busy || state.status !== "ready" }} />
   </>;
@@ -48,36 +48,43 @@ export function ListAccessDialog({ listId, onClose }: { listId: string; onClose:
   const disabled = state.busy || state.status !== "ready";
   const owns = state.lists.some(list => list.id === listId && list.owner_id === controller.userId);
   return <Modal title="Compartir y gestionar acceso" onClose={onClose}><div className="list-access">
-    <p>Hasta 5 participantes activos, incluyéndote. Los invitados deben aceptar en Mis listas.</p>
-    <p className="form-hint">Lectura permite consultar y puntuar personalmente. Edición también permite añadir y quitar títulos. Solo tú administras los accesos.</p>
+    <p className="astra-sheet-sub">Hasta 5 participantes activos, incluyéndote. Los invitados deben aceptar en Tus listas.</p>
+    <p className="astra-sheet-hint">Lectura permite consultar y puntuar personalmente. Edición también permite añadir y quitar títulos. Solo tú administras los accesos.</p>
     <PersonalFeedback />
     {owns ? <>
-      <p>{1 + members.filter(member => member.status === "active").length} de 5 participantes activos</p>
+      <div className="astra-sheet-label">{1 + members.filter(member => member.status === "active").length} de 5 participantes activos</div>
       <form onSubmit={event => { event.preventDefault(); const handle = username.trim().replace(/^@/, "").toLowerCase();
         if (!/^[a-z0-9_]{3,20}$/.test(handle)) { setValidation("Escribe un @usuario válido de 3 a 20 letras, números o guion bajo."); return; }
         setValidation(""); void controller.invite(listId, handle, role).then(saved => { if (saved) setUsername(""); });
       }}>
-        <label className="field">@usuario<input autoComplete="off" maxLength={21} value={username} onChange={event => setUsername(event.target.value)} required /></label>
-        <label className="field">Acceso<select value={role} onChange={event => setRole(event.target.value as "viewer" | "editor")}><option value="viewer">Lectura</option><option value="editor">Edición</option></select></label>
-        {validation && <p role="alert">{validation}</p>}
-        <button className="button primary" disabled={disabled}>Enviar invitación</button>
+        <label className="astra-sheet-field">@usuario<input autoComplete="off" maxLength={21} value={username} onChange={event => setUsername(event.target.value)} required /></label>
+        <label className="astra-sheet-field">Acceso<select value={role} onChange={event => setRole(event.target.value as "viewer" | "editor")}><option value="viewer">Lectura</option><option value="editor">Edición</option></select></label>
+        {validation && <p role="alert" className="astra-sheet-error">{validation}</p>}
+        <button className="astra-sheet-primary astra-pressable" disabled={disabled}>Enviar invitación</button>
       </form>
-      <h3>Participantes e invitaciones</h3>
+      <div className="astra-sheet-label">Participantes e invitaciones</div>
       {members.length ? <ul className="list-members">{members.map(member => <li key={member.user_id}>
         <strong>@{member.username}</strong><span>{member.status === "active" ? "Activo" : "Invitación pendiente"}</span>
-        <label>Acceso de @{member.username}<select disabled={disabled} value={member.role} onChange={event => void controller.membership(listId, member.user_id, event.target.value as "viewer" | "editor")}><option value="viewer">Lectura</option><option value="editor">Edición</option></select></label>
-        <button className="button" disabled={disabled} onClick={() => void controller.membership(listId, member.user_id, "remove")}>{member.status === "invited" ? "Cancelar invitación" : "Retirar acceso"} a @{member.username}</button>
-      </li>)}</ul> : <p>Aún no has invitado a nadie.</p>}
-    </> : <p>Esta lista ya no está disponible para administrar.</p>}
+        <label className="astra-sheet-field">Acceso de @{member.username}<select disabled={disabled} value={member.role} onChange={event => void controller.membership(listId, member.user_id, event.target.value as "viewer" | "editor")}><option value="viewer">Lectura</option><option value="editor">Edición</option></select></label>
+        <button type="button" className="astra-sheet-secondary astra-pressable" disabled={disabled} onClick={() => void controller.membership(listId, member.user_id, "remove")}>{member.status === "invited" ? "Cancelar invitación" : "Retirar acceso"} a @{member.username}</button>
+      </li>)}</ul> : <p className="astra-sheet-sub">Aún no has invitado a nadie.</p>}
+    </> : <p className="astra-sheet-sub">Esta lista ya no está disponible para administrar.</p>}
   </div></Modal>;
 }
 export function PendingInvitations() {
   const { controller, state } = usePersonalCollection();
-  return <section className="section" aria-label="Invitaciones pendientes"><h2>Invitaciones pendientes ({state.invitations.length})</h2>
-    {state.invitations.length ? <ul className="list-members">{state.invitations.map(invitation => <li key={invitation.list_id}>
-      <strong>{invitation.name}</strong><span>De @{invitation.owner_username} · {invitation.role === "editor" ? "Edición" : "Lectura"}</span>
-      <div className="detail-actions"><button className="button primary" disabled={state.busy} onClick={() => void controller.membership(invitation.list_id, controller.userId, "accept")}>Aceptar {invitation.name}</button>
-        <button className="button" disabled={state.busy} onClick={() => void controller.membership(invitation.list_id, controller.userId, "remove")}>Rechazar {invitation.name}</button></div>
-    </li>)}</ul> : <p className="form-hint">No tienes invitaciones pendientes.</p>}
+  if (!state.invitations.length) return null;
+  return <section className="astra-invitations" aria-label="Invitaciones pendientes">
+    <h2>Invitaciones pendientes ({state.invitations.length})</h2>
+    <ul>{state.invitations.map(invitation => <li key={invitation.list_id}>
+      <span className="astra-invitation-art" aria-hidden="true">{Array.from(invitation.name.trim())[0]?.toLocaleUpperCase()}</span>
+      <span className="astra-invitation-info"><strong>{invitation.name}</strong><small>De @{invitation.owner_username} · {invitation.role === "editor" ? "Edición" : "Lectura"}</small></span>
+      <span className="astra-invitation-actions">
+        <button type="button" className="astra-sheet-primary astra-pressable" disabled={state.busy} aria-label={`Aceptar ${invitation.name}`}
+          onClick={() => void controller.membership(invitation.list_id, controller.userId, "accept")}>Aceptar</button>
+        <button type="button" className="astra-sheet-secondary astra-pressable" disabled={state.busy} aria-label={`Rechazar ${invitation.name}`}
+          onClick={() => void controller.membership(invitation.list_id, controller.userId, "remove")}>Rechazar</button>
+      </span>
+    </li>)}</ul>
   </section>;
 }

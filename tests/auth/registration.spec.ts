@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
+import { greeting, logout } from "./helpers";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const mailpit = process.env.ASTRA_MAILPIT_URL!;
@@ -16,8 +17,8 @@ async function fill(page: Page, input: ReturnType<typeof fixture>) {
   await page.goto("/#registro");
   await expect(page.getByRole("heading", { name: "Crear cuenta", exact: true })).toBeVisible();
   await page.getByLabel("Nombre", { exact: true }).fill("Registro QA");
-  await page.getByLabel("@usuario", { exact: true }).fill(input.username);
-  await page.getByLabel("Correo", { exact: true }).fill(input.email);
+  await page.getByLabel("Nombre de usuario", { exact: true }).fill(input.username);
+  await page.getByLabel("Email", { exact: true }).fill(input.email);
   await page.getByLabel("Contraseña", { exact: true }).fill(password);
 }
 async function userByEmail(email: string) {
@@ -59,7 +60,7 @@ test("register → actual email confirmation → session → database profile", 
   expect((await admin.from("profiles").update({ display_name: "Perfil real QA" }).eq("id", user!.id)).error).toBeNull();
   const link = await confirmation(input.email);
   await page.goto(link);
-  await expect(page.getByRole("heading", { name: "Hola, Perfil." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: greeting("Perfil") })).toBeVisible();
   await expect.poll(() => page.url()).not.toContain("access_token");
   await page.goto("/#perfil");
   await expect(page.getByRole("heading", { name: "Perfil real QA", exact: true })).toBeVisible();
@@ -68,8 +69,7 @@ test("register → actual email confirmation → session → database profile", 
   await expect(page.getByRole("heading", { name: "Perfil real QA", exact: true })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("profile.png"), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.getByRole("button", { name: "Abrir configuración", exact: true }).click();
-  await page.getByRole("button", { name: "Cerrar sesión", exact: true }).first().click();
+  await logout(page);
   await page.goto(link); // The real provider rejects reuse of a one-time confirmation link.
   await expect(page.getByRole("alert").filter({ hasText: /enlace no es válido|caducado/ })).toBeVisible();
   expect(page.url()).not.toContain("error_description");
@@ -91,7 +91,7 @@ test("occupied username and invalid fields cannot leave orphan accounts", async 
   expect(duplicate.error).not.toBeNull(); expect(await userByEmail(input.email)).toBeUndefined();
   const invalid = await client.auth.signUp({ email: input.email, password, options: { data: { username: "bad!" } } });
   expect(invalid.error).not.toBeNull(); expect(await userByEmail(input.email)).toBeUndefined();
-  await page.getByLabel("@usuario", { exact: true }).fill("bad!");
+  await page.getByLabel("Nombre de usuario", { exact: true }).fill("bad!");
   await page.getByLabel("Contraseña", { exact: true }).fill("short");
   expect(await page.locator("form").evaluate((form: HTMLFormElement) => form.checkValidity())).toBe(false);
 });
@@ -101,7 +101,7 @@ test("signup connection failure preserves entered identity, clears password, and
   await context.setOffline(true);
   await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: /comprobar|conectar/ })).toBeVisible();
-  await expect(page.getByLabel("Correo", { exact: true })).toHaveValue(input.email);
+  await expect(page.getByLabel("Email", { exact: true })).toHaveValue(input.email);
   await expect(page.getByLabel("Contraseña", { exact: true })).toHaveValue("");
   await context.setOffline(false);
   await page.getByLabel("Contraseña", { exact: true }).fill(password);

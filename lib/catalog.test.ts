@@ -216,3 +216,55 @@ test("TMDB excludes Japanese animation from both list endpoints and preserves li
     assert.equal(result.hasNextPage, true);
   }
 });
+test("schedule: TMDB series reads last and next season episodes without shifting date-only air dates", async () => {
+  const paths: string[] = [];
+  const fetcher: Fetcher = async input => {
+    const url = new URL(String(input)); paths.push(url.pathname);
+    assert.equal(url.searchParams.get("api_key"), "only-server");
+    if (url.pathname === "/3/tv/77") return Response.json({ id: 77, name: "Serie", status: "Returning Series", first_air_date: "2020-01-10",
+      last_episode_to_air: { season_number: 2, episode_number: 3 }, next_episode_to_air: { season_number: 3, episode_number: 1 } });
+    if (url.pathname === "/3/tv/77/season/2") return Response.json({ episodes: [{ season_number: 2, episode_number: 3, air_date: "2026-11-20", name: "Final" }] });
+    if (url.pathname === "/3/tv/77/season/3") return Response.json({ episodes: [{ season_number: 3, episode_number: 2, air_date: "2026-12-17", name: "Dos" },
+      { season_number: 3, episode_number: 1, air_date: "2026-12-10", name: "Uno" }, { season_number: 3, episode_number: 3, air_date: null, name: "Sin fecha" }] });
+    return new Response(null, { status: 404 });
+  };
+  const result = await fetchCatalog({ action: "schedule", provider: "tmdb", mediaType: "series", id: "77", language: "es-ES" }, { fetcher, tmdbKey: "only-server" });
+  assert.deepEqual(paths, ["/3/tv/77", "/3/tv/77/season/2", "/3/tv/77/season/3"]);
+  assert.equal(result.action, "schedule"); if (result.action !== "schedule") return;
+  assert.equal(result.status, "Returning Series");
+  assert.deepEqual(result.events.map(event => [event.date, event.airingAt, event.season, event.episode]),
+    [["2026-11-20", null, 2, 3], ["2026-12-10", null, 3, 1], ["2026-12-17", null, 3, 2]]);
+  const movieSchedule = await fetchCatalog({ action: "schedule", provider: "tmdb", mediaType: "movie", id: "593", language: "es-ES" }, { tmdbKey: "k", fetcher: async () => Response.json(movie) });
+  assert.deepEqual(movieSchedule.action === "schedule" && movieSchedule.events, [{ kind: "release", date: "1972-03-20", airingAt: null, season: null, episode: null, name: null }]);
+  const unannounced = await fetchCatalog({ action: "schedule", provider: "tmdb", mediaType: "movie", id: "593", language: "es-ES" }, { tmdbKey: "k", fetcher: async () => Response.json({ ...movie, release_date: "" }) });
+  assert.deepEqual(unannounced.action === "schedule" && unannounced.events, []);
+});
+test("schedule: AniList returns exact instants from a bounded window and rejects foreign media", async () => {
+  let sent: { query: string; variables: { id: number; from: number } } | undefined;
+  const now = Date.parse("2026-12-09T12:00:00Z");
+  const request: CatalogRequest = { action: "schedule", provider: "anilist", mediaType: "anime", id: "21", language: "es-ES" };
+  const result = await fetchCatalog(request, { now: () => now, fetcher: async (_input, init) => {
+    sent = JSON.parse(String(init?.body));
+    return Response.json({ data: { Media: { id: 21, status: "RELEASING", startDate: { year: 1999, month: 10, day: 20 } },
+      Page: { airingSchedules: [{ mediaId: 21, airingAt: 1765335600, episode: 1160 }] } } });
+  } });
+  assert.equal(sent?.variables.id, 21); assert.equal(sent?.variables.from, now / 1000 - 60 * 86400);
+  assert.deepEqual(result.action === "schedule" && result.events, [{ kind: "episode", date: "2025-12-10", airingAt: "2025-12-10T03:00:00.000Z", season: null, episode: 1160, name: null }]);
+  await assert.rejects(fetchCatalog(request, { fetcher: async () => Response.json({ data: { Media: { id: 21 }, Page: { airingSchedules: [{ mediaId: 99, airingAt: 1, episode: 1 }] } } }) }), CatalogError);
+  await assert.rejects(fetchCatalog(request, { fetcher: async () => Response.json({ data: { Media: null, Page: { airingSchedules: [] } } }) }), (error: unknown) => error instanceof CatalogError && error.code === "title_not_found");
+});
+test("schedule requests are validated, cached under their own key and never register titles", async () => {
+  const h = harness();
+  const schedule = { action: "schedule", provider: "anilist", mediaType: "anime", id: "21", language: "es-ES" } as const;
+  assert.deepEqual(parseCatalogRequest(schedule), schedule);
+  for (const invalid of [{ ...schedule, id: "21/x" }, { ...schedule, query: "x" }, { ...schedule, mediaType: "series" }]) assert.throws(() => parseCatalogRequest(invalid), CatalogError);
+  assert.equal(catalogCacheKey(schedule), "v1:schedule:anime:21");
+  let registered = false;
+  h.backend.register = async () => { registered = true; throw new Error("not expected"); };
+  h.reply(() => Response.json({ data: { Media: { id: 21, status: "RELEASING" }, Page: { airingSchedules: [] } } }));
+  const first = await h.send(schedule); assert.equal(first.status, 200);
+  const body = await first.json(); assert.equal(body.data.action, "schedule"); assert.equal(body.meta.cache, "miss");
+  assert.equal(Date.parse(body.meta.expiresAt) - Date.parse("2026-12-03T12:00:00Z"), 10800 * 1000);
+  assert.equal((await (await h.send(schedule)).json()).meta.cache, "hit");
+  assert.equal(h.stats().calls, 1); assert.equal(registered, false);
+});

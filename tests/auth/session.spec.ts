@@ -1,23 +1,20 @@
 import { test, expect, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import { fillSignIn, greeting, logout as signOut, navigate } from "./helpers";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 if (!["localhost", "127.0.0.1"].includes(new URL(url).hostname)) throw new Error("Local Auth tests only");
 const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
 const accounts = {
-  a: { id: process.env.ASTRA_AUTH_A_ID!, email: process.env.ASTRA_AUTH_A_EMAIL!, password: process.env.ASTRA_AUTH_A_PASSWORD!, heading: "Hola, Ana." },
-  b: { id: process.env.ASTRA_AUTH_B_ID!, email: process.env.ASTRA_AUTH_B_EMAIL!, password: process.env.ASTRA_AUTH_B_PASSWORD!, heading: "Hola, Bruno." },
+  a: { id: process.env.ASTRA_AUTH_A_ID!, email: process.env.ASTRA_AUTH_A_EMAIL!, password: process.env.ASTRA_AUTH_A_PASSWORD!, heading: greeting("Ana") },
+  b: { id: process.env.ASTRA_AUTH_B_ID!, email: process.env.ASTRA_AUTH_B_EMAIL!, password: process.env.ASTRA_AUTH_B_PASSWORD!, heading: greeting("Bruno") },
 };
 async function login(page: Page, who: "a" | "b" = "a") {
-  await page.getByLabel("Correo", { exact: true }).fill(accounts[who].email);
-  await page.getByLabel("Contraseña", { exact: true }).fill(accounts[who].password);
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page.getByRole("heading", { name: accounts[who].heading, exact: true })).toBeVisible();
+  await fillSignIn(page, accounts[who].email, accounts[who].password);
+  await expect(page.getByRole("heading", { name: accounts[who].heading })).toBeVisible();
 }
 async function logout(page: Page) {
-  await page.getByRole("button", { name: "Abrir configuración", exact: true }).click();
-  await page.getByRole("button", { name: "Cerrar sesión", exact: true }).first().click();
-  await expect(page.getByRole("heading", { name: "Iniciar sesión", exact: true })).toBeVisible();
+  await signOut(page);
   await page.screenshot({ path: test.info().outputPath("login.png"), fullPage: true });
 }
 async function privateKeys(page: Page) {
@@ -36,9 +33,9 @@ test("private destinations have no anonymous bypass or private initial HTML", as
 
 test("invalid credentials show a Spanish error and password is not retained", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Correo", { exact: true }).fill(accounts.a.email);
+  await page.getByLabel("Email", { exact: true }).fill(accounts.a.email);
   await page.getByLabel("Contraseña", { exact: true }).fill("Incorrect-test-password!");
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "El correo o la contraseña" })).toBeVisible();
   await expect(page.getByLabel("Contraseña", { exact: true })).toHaveValue("");
   await expect(page.locator(".sidebar")).toHaveCount(0);
@@ -71,9 +68,9 @@ test("submitting shows progress while a delayed request still reaches real Auth"
     await route.continue();
   });
   await page.goto("/");
-  await page.getByLabel("Correo", { exact: true }).fill(accounts.a.email);
+  await page.getByLabel("Email", { exact: true }).fill(accounts.a.email);
   await page.getByLabel("Contraseña", { exact: true }).fill(accounts.a.password);
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click();
   await expect(page.getByRole("button", { name: /Entrando/ })).toBeDisabled();
   await expect(page.getByLabel("Contraseña", { exact: true })).toBeDisabled();
   await expect(page.getByRole("heading", { name: accounts.a.heading })).toBeVisible();
@@ -81,15 +78,15 @@ test("submitting shows progress while a delayed request still reaches real Auth"
 
 test("switching accounts never transfers a private preview or open dialog", async ({ page }) => {
   await page.goto("/"); await login(page);
-  await page.getByRole("button", { name: /^Mis listas/ }).first().click();
-  await page.getByRole("button", { name: "Nueva lista", exact: true }).click();
+  await navigate(page, "Listas");
+  await page.getByRole("button", { name: "Nueva lista", exact: true }).first().click();
   await page.getByLabel("Nombre de la lista", { exact: true }).fill("Privada de Ana QA");
   await page.getByRole("button", { name: "Crear lista", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Privada de Ana QA", exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Privada de Ana QA", exact: true })).toBeVisible();
   await logout(page); await login(page, "b");
-  await page.getByRole("button", { name: /^Mis listas/ }).first().click();
+  await navigate(page, "Listas");
   await expect(page.getByText("Privada de Ana QA", { exact: true })).toHaveCount(0);
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   expect((await privateKeys(page)).some(key => key.includes(accounts.a.id))).toBe(false);
@@ -99,12 +96,12 @@ test("offline sign-out clears local access and offline sign-in reports a recover
   await page.goto("/"); await login(page);
   await context.setOffline(true); await logout(page);
   expect(await privateKeys(page)).toEqual([]);
-  await page.getByLabel("Correo", { exact: true }).fill(accounts.a.email);
+  await page.getByLabel("Email", { exact: true }).fill(accounts.a.email);
   await page.getByLabel("Contraseña", { exact: true }).fill(accounts.a.password);
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: /conexión|conectar/ })).toBeVisible();
   await context.setOffline(false);
-  await expect(page.getByRole("button", { name: "Entrar", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Iniciar sesión", exact: true })).toBeEnabled();
   await login(page);
 });
 

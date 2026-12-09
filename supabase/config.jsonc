@@ -54,5 +54,5 @@
   "edge_runtime": {
     "enabled": true
   },
-  "functions": { "catalog": { "verify_jwt": true } }
+  "functions": { "catalog": { "verify_jwt": true }, "recommendations": { "verify_jwt": true } }
 }

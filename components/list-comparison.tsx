@@ -4,8 +4,9 @@ import { ListComparisonController, type ComparedTitle } from "@/lib/list-compari
 import { personalScore } from "@/lib/personal-collection";
 import { getSupabaseClient } from "@/lib/supabase-client";
 import { usePersonalCollection } from "./personal-collection";
-import { Modal, LoadingState } from "./ui";
-import { CatalogPoster } from "./catalog-search";
+import { Modal, LoadingState, PosterFill } from "./ui";
+import type { CatalogTitle } from "@/lib/catalog-client";
+function CatalogPoster({ item }: { item: CatalogTitle; decorative?: boolean }) { return <div className="catalog-poster" aria-hidden="true"><PosterFill url={item.posterUrl} title={item.name} /></div>; }
 export function ListComparison({ listId, showComparison }: { listId: string; showComparison: boolean }) {
   const { controller: collection,state: personal } = usePersonalCollection();
   const [controller] = useState(()=>new ListComparisonController(listId,collection.userId,getSupabaseClient()!,()=>void collection.refreshIfReady()));

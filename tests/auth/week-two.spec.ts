@@ -1,4 +1,5 @@
 import { test,expect,type Page } from "@playwright/test";
+import { fillSignIn, tabBar } from "./helpers";
 import { createClient } from "@supabase/supabase-js";
 import type { CatalogTitle,CatalogRegistration } from "../../supabase/functions/_shared/catalog-contract";
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -31,8 +32,8 @@ test.afterEach(async()=>{
 });
 test.afterAll(async()=>{for(const value of fixtures) expect((await admin.from("titles").delete().eq("id",value.registration.id)).error).toBeNull();});
 async function login(page:Page,letter="A",view="perfil") {
- await page.goto(`/#${view}`);await page.getByLabel("Correo",{exact:true}).fill(process.env[`ASTRA_AUTH_${letter}_EMAIL`]!);await page.getByLabel("Contraseña",{exact:true}).fill(process.env[`ASTRA_AUTH_${letter}_PASSWORD`]!);await page.getByRole("button",{name:"Entrar",exact:true}).click();
- await expect(page.locator(".topbar")).toBeVisible();
+ await page.goto(`/#${view}`);await fillSignIn(page,process.env[`ASTRA_AUTH_${letter}_EMAIL`]!,process.env[`ASTRA_AUTH_${letter}_PASSWORD`]!);
+ await expect(tabBar(page)).toBeVisible();
 }
 async function client(letter:string) {
  const value=createClient(url,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -81,13 +82,13 @@ test("profile identity and private avatar persist, then avatar removal and simpl
  await expect(dialog.getByRole("status")).toHaveText("Perfil guardado");await page.keyboard.press("Escape");
  await expect(page.getByRole("region",{name:"Mi perfil"}).getByRole("heading",{name:"Ana Renovada",exact:true})).toBeVisible();await expect(page.getByRole("region",{name:"Mi perfil"}).getByLabel("Avatar de Ana Renovada",{exact:true})).toBeVisible();
  await page.reload();await expect(page.getByRole("region",{name:"Mi perfil"}).getByText(`@${handle}`,{exact:true})).toBeVisible();await expect(page.getByRole("region",{name:"Mi perfil"}).getByLabel("Avatar de Ana Renovada",{exact:true})).toBeVisible();
- await expect.poll(()=>page.getByRole("region",{name:"Mi perfil"}).locator(".account-avatar img").evaluate((image:HTMLImageElement)=>image.naturalWidth)).toBe(32);
+ await expect.poll(()=>page.getByRole("region",{name:"Mi perfil"}).locator(".astra-avatar img").evaluate((image:HTMLImageElement)=>image.naturalWidth)).toBe(32);
  const profile=(await admin.from("profiles").select("avatar_path").eq("id",id()).single()).data!;const other=await client("B");expect((await other.storage.from("avatars").createSignedUrl(profile.avatar_path!,60)).error).not.toBeNull();
  await other.storage.from("avatars").remove([profile.avatar_path!]);expect((await admin.storage.from("avatars").download(profile.avatar_path!)).error).toBeNull();await other.auth.signOut();
  await page.screenshot({path:test.info().outputPath("edited-profile.png"),fullPage:true});
  await page.getByRole("button",{name:"Editar perfil",exact:true}).click();await dialog.getByRole("button",{name:"Quitar avatar",exact:true}).click();await dialog.getByRole("button",{name:"Guardar perfil",exact:true}).click();await expect(dialog.getByRole("status")).toHaveText("Perfil guardado");await page.keyboard.press("Escape");
- await page.getByRole("button",{name:"Abrir configuración",exact:true}).click();await page.getByLabel("Nombre",{exact:true}).fill("Ana Configurada");await page.getByRole("button",{name:"Guardar perfil",exact:true}).click();await expect(page.getByRole("status").filter({hasText:"Perfil guardado"})).toBeVisible();
- await page.getByRole("button",{name:"Oscuro",exact:true}).click();await page.getByRole("switch",{name:"Reducir movimiento",exact:false}).check();await page.reload();
+ await page.getByRole("button",{name:"Opciones",exact:true}).click();await page.getByLabel("Nombre",{exact:true}).fill("Ana Configurada");await page.getByRole("button",{name:"Guardar perfil",exact:true}).click();await expect(page.getByRole("status").filter({hasText:"Perfil guardado"})).toBeVisible();
+ await page.getByRole("switch",{name:"Modo oscuro",exact:true}).click();await expect(page.locator(".astra")).toHaveAttribute("data-theme","dark");await page.getByRole("switch",{name:"Reducir movimiento",exact:false}).check();await page.reload();
  await expect(page.getByLabel("Nombre",{exact:true})).toHaveValue("Ana Configurada");await expect(page.locator(".astra")).toHaveAttribute("data-theme","dark");await expect(page.getByRole("switch",{name:"Reducir movimiento",exact:false})).toBeChecked();
  await page.screenshot({path:test.info().outputPath("simple-settings.png"),fullPage:true});
 });

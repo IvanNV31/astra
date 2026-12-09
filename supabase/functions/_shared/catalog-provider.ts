@@ -1,4 +1,4 @@
-import type { CatalogData, CatalogRequest, CatalogTitle } from "./catalog-contract.ts";
+import type { CatalogData, CatalogRequest, CatalogScheduleEvent, CatalogTitle } from "./catalog-contract.ts";
 
 export class CatalogError extends Error {
   status: number;
@@ -154,9 +154,88 @@ function anilistTitle(value: unknown): CatalogTitle {
     sourceUrl: `https://anilist.co/anime/${externalId}`,
   };
 }
-export async function fetchCatalog(request: CatalogRequest, options: { fetcher?: Fetcher; tmdbKey?: string; timeoutMs?: number } = {}): Promise<CatalogData> {
+export const ANILIST_SCHEDULE = `query AstraSchedule($id: Int!, $from: Int!) {
+  Media(id: $id, type: ANIME, isAdult: false) { id status startDate { year month day } }
+  Page(page: 1, perPage: 50) { airingSchedules(mediaId: $id, airingAt_greater: $from, sort: TIME) { mediaId airingAt episode } }
+}`;
+const SCHEDULE_LIMIT = 120;
+const SCHEDULE_PAST_DAYS = 60;
+function scheduleEvents(events: CatalogScheduleEvent[]): CatalogScheduleEvent[] {
+  const seen = new Set<string>();
+  return events.filter(event => {
+    const key = `${event.kind}:${event.season}:${event.episode}:${event.airingAt ?? event.date}`;
+    if (seen.has(key)) return false;
+    seen.add(key); return true;
+  }).sort((a, b) => (a.airingAt ?? a.date).localeCompare(b.airingAt ?? b.date) || (a.episode ?? 0) - (b.episode ?? 0)).slice(0, SCHEDULE_LIMIT);
+}
+async function fetchSchedule(request: CatalogRequest & { action: "schedule" }, options: { fetcher: Fetcher; tmdbKey?: string; timeoutMs: number; now: number }): Promise<CatalogData> {
+  const { fetcher, timeoutMs } = options;
+  if (request.provider === "tmdb") {
+    if (!options.tmdbKey) throw new CatalogError(503, "provider_not_configured", "El catálogo de películas y series aún no está configurado.");
+    const tmdb = (path: string) => {
+      const url = new URL(`https://api.themoviedb.org/3/${path}`);
+      url.searchParams.set("api_key", options.tmdbKey!);
+      url.searchParams.set("language", request.language);
+      return providerJson(fetcher, url, { headers: { accept: "application/json" } }, timeoutMs).then(object);
+    };
+    if (request.mediaType === "movie") {
+      const body = await tmdb(`movie/${request.id}`);
+      if (body.adult === true) throw new CatalogError(404, "title_not_found", "No encontramos ese título en el catálogo.");
+      if (id(body.id) !== request.id) throw unavailable();
+      const release = date(body.release_date);
+      return { action: "schedule", id: request.id, status: text(body.status),
+        events: release ? [{ kind: "release", date: release, airingAt: null, season: null, episode: null, name: null }] : [] };
+    }
+    const body = await tmdb(`tv/${request.id}`);
+    if (body.adult === true) throw new CatalogError(404, "title_not_found", "No encontramos ese título en el catálogo.");
+    if (id(body.id) !== request.id) throw unavailable();
+    // Only the season that aired last and the one that airs next are relevant to a release calendar.
+    const seasonNumbers = [...new Set([body.last_episode_to_air, body.next_episode_to_air]
+      .map(value => value && typeof value === "object" ? count((value as ObjectValue).season_number) : null)
+      .filter((value): value is number => value !== null))].slice(0, 2);
+    const events: CatalogScheduleEvent[] = [];
+    for (const number of seasonNumbers) {
+      const season = await tmdb(`tv/${request.id}/season/${number}`);
+      for (const value of Array.isArray(season.episodes) ? season.episodes : []) {
+        const episode = object(value);
+        const airDate = date(episode.air_date);
+        if (airDate) events.push({ kind: "episode", date: airDate, airingAt: null, season: count(episode.season_number) ?? number,
+          episode: count(episode.episode_number), name: text(episode.name) });
+      }
+    }
+    const premiere = date(body.first_air_date);
+    if (!events.length && premiere) events.push({ kind: "release", date: premiere, airingAt: null, season: null, episode: null, name: null });
+    return { action: "schedule", id: request.id, status: text(body.status), events: scheduleEvents(events) };
+  }
+  const from = Math.floor(options.now / 1000) - SCHEDULE_PAST_DAYS * 86400;
+  const body = object(await providerJson(fetcher, "https://graphql.anilist.co", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({ query: ANILIST_SCHEDULE, variables: { id: Number(request.id), from } }) }, timeoutMs));
+  if (Array.isArray(body.errors) && body.errors.length) {
+    if (body.errors.some(value => object(value).status === 404)) throw new CatalogError(404, "title_not_found", "No encontramos ese anime en el proveedor.");
+    if (body.errors.some(value => object(value).status === 429)) throw new CatalogError(429, "provider_rate_limited", "El proveedor alcanzó su límite temporal.", 60);
+    throw unavailable();
+  }
+  const data = object(body.data);
+  if (data.Media === null) throw new CatalogError(404, "title_not_found", "No encontramos ese anime en el proveedor.");
+  const media = object(data.Media);
+  if (id(media.id) !== request.id) throw unavailable();
+  const events: CatalogScheduleEvent[] = array(object(data.Page).airingSchedules).map(value => {
+    const node = object(value);
+    const seconds = count(node.airingAt);
+    if (id(node.mediaId) !== request.id || seconds === null || seconds > 8_000_000_000) throw unavailable();
+    const instant = new Date(seconds * 1000).toISOString();
+    return { kind: "episode", date: instant.slice(0, 10), airingAt: instant, season: null, episode: count(node.episode), name: null };
+  });
+  const start = media.startDate ? object(media.startDate) : {};
+  const premiere = count(start.year) && count(start.month) && count(start.day)
+    ? date(`${start.year}-${String(start.month).padStart(2, "0")}-${String(start.day).padStart(2, "0")}`) : null;
+  if (!events.length && premiere) events.push({ kind: "release", date: premiere, airingAt: null, season: null, episode: null, name: null });
+  return { action: "schedule", id: request.id, status: text(media.status), events: scheduleEvents(events) };
+}
+export async function fetchCatalog(request: CatalogRequest, options: { fetcher?: Fetcher; tmdbKey?: string; timeoutMs?: number; now?: () => number } = {}): Promise<CatalogData> {
   const fetcher = options.fetcher ?? fetch;
   const timeoutMs = options.timeoutMs ?? 8000;
+  if (request.action === "schedule") return fetchSchedule(request, { fetcher, tmdbKey: options.tmdbKey, timeoutMs, now: (options.now ?? Date.now)() });
   if (request.provider === "tmdb") {
     if (!options.tmdbKey) throw new CatalogError(503, "provider_not_configured", "El catálogo de películas y series aún no está configurado.");
     const media = request.mediaType === "series" ? "tv" : "movie";

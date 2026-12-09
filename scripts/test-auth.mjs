@@ -42,7 +42,7 @@ try {
   // No privileged variable is exported to browser code. Only the local public key is bundled.
   const env = { ...process.env,
     NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publicKey,
-    ASTRA_AUTH_TESTS_LOCAL: "1", ASTRA_PORT: "4174", ASTRA_LOCAL_AUTH_ADMIN_KEY: adminKey,
+    ASTRA_AUTH_TESTS_LOCAL: "1", ASTRA_PORT: process.env.ASTRA_AUTH_TEST_PORT || "4174", ASTRA_LOCAL_AUTH_ADMIN_KEY: adminKey,
     ASTRA_SIGNUP_PREFIX: signupPrefix, ASTRA_MAILPIT_URL: output.MAILPIT_URL,
   };
   for (const account of accounts) {
@@ -50,7 +50,8 @@ try {
     env[`${prefix}_ID`] = account.id; env[`${prefix}_EMAIL`] = account.email; env[`${prefix}_PASSWORD`] = account.password;
   }
   run("npm", ["run", "build"], { env, stdio: "inherit" });
-  run("playwright", ["test", ...process.argv.slice(2)], { env, stdio: "inherit", timeout: 600000 });
+  // La suite E2E completa (móvil + escritorio) supera el límite general de 240 s.
+  run("playwright", ["test", ...process.argv.slice(2)], { env, stdio: "inherit", timeout: 900000 });
 } finally {
   // Known IDs can be removed even when a temporary listing failure occurs.
   for (const account of accounts) {

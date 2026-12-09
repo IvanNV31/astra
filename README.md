@@ -18,6 +18,8 @@ AST-007 añade el backend real de búsqueda/detalle TMDB y AniList, con sesión,
 
 AST-013 conecta Descubrir al backend con debounce, cancelación, páginas por proveedor, errores parciales e historial de sesión. Abre información real con póster y metadatos; las acciones personales y la colección conservan sus issues. [Pruebas y comprobación alojada](docs/qa/ast-013-busqueda.md), [capturas](evidencias/06-busqueda/README.md).
 
+AST-015/026 usa historial real, candidatos del catálogo y una Edge Function con Gemini en su cuota gratuita. Al agotarse la cuota, o mientras no haya clave, muestra recomendaciones normales por tipo/género, identificadas como una selección sin IA. Mantiene Otra selección, ficha y Por ver. La IA requiere `GEMINI_API_KEY` de un proyecto Google AI Studio en Free tier, sin activar facturación. [Contrato, configuración, límites y validación](docs/recommendations.md).
+
 ## Ejecutar
 
 Requiere Node.js 24 o posterior.
