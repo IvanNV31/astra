@@ -13,7 +13,8 @@ function fixture(request: CatalogRequest, id = "1"): CatalogTitle {
     genres: ["Drama"], providerScore: 7.5, providerVoteCount: 20, status: null, episodeCount: null, seasonCount: null, runtimeMinutes: 120, seasons: [], sourceUrl: "https://www.themoviedb.org/movie/1" };
 }
 function payload(request: CatalogRequest, ids = ["1"], hasNextPage = false): CatalogResponse {
-  return { data: request.action === "detail" ? { action: "detail", item: fixture(request, request.id) } : { action: request.action, items: ids.map(id => fixture(request, id)), page: request.page, hasNextPage },
+  return { data: request.action === "detail" ? { action: "detail", item: fixture(request, request.id) }
+    : request.action === "schedule" ? { action: "schedule", id: request.id, status: null, events: [] } : { action: request.action, items: ids.map(id => fixture(request, id)), page: request.page, hasNextPage },
     meta: { provider: request.provider, language: request.language, cache: "miss", expiresAt: "2026-12-05T00:00:00Z" } };
 }
 async function mockCatalog(page: Page, handle: (request: CatalogRequest) => Promise<{ status?: number; body: unknown }> | { status?: number; body: unknown }, simulateBrowse = false) {

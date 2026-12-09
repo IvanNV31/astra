@@ -36,8 +36,13 @@ async function catalog(page: Page) {
   await page.route(url => url.pathname === "/functions/v1/catalog", async route => {
     const request = route.request().postDataJSON();
     const match = fixtures.find(value => value.item.mediaType === request.mediaType && value.item.externalId === request.id);
-    await route.fulfill({ json: { data: request.action === "detail" ? { action: "detail", ...match } : { action: request.action, items: fixtures.filter(value => value.item.mediaType === request.mediaType).map(value => value.item), page: request.page, hasNextPage: false }, meta: { provider: request.provider, language: request.language, cache: "miss", expiresAt: "2026-12-05T00:00:00Z" } } });
+    await route.fulfill({ json: { data: request.action === "schedule" ? schedule(request.mediaType, request.id) : request.action === "detail" ? { action: "detail", ...match } : { action: request.action, items: fixtures.filter(value => value.item.mediaType === request.mediaType).map(value => value.item), page: request.page, hasNextPage: false }, meta: { provider: request.provider, language: request.language, cache: "miss", expiresAt: "2026-12-05T00:00:00Z" } } });
   });
+}
+// Horarios simulados del proxy: la serie tiene episodio próximo, el resto no publica fechas.
+function schedule(mediaType: string, id: string) {
+  return { action: "schedule", id, status: null, events: mediaType === "series"
+    ? [{ kind: "episode", date: upcoming, airingAt: null, season: 2, episode: 1, name: "Regreso" }] : [] };
 }
 const desktopRail = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
 const detail = (page: Page) => page.locator("dialog.astra-detail");
@@ -276,7 +281,7 @@ test("Viendo and calendar share real following independently of Por ver and rati
   await page.getByRole("button", { name: "Ver calendario", exact: true }).click();
   // La agenda abre en el estreno más cercano del mes o en «Próximos».
   const agenda = page.locator("section.ac-agenda");
-  await expect(agenda.getByRole("button", { name: "Ver ficha de Serie de prueba", exact: true })).toBeVisible();
+  await expect(agenda.getByRole("button", { name: "Ver ficha de Serie de prueba · Estreno T2", exact: true })).toBeVisible();
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({ path: test.info().outputPath("calendario-seguimiento.png"), fullPage: true });
   await page.getByRole("button", { name: /^Viendo ahora/ }).click();
@@ -286,6 +291,53 @@ test("Viendo and calendar share real following independently of Por ver and rati
   await expect(page.getByRole("heading", { name: "Tu calendario está vacío" })).toBeVisible();
   await navigate(page, "Inicio");
   await expect(tile(page, "Serie de prueba")).toBeVisible();
+});
+
+test("calendar shows real schedules per account, retries failures, changes month and reflects unfollowing", async ({ page }) => {
+  await catalog(page);
+  const airing = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000); airing.setUTCHours(15, 0, 0, 0);
+  let animeCalls = 0;
+  await page.route(url => url.pathname === "/functions/v1/catalog", async route => {
+    const request = route.request().postDataJSON();
+    if (request.action !== "schedule" || request.mediaType !== "anime") { await route.fallback(); return; }
+    if (++animeCalls === 1) { await route.fulfill({ status: 503, json: { error: { code: "provider_unavailable", message: "x" } } }); return; }
+    await route.fulfill({ json: { data: { action: "schedule", id: request.id, status: "RELEASING", events: [{ kind: "episode", date: airing.toISOString().slice(0, 10), airingAt: airing.toISOString(), season: null, episode: 7, name: null }] },
+      meta: { provider: request.provider, language: request.language, cache: "miss", expiresAt: "2026-12-10T00:00:00Z" } } });
+  });
+  for (const { registration } of fixtures) expect((await admin.from("collection_states").upsert({ user_id: process.env.ASTRA_AUTH_A_ID!, title_id: registration.id, is_following: true })).error).toBeNull();
+  await login(page); await navigate(page, "Calendario");
+  const agenda = page.locator("section.ac-agenda");
+  await expect(agenda.getByRole("button", { name: "Ver ficha de Serie de prueba · Estreno T2", exact: true })).toBeVisible();
+  // La película seguida no tiene fecha publicada; el anime falla y se reintenta sin perder el resto.
+  await expect(page.getByRole("region", { name: "Sin fecha confirmada" }).getByRole("button", { name: "Ver ficha de Árbol de prueba", exact: true })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "No pudimos consultar las fechas de Anime de prueba" })).toBeVisible();
+  await page.getByRole("button", { name: "Reintentar fechas", exact: true }).click();
+  const animeEntry = page.getByRole("button", { name: "Ver ficha de Anime de prueba · Episodio 7", exact: true });
+  if (!await animeEntry.isVisible()) await page.getByRole("button", { name: "Ver próximos", exact: true }).click();
+  await expect(animeEntry).toBeVisible();
+  await expect(animeEntry.locator("time")).toHaveText(/^\d{2}:\d{2}$/);
+  await expect(page.getByRole("alert").filter({ hasText: "No pudimos consultar las fechas" })).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath("calendario-real.png"), fullPage: true });
+  // Un mes lejano no tiene eventos; elegir un día vacío lo comunica.
+  for (let step = 0; step < 6; step++) await page.getByRole("button", { name: "Mes siguiente", exact: true }).click();
+  await expect(page.locator(".ac-month-summary strong")).toHaveText("0");
+  await page.locator(".ac-day").first().click();
+  await expect(page.getByRole("heading", { name: "Sin estrenos por aquí" })).toBeVisible();
+  await page.getByRole("button", { name: "hoy", exact: true }).click();
+  // Abrir la ficha desde el evento y dejar de seguir la serie la retira del calendario.
+  await page.getByRole("button", { name: "Ver próximos", exact: true }).click();
+  await agenda.getByRole("button", { name: "Ver ficha de Serie de prueba · Estreno T2", exact: true }).click();
+  const watching = detail(page).getByRole("button", { name: "Viendo", exact: true });
+  await expect(watching).toHaveAttribute("aria-pressed", "true");
+  await watching.click();
+  await expect(watching).toHaveAttribute("aria-pressed", "false");
+  await close(page);
+  await expect(agenda.getByRole("button", { name: /^Ver ficha de Serie de prueba/ })).toHaveCount(0);
+  await expect(animeEntry).toBeVisible();
+  // Otra cuenta no ve los títulos seguidos de la primera.
+  await logout(page); await login(page, "B"); await navigate(page, "Calendario");
+  await expect(page.getByRole("heading", { name: "Tu calendario está vacío" })).toBeVisible();
+  await expect(page.getByText("Abre una serie o anime y actívale «Seguir para calendario».")).toBeVisible();
 });
 
 test("Tus listas shows only active sharing and owner edits survive reload and refresh", async ({ page, context }) => {

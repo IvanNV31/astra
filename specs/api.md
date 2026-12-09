@@ -13,7 +13,8 @@ Contrato de integración. El esquema/RLS de #6 está aplicado y #4 implementa in
 | list-invite / respond | Lista y @usuario o respuesta | Invitación/membresía autorizada, límite de participantes atómico |
 | list-ratings | ID de lista | Participantes autorizados, notas, promedios y máxima–mínima |
 | recommendations | Sesión y parámetros limitados | Candidatos verificables con explicaciones estructuradas del LLM |
-| calendar | Sesión e intervalo de fechas | Eventos de los títulos seguidos de la cuenta; fechas y zona horaria |
+| catalog-schedule (`action: "schedule"`) | Sesión, proveedor, tipo e ID externo | Episodios de la última y la próxima temporada (TMDB, fecha sin hora) o emisiones con instante exacto desde 60 días atrás (AniList); estreno si no hay episodios. Caché compartida de 3 h y mismos límites que catálogo; no registra títulos |
+| calendar | Seguimientos propios (RLS) + `catalog-schedule` por título | El cliente agrupa por día local: los instantes se convierten a la zona horaria del navegador y las fechas sin hora no se desplazan. Cada cuenta solo consulta los títulos que sigue |
 
 Las funciones validan parámetros, identidad y permisos. Devuelven errores distinguibles de validación, falta de sesión, acceso denegado, límite, proveedor no disponible y timeout. Una respuesta vacía no equivale a un error ni a una puntuación de cero.
 

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { CatalogRequest, CatalogResponse, CatalogTitle } from "../supabase/functions/_shared/catalog-contract.ts";
+import type { CatalogRequest, CatalogResponse, CatalogScheduleEvent, CatalogTitle } from "../supabase/functions/_shared/catalog-contract.ts";
 
-export type { CatalogRequest, CatalogResponse, CatalogTitle } from "../supabase/functions/_shared/catalog-contract.ts";
+export type { CatalogRequest, CatalogResponse, CatalogScheduleEvent, CatalogTitle } from "../supabase/functions/_shared/catalog-contract.ts";
 const MESSAGES: Record<string, string> = { unauthorized: "Tu sesión ha caducado. Vuelve a iniciar sesión.", invalid_request: "Revisa el texto de la búsqueda.",
   provider_not_configured: "El catálogo de películas y series no está disponible ahora.", title_not_found: "Este título ya no está disponible.",
   provider_timeout: "La consulta tardó demasiado. Puedes volver a intentarlo.", provider_rate_limited: "El proveedor alcanzó su límite temporal.",
@@ -21,6 +21,15 @@ function validTitle(value: unknown, request: CatalogRequest): value is CatalogTi
   return item.provider === request.provider && item.mediaType === request.mediaType && /^[1-9][0-9]*$/.test(item.externalId)
     && typeof item.name === "string" && !!item.name.trim() && Array.isArray(item.genres) && Array.isArray(item.seasons);
 }
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+function validEvent(value: unknown): value is CatalogScheduleEvent {
+  if (!value || typeof value !== "object") return false;
+  const event = value as CatalogScheduleEvent;
+  return (event.kind === "episode" || event.kind === "release") && typeof event.date === "string" && DAY.test(event.date)
+    && (event.airingAt === null || (typeof event.airingAt === "string" && Number.isFinite(Date.parse(event.airingAt))))
+    && (event.season === null || Number.isSafeInteger(event.season)) && (event.episode === null || Number.isSafeInteger(event.episode))
+    && (event.name === null || typeof event.name === "string");
+}
 export async function requestCatalog(client: Pick<SupabaseClient, "functions">, request: CatalogRequest, signal?: AbortSignal): Promise<CatalogResponse> {
   const result = await client.functions.invoke<CatalogResponse>("catalog", { body: request, signal, timeout: 15000 });
   if (signal?.aborted) throw new DOMException("Query cancelled", "AbortError");
@@ -39,8 +48,10 @@ export async function requestCatalog(client: Pick<SupabaseClient, "functions">, 
   }
   const value = result.data;
   if (!value || value.meta?.provider !== request.provider || value.meta?.language !== request.language || value.data?.action !== request.action) throw new CatalogRequestError();
-  if (value.data.action !== "detail") {
-    if (request.action === "detail" || value.data.page !== request.page || typeof value.data.hasNextPage !== "boolean"
+  if (value.data.action === "schedule") {
+    if (request.action !== "schedule" || value.data.id !== request.id || !Array.isArray(value.data.events) || !value.data.events.every(validEvent)) throw new CatalogRequestError();
+  } else if (value.data.action !== "detail") {
+    if ((request.action !== "search" && request.action !== "discover") || value.data.page !== request.page || typeof value.data.hasNextPage !== "boolean"
       || !Array.isArray(value.data.items) || !value.data.items.every(item => validTitle(item, request))) throw new CatalogRequestError();
   } else if (request.action !== "detail" || !validTitle(value.data.item, request) || value.data.item.externalId !== request.id) throw new CatalogRequestError();
   return value;

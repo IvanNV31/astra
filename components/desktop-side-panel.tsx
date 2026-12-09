@@ -2,7 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 import { personalAverage, selectPersonalTitles } from "@/lib/personal-collection";
-import { followedTitles, usePersonalCollection } from "./personal-collection";
+import { eventLabel } from "@/lib/release-calendar";
+import { useReleaseAgenda } from "./personal-collection";
 
 // Panel derecho de escritorio (≥1280px): radar y próximos estrenos.
 // La actividad de amigos queda fuera de la entrega.
@@ -19,7 +20,7 @@ function subscribe(notify: () => void) {
 
 export function DesktopSidePanel({ onOpenCalendar }: { onOpenCalendar: () => void }) {
   const visible = useSyncExternalStore(subscribe, () => window.matchMedia(panelQuery).matches, () => false);
-  const { state } = usePersonalCollection();
+  const { state, agenda } = useReleaseAgenda();
   if (!visible) return null;
   const rated = new Set(state.ratings.map(row => row.title_id));
   const titles = selectPersonalTitles(state, rated, "", "all", "recent");
@@ -30,9 +31,7 @@ export function DesktopSidePanel({ onOpenCalendar }: { onOpenCalendar: () => voi
   const now = new Date(), today = iso(now), tomorrowDate = new Date(now);
   tomorrowDate.setDate(now.getDate() + 1);
   const tomorrow = iso(tomorrowDate);
-  const following = followedTitles(state);
-  const upcoming = state.titles.filter(title => following.has(title.id) && title.releaseDate && title.releaseDate >= today)
-    .sort((a, b) => a.releaseDate!.localeCompare(b.releaseDate!)).slice(0, MAX_UPCOMING);
+  const upcoming = agenda.days.filter(day => day >= today).flatMap(day => agenda.byDay.get(day) ?? []).slice(0, MAX_UPCOMING);
   const dayLabel = (value: string) => {
     if (value === today) return "Hoy";
     if (value === tomorrow) return "Mañana";
@@ -51,12 +50,12 @@ export function DesktopSidePanel({ onOpenCalendar }: { onOpenCalendar: () => voi
     </section>
     <section className="astra-desktop-card" aria-labelledby="desktop-upcoming">
       <div className="astra-desktop-card-head"><h2 id="desktop-upcoming">Próximos estrenos</h2><button type="button" onClick={onOpenCalendar}>Ver todo</button></div>
-      {state.status === "loading" ? <div className="astra-desktop-skeleton" aria-hidden="true"><i /><i /><i /></div>
+      {state.status === "loading" || (agenda.pending > 0 && !upcoming.length) ? <div className="astra-desktop-skeleton" aria-hidden="true"><i /><i /><i /></div>
         : upcoming.length === 0 ? <p className="astra-desktop-empty">Agrega series a tu calendario para ver aquí sus próximos episodios.</p>
-          : <ul className="astra-desktop-list">{upcoming.map(title => <li key={title.id}><button type="button" onClick={onOpenCalendar}>
+          : <ul className="astra-desktop-list">{upcoming.map(({ key, title, event, day, time }) => <li key={key}><button type="button" onClick={onOpenCalendar}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <span className="astra-desktop-thumb" aria-hidden="true">{title.posterUrl && <img src={title.posterUrl} alt="" loading="lazy" />}</span>
-            <span className="astra-desktop-list-copy"><strong>{title.name}</strong><small>{dayLabel(title.releaseDate!)}</small></span>
+            <span className="astra-desktop-list-copy"><strong>{title.name}</strong><small>{dayLabel(day)}{time ? ` · ${time}` : ""} · {eventLabel(event, title.mediaType)}</small></span>
           </button></li>)}</ul>}
     </section>
   </aside>;
