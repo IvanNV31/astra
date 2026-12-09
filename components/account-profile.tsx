@@ -1,19 +1,24 @@
 "use client";
 
 import { ArrowRight, ChevronRight, Compass, LogOut, RefreshCw, Settings, ShieldCheck, UserRound } from "lucide-react";
-import { profileInitials } from "@/lib/profile-initials";
+import { useState } from "react";
+import { OwnAvatar, ProfileForm } from "./profile-editor";
+import { Modal } from "./ui";
 
 export function AccountProfile({ name, username, onSettings, onDiscover, onSignOut }: {
   name: string; username: string; onSettings(): void; onDiscover(): void; onSignOut(): void;
 }) {
+  const [editing,setEditing] = useState(false);
   return <section className="account-profile" aria-label="Mi perfil">
     <header className="account-identity">
       <div className="account-cover" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span></div>
-      <div className="account-avatar-row"><span className="account-avatar" aria-label={`Iniciales de ${name}`}>{profileInitials(name)}</span>
+      <div className="account-avatar-row"><OwnAvatar className="account-avatar" name={name} />
         <span className="account-session"><ShieldCheck size={14} aria-hidden="true" />Sesión activa</span></div>
       <div className="account-bio"><p className="account-eyebrow">MI ESPACIO</p><h1 tabIndex={-1}>{name}</h1><p className="account-handle">@{username}</p>
         <p className="account-description">Un lugar para tus películas, series y anime.</p></div>
     </header>
+    <button className="button" onClick={()=>setEditing(true)}>Editar perfil</button>
+    {editing && <Modal title="Editar perfil básico" onClose={()=>setEditing(false)}><ProfileForm avatar /></Modal>}
     <section className="account-welcome" aria-labelledby="profile-ready"><span className="account-welcome-icon"><Compass size={25} aria-hidden="true" /></span>
       <div><h2 id="profile-ready">Tu perfil está listo</h2><p>Encuentra tu próxima historia y empieza a hacer Astra tuya.</p>
         <button className="account-discover" onClick={onDiscover}>Ir a Descubrir <ArrowRight size={16} aria-hidden="true" /></button></div>

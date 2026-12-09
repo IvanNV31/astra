@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Bookmark, CalendarDays, Eye, Heart, List, Pencil
 import { getSupabaseClient } from "@/lib/supabase-client";
 import { PersonalCollectionController, personalAverage, personalScore, listValues, selectPersonalTitles, type PersonalTitle } from "@/lib/personal-collection";
 import { CatalogInformation, CatalogPoster } from "./catalog-search";
+import { ListComparison } from "./list-comparison";
 import { ListTitleSearch, ListAccessDialog, PendingInvitations, type DraftTitle } from "./list-tools";
 import { EmptyState, LoadingState, Modal } from "./ui";
 
@@ -73,6 +74,7 @@ export function PersonalCollection({ view, name, navigate }: { view: string; nam
   const [queries, setQueries] = useState<Record<string, string>>({});
   const [kinds, setKinds] = useState<Record<string, string>>({});
   const [sort, setSort] = useState(controller.sort);
+  const [comparison,setComparison] = useState(false);
   const [selected, setSelected] = useState<PersonalTitle | null>(null);
   const [form, setForm] = useState<"create" | "edit" | "titles" | "access" | null>(null);
   useEffect(() => {
@@ -157,6 +159,7 @@ export function PersonalCollection({ view, name, navigate }: { view: string; nam
     </button>}
     {view === "viendo" && <button className="button" onClick={() => navigate("calendario")}><CalendarDays size={16} />Ver calendario</button>}
     <PersonalFeedback />
+    {list && ready && <><div className="detail-actions" role="group" aria-label="Sección de la lista"><button className="button" aria-pressed={!comparison} onClick={()=>setComparison(false)}>Contenido</button><button className="button" aria-pressed={comparison} onClick={()=>setComparison(true)}>Comparación de notas</button></div><ListComparison key={list.id} listId={list.id} showComparison={comparison} /></>}
     {state.status === "loading" && <LoadingState label="Cargando tu colección…" cards={6} />}
     {ready && <>
       {(hub || !detail) && <nav className="collection-summary" aria-label="Listas de la colección">{summary.map(({ id, label, count, Icon }) =>
@@ -170,7 +173,7 @@ export function PersonalCollection({ view, name, navigate }: { view: string; nam
         {renderLists(true)}
       </>}
       {detail && !list && <EmptyState title="Esta lista no está disponible" text="Vuelve a Mis listas para consultar las que puedes abrir." />}
-      {!hub && (!detail || list) && <>
+      {!hub && (!detail || list) && (!detail || !comparison) && <>
         <div className="section-heading"><h2>{view === "inicio" ? "Mis puntuadas" : `${ids.size} ${ids.size === 1 ? "título" : "títulos"}`}</h2>
           <label className="sort">Ordenar <select aria-label="Ordenar títulos" value={sort} onChange={event => { setSort(event.target.value); controller.setSort(event.target.value); }}>
             <option value="recent">Recientes</option><option value="rating">Mejor puntuadas</option><option value="title">Alfabético</option><option value="year">Año</option>

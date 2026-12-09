@@ -220,6 +220,34 @@ export type Database = {
                     }
                 ];
             };
+            "list_updates": {
+                Row: {
+                    "list_id": string;
+                    "version": number;
+                };
+                ComputedFields: never;
+                Insert: {
+                    "list_id": string;
+                    "version"?: number;
+                };
+                Update: {
+                    "list_id"?: string;
+                    "version"?: number;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: "list_updates_list_id_fkey";
+                        columns: [
+                            "list_id"
+                        ];
+                        isOneToOne: true;
+                        referencedRelation: "lists";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    }
+                ];
+            };
             "lists": {
                 Row: {
                     "created_at": string;
@@ -508,6 +536,12 @@ export type Database = {
                 Args: Record<PropertyKey, never>;
                 Returns: Json;
             };
+            "get_list_detail": {
+                Args: {
+                    "p_list": string;
+                };
+                Returns: Json;
+            };
             "invite_to_list": {
                 Args: {
                     "p_list": string;
@@ -537,6 +571,28 @@ export type Database = {
                     "p_title": string;
                 };
                 Returns: undefined;
+            };
+            "update_own_profile": {
+                Args: {
+                    "p_avatar"?: string;
+                    "p_change_avatar"?: boolean;
+                    "p_name": string;
+                    "p_username": string;
+                };
+                Returns: {
+                    "avatar_path": string | null;
+                    "created_at": string;
+                    "display_name": string;
+                    "id": string;
+                    "updated_at": string;
+                    "username": string;
+                };
+                SetofOptions: {
+                    from: "*";
+                    to: "profiles";
+                    isOneToOne: true;
+                    isSetofReturn: false;
+                };
             };
             "username_available": {
                 Args: {
