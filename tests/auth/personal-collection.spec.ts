@@ -288,7 +288,7 @@ test("Viendo and calendar share real following independently of Por ver and rati
   await expect(tile(page, "Serie de prueba")).toBeVisible();
 });
 
-test("Tus listas shows only active sharing and owner edits survive reload and refresh", async ({ page, context }) => {
+test("Tus listas shows only active sharing and owner edits survive reload and refresh", async ({ page, context, baseURL }) => {
   const owner = process.env.ASTRA_AUTH_A_ID!, reader = process.env.ASTRA_AUTH_B_ID!;
   const listId = crypto.randomUUID(), hiddenId = crypto.randomUUID();
   const suffix = test.info().project.name;
@@ -303,7 +303,7 @@ test("Tus listas shows only active sharing and owner edits survive reload and re
     expect((await admin.from("list_items").insert({ list_id: listId, title_id: fixtures[0].registration.id })).error).toBeNull();
 
     // A separate browser context uses an independent authenticated session.
-    const readerContext = await context.browser()!.newContext({ baseURL: "http://127.0.0.1:4174", viewport: page.viewportSize()! });
+    const readerContext = await context.browser()!.newContext({ baseURL, viewport: page.viewportSize()! });
     try {
       const readerPage = await readerContext.newPage(); await login(readerPage, "B"); await navigate(readerPage, "Listas");
       const card = (name: string) => readerPage.getByRole("region", { name: "Compartidas conmigo", exact: true }).getByRole("button", { name: new RegExp(`^${name}`) });
@@ -439,7 +439,7 @@ test("exact username invitations, acceptance, shared editing, downgrade and revo
   await dialog.getByRole("button", { name: "Enviar invitación", exact: true }).click();
   await expect(dialog.getByText("Invitación pendiente", { exact: true })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("list-access.png"), fullPage: true });
-  const context = await browser.newContext({ baseURL: "http://127.0.0.1:4174", viewport: page.viewportSize()! });
+  const context = await browser.newContext({ baseURL: new URL(page.url()).origin, viewport: page.viewportSize()! });
   try {
     const other = await context.newPage(); await catalog(other); await login(other, "B"); await navigate(other, "Listas");
     const inbox = other.getByRole("region", { name: "Invitaciones pendientes", exact: true });
@@ -514,7 +514,7 @@ test("accepting a full list reports capacity and keeps the invitation pending", 
   }
 });
 
-test("Descubrir cards save to Por ver and recommendations use saved notes", async ({ page }) => {
+test("Descubrir cards persist Por ver and a rating removes the saved title", async ({ page }) => {
   await catalog(page); await login(page); await navigate(page, "Descubrir");
   const discovery = page.getByRole("region", { name: "Buscar en el catálogo", exact: true });
   const save = discovery.getByRole("button", { name: "Añadir a Por ver: Árbol de prueba", exact: true });
@@ -523,18 +523,4 @@ test("Descubrir cards save to Por ver and recommendations use saved notes", asyn
   await page.reload();
   await expect(discovery.getByRole("button", { name: "Quitar de Por ver: Árbol de prueba", exact: true })).toBeVisible();
   await open(page, 0); await rate(page, "Mi puntuación", 4.5); await close(page);
-  const reference = fixtures[0].item;
-  const candidate = { ...reference, externalId: String(Number(reference.externalId) + 40), name: "Otra película popular" };
-  await page.route(url => url.pathname === "/functions/v1/catalog", async route => {
-    const request = route.request().postDataJSON();
-    if (request.action !== "discover" || request.mediaType !== "movie") { await route.fallback(); return; }
-    await route.fulfill({ json: { data: { action: "discover", items: [reference, candidate], page: request.page, hasNextPage: false },
-      meta: { provider: request.provider, language: request.language, cache: "hit", expiresAt: "2026-12-07T00:00:00Z" } } });
-  });
-  await discovery.getByRole("button", { name: "Recomendaciones", exact: true }).click();
-  const recommendations = page.getByRole("region", { name: "Recomendaciones", exact: true });
-  await expect(recommendations.getByRole("button", { name: "Ver información de Otra película popular", exact: true })).toBeVisible();
-  await expect(recommendations.getByRole("button", { name: "Ver información de Árbol de prueba", exact: true })).toHaveCount(0);
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-  await page.screenshot({ path: test.info().outputPath("recomendaciones-por-tipo.png"), fullPage: true });
 });

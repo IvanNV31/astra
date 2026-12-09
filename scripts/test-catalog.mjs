@@ -25,7 +25,7 @@ const query = `ASTRA_catalog_${suffix}`;
 const body = { action: "search", provider: "tmdb", mediaType: "movie", query, page: 1, language: "es-ES" };
 const touched = [];
 const registeredIds = [];
-let userId, server, sessionToken, calls = 0;
+let userId, server, sessionToken, calls = 0, providerCooldownUntil = 0;
 let reply = () => Response.json({ page: 1, total_pages: 2, results: [{ id: 593, title: "Local catalog fixture", adult: false }] });
 const fetcher = async () => { calls++; return reply(); };
 const handler = createCatalogHandler({ backend, fetcher, tmdbKey: "fixture-not-a-real-key" });
@@ -105,6 +105,7 @@ try {
     reply = () => new Response("limited", { status: 429, headers: { "retry-after": "2" } });
     const limitedBody = { ...body, query: `${query}_limited` };
     const first = await send(limitedBody); assert.equal(first.status, 429);
+    providerCooldownUntil = Date.now() + Number(first.headers.get("retry-after") ?? 2) * 1000;
     const before = calls;
     const second = await createCatalogHandler({ backend: createCatalogBackend({ url, publicKey, serviceKey }), fetcher, tmdbKey: "fixture" })(new Request("http://catalog.local/catalog", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(limitedBody) }));
     assert.equal(second.status, 429); assert.ok(Number(second.headers.get("retry-after")) >= 1); assert.equal(calls, before);
@@ -147,5 +148,9 @@ try {
       { input: `delete from private.catalog_limits where bucket = 'user:${userId}';`, encoding: "utf8", timeout: 15000 });
     if (cleaned.status !== 0) cleanupErrors.push(new Error("Could not remove this run's local user budget"));
   }
+  // Leave the real shared provider budget intact, but let this test's own cooldown expire
+  // before the next integration suite starts. Never clear another request's backoff.
+  const remainingCooldown = providerCooldownUntil - Date.now();
+  if (remainingCooldown > 0) await new Promise(resolve => setTimeout(resolve, remainingCooldown + 50));
   if (cleanupErrors.length) throw new AggregateError(cleanupErrors, "Local catalog fixture cleanup was incomplete");
 }

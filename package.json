@@ -20,6 +20,7 @@
     "auth:start": "supabase start -x imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor",
     "test:auth": "node scripts/test-auth.mjs",
     "test:catalog": "node scripts/test-catalog.mjs",
+    "test:recommendations": "node scripts/test-recommendations.mjs",
     "qa:catalog": "node scripts/catalog-review.mjs"
   },
   "dependencies": {

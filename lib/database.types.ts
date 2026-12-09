@@ -550,6 +550,12 @@ export type Database = {
                 };
                 Returns: undefined;
             };
+            "recommendations_take_budget": {
+                Args: {
+                    "p_user": string;
+                };
+                Returns: number;
+            };
             "register_catalog_title": {
                 Args: {
                     "p_item": Json;
