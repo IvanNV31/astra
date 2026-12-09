@@ -225,7 +225,7 @@ test("removing a first rating resets the stars and keeps keyboard focus", async 
   expect(rows.error).toBeNull(); expect(rows.data).toEqual([]);
 });
 
-test("a stale tab cannot return a rated title to Por ver", async ({ page, context, baseURL }) => {
+test("a stale tab cannot return a rated title to Por ver", async ({ page, context }) => {
   await catalog(page); await login(page); await open(page, 0);
   const second = await context.newPage();
   await catalog(second); await second.goto("/#descubrir"); await open(second, 0);

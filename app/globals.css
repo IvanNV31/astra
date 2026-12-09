@@ -293,5 +293,5 @@ dialog.astra-sheet-wide { width: min(760px, 100%); }
 .astra-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 
 .list-comparison .title-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 20px; }
-.list-comparison .catalog-poster { aspect-ratio: 2 / 3; overflow: hidden; border-radius: 12px; }
+.list-comparison .catalog-poster { position: relative; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 12px; }
 .list-comparison .detail-actions, .detail-actions[aria-label="Sección de la lista"] { display: flex; gap: 10px; flex-wrap: wrap; margin-block: 18px; }

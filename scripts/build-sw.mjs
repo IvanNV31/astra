@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../out/", import.meta.url));
 // Solo recursos públicos del shell. Nada de Supabase, Edge Functions ni respuestas con sesión.
-const SHELL = ["/", "/manifest.webmanifest", "/astra-logo-2.2.png", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/maskable-512.png", "/icons/apple-touch-icon.png"];
+const SHELL = ["/", "/manifest.webmanifest", "/astra-logo-2.2.png", "/astra-logo.png", "/astra-logo-dark.png", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/maskable-512.png", "/icons/apple-touch-icon.png"];
 
 async function files(dir) {
   const result = [];

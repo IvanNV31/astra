@@ -88,7 +88,7 @@ test("profile identity and private avatar persist, then avatar removal and simpl
  await page.screenshot({path:test.info().outputPath("edited-profile.png"),fullPage:true});
  await page.getByRole("button",{name:"Editar perfil",exact:true}).click();await dialog.getByRole("button",{name:"Quitar avatar",exact:true}).click();await dialog.getByRole("button",{name:"Guardar perfil",exact:true}).click();await expect(dialog.getByRole("status")).toHaveText("Perfil guardado");await page.keyboard.press("Escape");
  await page.getByRole("button",{name:"Opciones",exact:true}).click();await page.getByLabel("Nombre",{exact:true}).fill("Ana Configurada");await page.getByRole("button",{name:"Guardar perfil",exact:true}).click();await expect(page.getByRole("status").filter({hasText:"Perfil guardado"})).toBeVisible();
- await page.getByRole("switch",{name:"Modo oscuro",exact:true}).check();await page.getByRole("switch",{name:"Reducir movimiento",exact:false}).check();await page.reload();
+ await page.getByRole("switch",{name:"Modo oscuro",exact:true}).click();await expect(page.locator(".astra")).toHaveAttribute("data-theme","dark");await page.getByRole("switch",{name:"Reducir movimiento",exact:false}).check();await page.reload();
  await expect(page.getByLabel("Nombre",{exact:true})).toHaveValue("Ana Configurada");await expect(page.locator(".astra")).toHaveAttribute("data-theme","dark");await expect(page.getByRole("switch",{name:"Reducir movimiento",exact:false})).toBeChecked();
  await page.screenshot({path:test.info().outputPath("simple-settings.png"),fullPage:true});
 });
