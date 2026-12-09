@@ -288,7 +288,7 @@ test("Viendo and calendar share real following independently of Por ver and rati
   await expect(tile(page, "Serie de prueba")).toBeVisible();
 });
 
-test("Tus listas shows only active sharing and owner edits survive reload and refresh", async ({ page, context }) => {
+test("Tus listas shows only active sharing and owner edits survive reload and refresh", async ({ page, context, baseURL }) => {
   const owner = process.env.ASTRA_AUTH_A_ID!, reader = process.env.ASTRA_AUTH_B_ID!;
   const listId = crypto.randomUUID(), hiddenId = crypto.randomUUID();
   const suffix = test.info().project.name;
@@ -303,7 +303,7 @@ test("Tus listas shows only active sharing and owner edits survive reload and re
     expect((await admin.from("list_items").insert({ list_id: listId, title_id: fixtures[0].registration.id })).error).toBeNull();
 
     // A separate browser context uses an independent authenticated session.
-    const readerContext = await context.browser()!.newContext({ baseURL: new URL(page.url()).origin, viewport: page.viewportSize()! });
+    const readerContext = await context.browser()!.newContext({ baseURL, viewport: page.viewportSize()! });
     try {
       const readerPage = await readerContext.newPage(); await login(readerPage, "B"); await navigate(readerPage, "Listas");
       const card = (name: string) => readerPage.getByRole("region", { name: "Compartidas conmigo", exact: true }).getByRole("button", { name: new RegExp(`^${name}`) });
