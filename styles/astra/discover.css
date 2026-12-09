@@ -287,3 +287,8 @@
   .astra-macc-head > svg, .astra-macc-switch i, .astra-macc-switch i::after { transition: none; }
   .astra-macc-body { animation: none; }
 }
+
+/* AST-015: explanations wrap within the existing mobile/desktop card grid. */
+.astra-recommendation-reason { margin-top: 12px; font-size: 0.875rem; line-height: 1.5; overflow-wrap: anywhere; }
+.astra-recommendation-reason p { margin: 0 0 8px; }
+.astra-recommendation-reason small { color: var(--muted); font-size: 0.8rem; }

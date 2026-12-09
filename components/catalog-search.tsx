@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { CatalogSearchController } from "@/lib/catalog-search";
 import { CatalogRequestError, catalogTitleKey, requestCatalog, type CatalogTitle } from "@/lib/catalog-client";
-import { personalAverage } from "@/lib/personal-collection";
+import { RecommendationError, requestRecommendations, type RecommendationResponse } from "@/lib/recommendations";
 import { getSupabaseClient } from "@/lib/supabase-client";
 import { EmptyState, LoadingState, PosterFill } from "./ui";
 import { SearchBar } from "./search-bar";
@@ -39,7 +39,7 @@ export function CatalogSearchBar({ controller }: { controller: CatalogSearchCont
 const BOOKMARK = "M6.5 4.5A2.5 2.5 0 0 1 9 2h6a2.5 2.5 0 0 1 2.5 2.5V21L12 17.7 6.5 21z";
 const providerName = (item: CatalogTitle) => item.provider === "tmdb" ? "TMDB" : "AniList";
 
-function CatalogCard({ item, index, children, open }: { item: CatalogTitle; index: number; children?: ReactNode; open: { label: string; pressed?: boolean; disabled?: boolean; onClick(): void } }) {
+function CatalogCard({ item, index, children, details, open }: { item: CatalogTitle; index: number; children?: ReactNode; details?: ReactNode; open: { label: string; pressed?: boolean; disabled?: boolean; onClick(): void } }) {
   return <div className="astra-card" data-selected={open.pressed || undefined}>
     <div className="astra-card-poster" onClick={open.disabled ? undefined : open.onClick}>
       <PosterFill url={item.posterUrl} title={item.name} eager={index < 2} />
@@ -51,12 +51,14 @@ function CatalogCard({ item, index, children, open }: { item: CatalogTitle; inde
       <button type="button" className="astra-card-title" aria-label={open.label} aria-pressed={open.pressed} disabled={open.disabled} onClick={open.onClick}>{item.name}</button>
       <div className="astra-card-meta">{(item.year ?? "—") + " · " + LABELS[item.mediaType]}</div>
       <div className="astra-card-source">{providerName(item)}</div>
+      {details}
     </div>
   </div>;
 }
 
 /** Cuadrícula del catálogo con el marcador de Por ver en cada póster. */
-function CatalogGrid({ items, onOpen, label }: { items: CatalogTitle[]; onOpen: (item: CatalogTitle) => void; label: string }) {
+function CatalogGrid({ items, onOpen, label, explanations }: { items: CatalogTitle[]; onOpen: (item: CatalogTitle) => void; label: string;
+  explanations?: Map<string, RecommendationResponse["data"]["items"][number]> }) {
   const { controller, state } = usePersonalCollection();
   const pending = useRef<AbortController | null>(null);
   const [saving, setSaving] = useState("");
@@ -99,7 +101,10 @@ function CatalogGrid({ items, onOpen, label }: { items: CatalogTitle[]; onOpen: 
       const id = titles.get(key);
       const saved = !!id && watchlist.has(id);
       const rated = !!id && ratings.has(id);
-      return <CatalogCard key={key} item={item} index={index} open={{ label: `Ver información de ${item.name}`, onClick: () => onOpen(item) }}>
+      const recommendation = explanations?.get(key);
+      return <CatalogCard key={key} item={item} index={index} open={{ label: `Ver información de ${item.name}`, onClick: () => onOpen(item) }}
+        details={recommendation && <div className="astra-recommendation-reason"><p>{recommendation.explanation}</p>
+          <small>Basada en {recommendation.basedOn.map(ref => `«${ref.name}» (${ref.score.toLocaleString("es", { maximumFractionDigits: 1 })}/5)`).join(", ")}</small></div>}>
         <button type="button" className="astra-card-fav astra-card-save" title={saved ? "Quitar de Por ver" : "Añadir a Por ver"}
           aria-label={`${saved ? "Quitar de" : "Añadir a"} Por ver: ${item.name}`} aria-pressed={saved}
           disabled={locked || (!saved && rated)} onClick={event => { event.stopPropagation(); void changeWatchlist(item, id, !saved); }}>
@@ -186,53 +191,69 @@ export function CatalogSearch({ controller, onRecommendations, selection }: {
   </section>;
 }
 
-/** Sugerencias populares del mismo tipo que uno de los títulos mejor puntuados. */
+/** AST-015: explicit generation; no fabricated fallback when the LLM fails. */
 export function CatalogRecommendations({ onBack }: { onBack: () => void }) {
   const { state: collection } = usePersonalCollection();
-  const [controller] = useState(() => new CatalogSearchController((request, signal) => {
-    const client = getSupabaseClient();
-    return client ? requestCatalog(client, request, signal) : Promise.reject(new CatalogRequestError());
-  }));
-  const catalog = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+  const [result, setResult] = useState<RecommendationResponse | null>(null);
   const [selected, setSelected] = useState<CatalogTitle | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<RecommendationError | null>(null);
+  const [retryAt, setRetryAt] = useState(0);
+  const [clock, setClock] = useState(0);
+  const pending = useRef<AbortController | null>(null);
+  const selection = useRef(1);
   const rated = new Set(collection.ratings.map(row => row.title_id));
-  const saved = new Set(collection.states.filter(row => row.in_watchlist).map(row => row.title_id));
-  const favorites = new Set(collection.favorites.map(row => row.title_id));
-  const excluded = new Set(collection.titles.filter(item => rated.has(item.id) || saved.has(item.id) || favorites.has(item.id)).map(catalogTitleKey));
-  const preferred = collection.titles
-    .map(title => ({ title, score: personalAverage(collection.ratings.filter(row => row.title_id === title.id)) ?? 0 }))
-    .filter(item => item.score >= 4)
-    .sort((a, b) => b.score - a.score || a.title.name.localeCompare(b.title.name, "es"))[0]?.title;
-  const kind = preferred?.mediaType;
-  const candidates = catalog.items.filter(item => !excluded.has(catalogTitleKey(item)));
-  useEffect(() => () => controller.cancel(), [controller]);
-  useEffect(() => { if (kind) controller.search("", kind); }, [controller, kind]);
-
+  const excluded = new Set(collection.titles.filter(item => rated.has(item.id)).map(catalogTitleKey));
+  const candidates = result?.data.items.filter(row => !excluded.has(catalogTitleKey(row.item))) ?? [];
+  const insufficient = collection.status === "ready" && (rated.size < 3 || result?.data.status === "insufficient_history");
+  useEffect(() => () => pending.current?.abort(), []);
+  useEffect(() => {
+    if (!retryAt) return;
+    const timer = setInterval(() => { const now = Date.now(); setClock(now); if (now >= retryAt) clearInterval(timer); }, 1000);
+    return () => clearInterval(timer);
+  }, [retryAt]);
+  const seconds = Math.max(0, Math.ceil((retryAt - clock) / 1000));
+  async function generate(another = false) {
+    if (pending.current) return;
+    const abort = new AbortController(); pending.current = abort;
+    if (another) selection.current = selection.current % 5 + 1;
+    setBusy(true); setError(null); setResult(null); setSelected(null);
+    try {
+      const client = getSupabaseClient();
+      if (!client) throw new RecommendationError();
+      const value = await requestRecommendations(client, selection.current, abort.signal);
+      if (!abort.signal.aborted) setResult(value);
+    } catch (failure) {
+      if (!abort.signal.aborted) {
+        const safe = failure instanceof RecommendationError ? failure : new RecommendationError();
+        setError(safe); setClock(Date.now()); setRetryAt(Date.now() + safe.retryAfter * 1000);
+      }
+    } finally { if (!abort.signal.aborted) { pending.current = null; setBusy(false); } }
+  }
   return <section aria-label="Recomendaciones">
-    <div className="astra-screen-head">
-      <div>
-        <button type="button" onClick={onBack} className="astra-pressable astra-back-pill">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-          Volver a Descubrir
-        </button>
-        <h1 className="astra-screen-title" tabIndex={-1}>Recomendaciones</h1>
-        {preferred && <p className="astra-screen-sub">Títulos populares del mismo tipo que «{preferred.name}», una de tus historias mejor puntuadas.</p>}
-      </div>
-    </div>
+    <div className="astra-screen-head"><div>
+      <button type="button" onClick={onBack} className="astra-pressable astra-back-pill">Volver a Descubrir</button>
+      <h1 className="astra-screen-title" tabIndex={-1}>Recomendaciones</h1>
+      <p className="astra-screen-sub">Una selección basada en tus notas, ordenada y explicada con IA.</p>
+    </div></div>
     <PersonalFeedback />
     {collection.status === "loading" && <LoadingState label="Cargando tus notas…" />}
-    {collection.status === "ready" && (preferred ? <>
-      {catalog.status !== "ready" && <LoadingState label="Buscando sugerencias por tipo…" cards={6} />}
-      {!!catalog.errors.length && <RetrySources key={catalog.errors.map(error => error.retryAt).join(":")} errors={catalog.errors}
-        busy={catalog.loadingMore} onRetry={() => controller.retry()} />}
-      {!!candidates.length && <CatalogGrid items={candidates} onOpen={setSelected} label="Sugerencias" />}
-      {catalog.status === "ready" && !candidates.length && !catalog.errors.length &&
-        <EmptyState title="Sin sugerencias en esta página" text="Puedes seguir explorando el catálogo." />}
-      {catalog.hasMore && <button type="button" className="astra-pressable astra-load-more" disabled={catalog.loadingMore}
-        onClick={() => controller.loadMore()}>{catalog.loadingMore ? "Cargando…" : "Cargar más sugerencias"}</button>}
-      <p className="catalog-attribution">{ATTRIBUTION}</p>
-    </> : <EmptyState title="Aún faltan notas" text="Puntúa un título con 4 estrellas o más para ver sugerencias populares del mismo tipo."
-      action={<button type="button" className="astra-pressable astra-back-pill" onClick={onBack}>Explorar el catálogo</button>} />)}
+    {insufficient && <EmptyState title="Aún faltan notas" text="Puntúa al menos 3 títulos para recibir recomendaciones personales."
+      action={<button type="button" className="astra-pressable astra-back-pill" onClick={onBack}>Explorar el catálogo</button>} />}
+    {collection.status === "ready" && !insufficient && <>
+      <p className="catalog-attribution">Al generar, se envían títulos, géneros y notas a OpenAI, sin tu nombre, correo ni @usuario.</p>
+      <button type="button" className="astra-pressable astra-back-pill" disabled={busy || seconds > 0 || error?.code === "unauthorized"}
+        onClick={() => void generate(!!result && !error)}>
+        {busy ? "Generando recomendaciones…" : error ? seconds > 0 ? `Reintentar en ${seconds} s` : "Reintentar recomendaciones" : result ? "Otra selección" : "Generar recomendaciones"}</button>
+      {busy && <LoadingState label="Buscando y explicando recomendaciones…" cards={6} />}
+      {error && <div className="catalog-errors"><p role="alert">{error.message}</p></div>}
+      {!!candidates.length && <><p role="status">{candidates.length === 1 ? "1 recomendación personal" : `${candidates.length} recomendaciones personales`}</p>
+        <CatalogGrid items={candidates.map(row => row.item)} explanations={new Map(candidates.map(row => [catalogTitleKey(row.item), row]))}
+          onOpen={setSelected} label="Recomendaciones personales" />
+        <p className="catalog-attribution">Las explicaciones de IA pueden contener errores. Las notas de referencia son tus notas reales.</p></>}
+      {result && result.data.status !== "insufficient_history" && !candidates.length && <EmptyState title="Sin candidatos nuevos en esta selección" text="Solicita otra selección o explora el catálogo." />}
+    </>}
+    <p className="catalog-attribution">{ATTRIBUTION}</p>
     {selected && <CatalogInformation key={catalogTitleKey(selected)} item={selected} onClose={() => setSelected(null)} />}
   </section>;
 }

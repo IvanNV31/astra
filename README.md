@@ -18,6 +18,8 @@ AST-007 añade el backend real de búsqueda/detalle TMDB y AniList, con sesión,
 
 AST-013 conecta Descubrir al backend con debounce, cancelación, páginas por proveedor, errores parciales e historial de sesión. Abre información real con póster y metadatos; las acciones personales y la colección conservan sus issues. [Pruebas y comprobación alojada](docs/qa/ast-013-busqueda.md), [capturas](evidencias/06-busqueda/README.md).
 
+AST-015/026 sustituye las sugerencias por tipo por recomendaciones con historial real, candidatos del catálogo y orden/explicaciones mediante Edge Function y OpenAI. Incluye Otra selección, ficha, Por ver, validación de identidades, cuotas y errores explícitos. La activación alojada requiere `OPENAI_API_KEY`, todavía ausente al revisar los nombres de los secretos. [Contrato, configuración, costes y validación](docs/recommendations.md).
+
 ## Ejecutar
 
 Requiere Node.js 24 o posterior.

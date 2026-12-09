@@ -15,8 +15,11 @@ export function getSupabaseClient(): SupabaseClient<Database> | null {
       storageKey: `astra-auth:${new URL(config.url).host}`,
     },
     global: {
-      fetch: (input, init) => fetch(input, { ...init,
-        signal: init?.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000) }),
+      fetch: (input, init) => {
+        const path = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url).pathname;
+        const timeout = AbortSignal.timeout(path === "/functions/v1/recommendations" ? 45000 : 15000);
+        return fetch(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout });
+      },
     },
   });
   return client;
