@@ -8,6 +8,7 @@ import "../styles/astra/discover.css";
 import "../styles/astra/profile.css";
 import "../styles/astra/search-bar.css";
 import "../styles/astra/desktop-layout.css";
+import "../styles/astra/pwa.css";
 
 // Fuente del sistema con Inter de respaldo y la serif solo para el logotipo.
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -16,6 +17,10 @@ const brandSerif = Source_Serif_4({ subsets: ["latin"], variable: "--font-brand"
 export const metadata: Metadata = {
   title: "Astra",
   description: "Tu colección de películas, series y anime.",
+  applicationName: "Astra",
+  manifest: "/manifest.webmanifest",
+  icons: { icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }], apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "Astra", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
