@@ -50,7 +50,8 @@ try {
     env[`${prefix}_ID`] = account.id; env[`${prefix}_EMAIL`] = account.email; env[`${prefix}_PASSWORD`] = account.password;
   }
   run("npm", ["run", "build"], { env, stdio: "inherit" });
-  run("playwright", ["test", ...process.argv.slice(2)], { env, stdio: "inherit" });
+  // La suite E2E completa (móvil + escritorio) supera el límite general de 240 s.
+  run("playwright", ["test", ...process.argv.slice(2)], { env, stdio: "inherit", timeout: 900000 });
 } finally {
   // Known IDs can be removed even when a temporary listing failure occurs.
   for (const account of accounts) await cleanupRequest(() => admin.auth.admin.deleteUser(account.id));
