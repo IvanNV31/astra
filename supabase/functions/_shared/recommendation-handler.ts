@@ -1,5 +1,5 @@
 import type { CatalogRequest, CatalogTitle } from "./catalog-contract.ts";
-import type { RatedTitle, RecommendationResponse } from "./recommendation-contract.ts";
+import type { RatedTitle, Recommendation, RecommendationResponse } from "./recommendation-contract.ts";
 import { titleKey } from "./recommendation-contract.ts";
 import { CatalogError } from "./catalog-provider.ts";
 import { rankRecommendations } from "./recommendation-llm.ts";
@@ -46,10 +46,8 @@ export function createRecommendationHandler(options: { backend: RecommendationBa
       const page = await selection(request);
       const user = await backend.authenticate(token);
       const retry = await backend.takeBudget(user);
-      if (retry) throw new CatalogError(429, "request_rate_limited", "Has solicitado muchas recomendaciones. Espera antes de reintentar.", retry);
       const history = await backend.history(token, user);
       if (history.length < 3) return Response.json({ data: { status: "insufficient_history", items: [] } } satisfies RecommendationResponse, { headers });
-      if (!options.llm.apiKey) throw new CatalogError(503, "llm_not_configured", "Las recomendaciones no están disponibles ahora.");
       // One opinion per title. Bound prompt size; keep ALL rated identities for exclusion.
       const preferences = [...history].sort((a, b) => b.score - a.score || titleKey(a.title).localeCompare(titleKey(b.title))).slice(0, 40);
       const kinds = [...new Set(preferences.map(row => row.title.mediaType))];
@@ -57,12 +55,26 @@ export function createRecommendationHandler(options: { backend: RecommendationBa
       const excluded = new Set(history.map(row => titleKey(row.title)));
       const candidates = [...new Map(results.flat().filter(item => !excluded.has(titleKey(item))).map(item => [titleKey(item), item])).values()]
         .sort((a, b) => affinity(b, preferences) - affinity(a, preferences) || titleKey(a).localeCompare(titleKey(b))).slice(0, 24);
-      if (!candidates.length) return Response.json({ data: { status: "empty", items: [] } } satisfies RecommendationResponse, { headers });
-      const items = await options.rank(candidates, preferences, options.llm);
+      let mode: "ai" | "basic" = "ai";
+      let fallbackReason: "quota_exhausted" | "not_configured" | undefined;
+      let items: Recommendation[];
+      if (retry || !options.llm.apiKey) {
+        mode = "basic"; fallbackReason = !options.llm.apiKey ? "not_configured" : "quota_exhausted";
+        items = basicRecommendations(candidates, preferences);
+      } else if (!candidates.length) items = [];
+      else {
+        try { items = await options.rank(candidates, preferences, options.llm); }
+        catch (error) {
+          if (!(error instanceof CatalogError) || error.code !== "llm_rate_limited") throw error;
+          mode = "basic"; fallbackReason = "quota_exhausted";
+          items = basicRecommendations(candidates, preferences);
+        }
+      }
       // Recheck the account's current ratings after the LLM finishes (another tab may rate a title).
       const latest = new Set((await backend.history(token, user)).map(row => titleKey(row.title)));
       const filtered = items.filter(row => !latest.has(titleKey(row.item)));
-      return Response.json({ data: { status: filtered.length ? "ready" : "empty", items: filtered } } satisfies RecommendationResponse, { headers });
+      return Response.json({ data: { status: filtered.length ? "ready" : "empty", items: filtered, mode,
+        ...(fallbackReason ? { fallbackReason } : {}) } } satisfies RecommendationResponse, { headers });
     } catch (error) {
       const safe = error instanceof CatalogError ? error : new CatalogError(503, "recommendations_unavailable", "No pudimos consultar las recomendaciones.");
       return Response.json({ error: { code: safe.code, message: safe.message, ...(safe.retryAfter ? { retryAfter: safe.retryAfter } : {}) } },
@@ -73,4 +85,15 @@ export function createRecommendationHandler(options: { backend: RecommendationBa
 function affinity(item: CatalogTitle, history: RatedTitle[]): number {
   return history.reduce((sum, row) => sum + (row.score - 3) * (row.title.mediaType === item.mediaType ? 1 : 0)
     + (row.score - 3) * item.genres.filter(genre => row.title.genres.includes(genre)).length, 0);
+}
+export function basicRecommendations(candidates: CatalogTitle[], history: RatedTitle[]): Recommendation[] {
+  const excluded = new Set(history.map(row => titleKey(row.title)));
+  return [...new Map(candidates.filter(item => !excluded.has(titleKey(item))).map(item => [titleKey(item), item])).values()]
+    .sort((a, b) => affinity(b, history) - affinity(a, history) || titleKey(a).localeCompare(titleKey(b))).slice(0, 6)
+    .map(item => {
+      const references = history.filter(row => row.title.mediaType === item.mediaType || item.genres.some(genre => row.title.genres.includes(genre)))
+        .sort((a, b) => b.score - a.score || titleKey(a.title).localeCompare(titleKey(b.title))).slice(0, 3);
+      return { item, explanation: "Selección normal por afinidad de tipo y género con tu historial.",
+        basedOn: references.map(row => ({ name: row.title.name, score: row.score })) };
+    });
 }

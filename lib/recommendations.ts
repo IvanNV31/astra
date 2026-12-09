@@ -24,6 +24,10 @@ export function validateRecommendations(value: unknown): RecommendationResponse 
   const body = value as RecommendationResponse;
   if (!body || !["ready", "empty", "insufficient_history"].includes(body.data?.status) || !Array.isArray(body.data?.items)
     || body.data.items.length > 6 || (body.data.status === "ready" ? !body.data.items.length : !!body.data.items.length)) throw new RecommendationError("invalid_recommendations");
+  const { mode, fallbackReason } = body.data;
+  if ((body.data.status === "ready" && !["ai", "basic"].includes(mode ?? ""))
+    || (mode !== undefined && !["ai", "basic"].includes(mode))
+    || (mode === "basic" ? !["quota_exhausted", "not_configured"].includes(fallbackReason ?? "") : fallbackReason !== undefined)) throw new RecommendationError("invalid_recommendations");
   const seen = new Set<string>();
   for (const row of body.data.items) {
     const item = row?.item;

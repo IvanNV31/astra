@@ -30,7 +30,7 @@ async function login(page: Page, account = "A") {
   await expect(page.getByRole("heading", { name: "Recomendaciones", exact: true })).toBeVisible();
 }
 function payload(index = 3) {
-  return { data: { status: "ready", items: [{ item: fixtures[index].item, explanation: "Comparte el drama de las historias que más te gustaron.", basedOn: [{ name: fixtures[2].item.name, score: 5 }] }] } };
+  return { data: { status: "ready", mode: "ai", items: [{ item: fixtures[index].item, explanation: "Comparte el drama de las historias que más te gustaron.", basedOn: [{ name: fixtures[2].item.name, score: 5 }] }] } };
 }
 test("personal recommendations explain real references, open details, save, regenerate and isolate accounts", async ({ page }) => {
   await seed();
@@ -76,7 +76,7 @@ test("timeout, unavailable, invalid results, quota and empty states offer explic
   await seed(); let mode = "llm_timeout";
   await page.route("**/functions/v1/recommendations", async route => {
     if (mode === "empty") return route.fulfill({ json: { data: { status: "empty", items: [] } } });
-    if (mode === "invalid") return route.fulfill({ json: { data: { status: "ready", items: [{}] } } });
+    if (mode === "invalid") return route.fulfill({ json: { data: { status: "ready", mode: "ai", items: [{}] } } });
     return route.fulfill({ status: mode === "request_rate_limited" ? 429 : 503,
       json: { error: { code: mode, message: "private diagnostic must not be shown", retryAfter: mode === "request_rate_limited" ? 2 : 0 } } });
   });
@@ -91,4 +91,35 @@ test("timeout, unavailable, invalid results, quota and empty states offer explic
   mode = "empty"; await page.getByRole("button", { name: "Reintentar recomendaciones", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Sin candidatos nuevos en esta selección", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Otra selección", exact: true })).toBeEnabled();
+});
+test("exhausted free quota switches to normal recommendations with details, saving and another selection", async ({ page }) => {
+  await seed(); let calls = 0;
+  await page.route("**/functions/v1/recommendations", async route => {
+    calls++;
+    const response = payload(calls === 1 ? 3 : 4);
+    response.data.mode = "basic";
+    response.data.items[0].explanation = "Selección normal por afinidad de tipo y género con tu historial.";
+    await route.fulfill({ json: { data: { ...response.data, fallbackReason: "quota_exhausted" } } });
+  });
+  await page.route("**/functions/v1/catalog", async route => {
+    const request = route.request().postDataJSON();
+    const match = fixtures.find(row => row.item.externalId === request.id)!;
+    await route.fulfill({ json: { data: { action: "detail", ...match }, meta: { provider: "tmdb", language: "es-ES", cache: "hit", expiresAt: "2026-12-10T00:00:00Z" } } });
+  });
+  await login(page); await page.getByRole("button", { name: "Generar recomendaciones", exact: true }).click();
+  const section = page.getByRole("region", { name: "Recomendaciones", exact: true });
+  await expect(section.getByText("Se agotó la cuota gratuita de IA. Mostramos recomendaciones normales, sin IA.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Recomendaciones normales", exact: true })).toBeVisible();
+  await expect(section.getByText("Las explicaciones de IA pueden contener errores.")).toHaveCount(0);
+  const open = section.getByRole("button", { name: "Ver información de Recomendación QA 3", exact: true });
+  await open.focus(); await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog").getByRole("heading", { name: "Recomendación QA 3", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape"); await expect(open).toBeFocused();
+  await section.getByRole("button", { name: "Añadir a Por ver: Recomendación QA 3", exact: true }).click();
+  await expect(section.getByRole("button", { name: "Quitar de Por ver: Recomendación QA 3", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.screenshot({ path: test.info().outputPath("recommendations-basic.png"), fullPage: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await section.getByRole("button", { name: "Otra selección", exact: true }).click();
+  await expect(section.getByRole("button", { name: "Ver información de Recomendación QA 4", exact: true })).toBeVisible();
+  expect(calls).toBe(2);
 });

@@ -205,6 +205,7 @@ export function CatalogRecommendations({ onBack }: { onBack: () => void }) {
   const rated = new Set(collection.ratings.map(row => row.title_id));
   const excluded = new Set(collection.titles.filter(item => rated.has(item.id)).map(catalogTitleKey));
   const candidates = result?.data.items.filter(row => !excluded.has(catalogTitleKey(row.item))) ?? [];
+  const basic = result?.data.mode === "basic";
   const insufficient = collection.status === "ready" && (rated.size < 3 || result?.data.status === "insufficient_history");
   useEffect(() => () => pending.current?.abort(), []);
   useEffect(() => {
@@ -234,23 +235,26 @@ export function CatalogRecommendations({ onBack }: { onBack: () => void }) {
     <div className="astra-screen-head"><div>
       <button type="button" onClick={onBack} className="astra-pressable astra-back-pill">Volver a Descubrir</button>
       <h1 className="astra-screen-title" tabIndex={-1}>Recomendaciones</h1>
-      <p className="astra-screen-sub">Una selección basada en tus notas, ordenada y explicada con IA.</p>
+      <p className="astra-screen-sub">{basic ? "Títulos seleccionados por afinidad de tipo y género con tus notas." : "Una selección basada en tus notas, con IA mientras haya cuota gratuita disponible."}</p>
     </div></div>
     <PersonalFeedback />
     {collection.status === "loading" && <LoadingState label="Cargando tus notas…" />}
     {insufficient && <EmptyState title="Aún faltan notas" text="Puntúa al menos 3 títulos para recibir recomendaciones personales."
       action={<button type="button" className="astra-pressable astra-back-pill" onClick={onBack}>Explorar el catálogo</button>} />}
     {collection.status === "ready" && !insufficient && <>
-      <p className="catalog-attribution">Al generar, se envían títulos, géneros y notas a OpenAI, sin tu nombre, correo ni @usuario.</p>
+      <p className="catalog-attribution">Con IA se envían títulos, géneros y notas a Google Gemini, sin tu nombre, correo ni @usuario. En su plan gratuito, Google puede usarlos para mejorar sus productos.</p>
       <button type="button" className="astra-pressable astra-back-pill" disabled={busy || seconds > 0 || error?.code === "unauthorized"}
         onClick={() => void generate(!!result && !error)}>
         {busy ? "Generando recomendaciones…" : error ? seconds > 0 ? `Reintentar en ${seconds} s` : "Reintentar recomendaciones" : result ? "Otra selección" : "Generar recomendaciones"}</button>
       {busy && <LoadingState label="Buscando y explicando recomendaciones…" cards={6} />}
       {error && <div className="catalog-errors"><p role="alert">{error.message}</p></div>}
+      {basic && <p role="status" className="personal-notice">{result?.data.fallbackReason === "quota_exhausted"
+        ? "Se agotó la cuota gratuita de IA. Mostramos recomendaciones normales, sin IA."
+        : "La IA no está disponible. Mostramos recomendaciones normales, sin IA."}</p>}
       {!!candidates.length && <><p role="status">{candidates.length === 1 ? "1 recomendación personal" : `${candidates.length} recomendaciones personales`}</p>
         <CatalogGrid items={candidates.map(row => row.item)} explanations={new Map(candidates.map(row => [catalogTitleKey(row.item), row]))}
-          onOpen={setSelected} label="Recomendaciones personales" />
-        <p className="catalog-attribution">Las explicaciones de IA pueden contener errores. Las notas de referencia son tus notas reales.</p></>}
+          onOpen={setSelected} label={basic ? "Recomendaciones normales" : "Recomendaciones personales"} />
+        <p className="catalog-attribution">{basic ? "Esta selección usa reglas de tipo y género, sin generar explicaciones con IA." : "Las explicaciones de IA pueden contener errores."} Las notas de referencia son tus notas reales.</p></>}
       {result && result.data.status !== "insufficient_history" && !candidates.length && <EmptyState title="Sin candidatos nuevos en esta selección" text="Solicita otra selección o explora el catálogo." />}
     </>}
     <p className="catalog-attribution">{ATTRIBUTION}</p>

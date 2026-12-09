@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRecommendationHandler, type RecommendationBackend } from "../supabase/functions/_shared/recommendation-handler.ts";
+import { basicRecommendations, createRecommendationHandler, type RecommendationBackend } from "../supabase/functions/_shared/recommendation-handler.ts";
 import { validateRanking, rankRecommendations } from "../supabase/functions/_shared/recommendation-llm.ts";
 import { titleKey } from "../supabase/functions/_shared/recommendation-contract.ts";
 import { RecommendationError, validateRecommendations } from "./recommendations.ts";
@@ -56,17 +56,39 @@ test("server excludes rated identities, returns verified metadata/references and
 });
 test("title rated in another tab while LLM works is excluded before returning", async () => {
   const h = harness(); h.options.rank = async () => { h.setHistory([...history, { title: candidate, score: 4 }]); return validateRanking(ranking(), [candidate], history); };
-  const result = await h.send(); assert.deepEqual((await result.json()).data, { status: "empty", items: [] });
+  const result = await h.send(); assert.deepEqual((await result.json()).data, { status: "empty", items: [], mode: "ai" });
 });
-test("quota shared backend blocks catalog and LLM with Retry-After", async () => {
+test("shared quota automatically returns basic candidates without calling the LLM", async () => {
   const h = harness(); h.backend.takeBudget = async () => 120;
-  const result = await h.send(); assert.equal(result.status, 429); assert.equal(result.headers.get("retry-after"), "120"); assert.equal(h.calls.catalog, 0); assert.equal(h.calls.rank, 0);
+  const result = await h.send(); assert.equal(result.status, 200);
+  const body = validateRecommendations(await result.json());
+  assert.equal(body.data.mode, "basic"); assert.equal(body.data.fallbackReason, "quota_exhausted");
+  assert.equal(body.data.items[0].item.externalId, "4"); assert.equal(h.calls.rank, 0);
+  h.backend.takeBudget = async () => 0;
+  const recovered = validateRecommendations(await (await h.send()).json());
+  assert.equal(recovered.data.mode, "ai"); assert.equal(recovered.data.fallbackReason, undefined); assert.equal(h.calls.rank, 1);
 });
-test("empty catalog, missing key and provider failures never manufacture an explanation", async () => {
+test("Gemini quota exhaustion returns basic recommendations; other failures remain explicit", async () => {
+  const h = harness(); h.options.rank = async () => { throw new CatalogError(429, "llm_rate_limited", "Quota exhausted", 60); };
+  const response = await h.send(); const body = validateRecommendations(await response.json());
+  assert.equal(response.status, 200); assert.equal(body.data.mode, "basic"); assert.equal(body.data.fallbackReason, "quota_exhausted");
+  h.options.rank = async () => { throw new CatalogError(503, "llm_unavailable", "Servicio no disponible"); };
+  assert.equal((await h.send()).status, 503);
+});
+test("normal recommendations remain available without a key and never fabricate LLM prose", async () => {
+  const h = harness(); h.options.llm.apiKey = "";
+  const body = validateRecommendations(await (await h.send()).json());
+  assert.equal(body.data.mode, "basic"); assert.equal(body.data.fallbackReason, "not_configured"); assert.equal(h.calls.rank, 0);
+  assert.equal(body.data.items[0].explanation, "Selección normal por afinidad de tipo y género con tu historial.");
+  h.backend.takeBudget = async () => 30;
+  assert.equal((await (await h.send()).json()).data.fallbackReason, "not_configured");
+  const sorted = basicRecommendations([candidate, history[0].title, candidate], history);
+  assert.equal(sorted.length, 1); assert.equal(sorted[0].item.externalId, "4"); assert.equal(sorted[0].basedOn[0].score, 5);
+});
+test("empty catalog stays empty; provider failures never manufacture a candidate", async () => {
   const h = harness(); h.backend.discover = async () => [];
-  assert.deepEqual((await (await h.send()).json()).data, { status: "empty", items: [] }); assert.equal(h.calls.rank, 0);
-  h.options.llm.apiKey = ""; assert.equal((await h.send()).status, 503);
-  h.options.llm.apiKey = "test"; h.backend.discover = async () => { throw new Error("private provider trace"); };
+  assert.deepEqual((await (await h.send()).json()).data, { status: "empty", items: [], mode: "ai" }); assert.equal(h.calls.rank, 0);
+  h.backend.discover = async () => { throw new Error("private provider trace"); };
   const response = await h.send(); assert.equal(response.status, 503); assert.equal((await response.text()).includes("private"), false);
 });
 test("ranking validation rejects invented, duplicate, rated identities and false references", () => {
@@ -76,19 +98,26 @@ test("ranking validation rejects invented, duplicate, rated identities and false
     ...[{ key: "tmdb:movie:99" }, { key: "tmdb:movie:1" }, { basedOn: ["other:user:9"] }, { basedOn: [] }, { explanation: "x" }, { explanation: "x".repeat(401) }, { explanation: "Bad\ncontrol string" }, { extra: "untrusted" }]
       .map(change => ({ recommendations: [{ ...valid.recommendations[0], ...change }] }))]) assert.throws(() => validateRanking(value, [candidate, history[0].title], history));
 });
-test("LLM uses structured schema, minimal account-free data, private key and store:false", async () => {
+test("Gemini uses the fixed free-tier model, JSON schema, private header and no tools", async () => {
   const result = await rankRecommendations([candidate], history, { apiKey: "server-secret", fetcher: async (url, init) => {
-    assert.equal(String(url), "https://api.openai.com/v1/responses");
-    assert.equal(new Headers(init?.headers).get("authorization"), "Bearer server-secret");
-    const body = JSON.parse(String(init?.body)); assert.equal(body.store, false); assert.equal(body.text.format.strict, true); assert.equal(body.max_output_tokens, 1800);
-    assert.deepEqual(body.text.format.schema.properties.recommendations.items.properties.key.enum, [titleKey(candidate)]);
-    return Response.json({ status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify(ranking()) }] }] });
+    assert.equal(String(url), "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent");
+    assert.equal(new Headers(init?.headers).get("x-goog-api-key"), "server-secret");
+    assert.equal(String(url).includes("server-secret"), false);
+    const body = JSON.parse(String(init?.body)); assert.equal(body.generationConfig.maxOutputTokens, 1800);
+    assert.equal(body.generationConfig.responseMimeType, "application/json"); assert.equal(body.generationConfig.candidateCount, 1);
+    assert.equal(body.generationConfig.thinkingConfig.thinkingLevel, "MINIMAL"); assert.equal(body.tools, undefined);
+    assert.deepEqual(body.generationConfig.responseJsonSchema.properties.recommendations.items.properties.key.enum, [titleKey(candidate)]);
+    const prompt = JSON.parse(body.contents[0].parts[0].text); assert.equal(prompt.history.length, 3);
+    return Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(ranking()) }] } }] });
   } }); assert.equal(result[0].item.name, candidate.name);
 });
-test("LLM refuses invalid JSON, refusal, incomplete output, 429 and outage without leaks", async () => {
-  for (const [status, body, expected] of [[200, { status: "incomplete", output: [] }, "invalid_recommendations"],
-    [200, { status: "completed", output: [{ type: "message", content: [{ type: "refusal" }] }] }, "invalid_recommendations"],
-    [200, { status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: "garbage" }] }] }, "invalid_recommendations"],
+test("Gemini rejects truncation, safety blocks, thoughts, invalid JSON and upstream errors", async () => {
+  const content = { parts: [{ text: JSON.stringify(ranking()) }] };
+  for (const [status, body, expected] of [[200, { candidates: [{ finishReason: "MAX_TOKENS", content }] }, "invalid_recommendations"],
+    [200, { promptFeedback: { blockReason: "SAFETY" } }, "invalid_recommendations"],
+    [200, { candidates: [{ finishReason: "SAFETY", content }] }, "invalid_recommendations"],
+    [200, { candidates: [{ finishReason: "STOP", content: { parts: [{ thought: true, text: "private thinking" }] } }] }, "invalid_recommendations"],
+    [200, { candidates: [{ finishReason: "STOP", content: { parts: [{ text: "garbage" }] } }] }, "invalid_recommendations"],
     [429, { error: "secret" }, "llm_rate_limited"], [500, { error: "secret" }, "llm_unavailable"]] as const) {
     await assert.rejects(rankRecommendations([candidate], history, { apiKey: "server-secret", fetcher: async () => Response.json(body, { status }) }),
       (error: unknown) => error instanceof CatalogError && error.code === expected && !error.message.includes("secret"));
@@ -101,9 +130,9 @@ test("LLM timeout covers reading response body", async () => {
 });
 test("client rejects malformed/duplicate results and sanitizes untrusted errors", () => {
   const items = validateRanking(ranking(), [candidate], history);
-  assert.equal(validateRecommendations({ data: { status: "ready", items } }).data.items.length, 1);
-  for (const body of [{ data: { status: "ready", items: [] } }, { data: { status: "empty", items } }, { data: { status: "ready", items: [items[0], items[0]] } },
-    { data: { status: "ready", items: [{ ...items[0], basedOn: [{ name: "x", score: 100 }] }] } }]) assert.throws(() => validateRecommendations(body));
+  assert.equal(validateRecommendations({ data: { status: "ready", mode: "ai", items } }).data.items.length, 1);
+  for (const body of [{ data: { status: "ready", items } }, { data: { status: "ready", mode: "basic", items } }, { data: { status: "ready", mode: "ai", fallbackReason: "quota_exhausted", items } }, { data: { status: "ready", mode: "ai", items: [] } }, { data: { status: "empty", items } }, { data: { status: "ready", mode: "ai", items: [items[0], items[0]] } },
+    { data: { status: "ready", mode: "ai", items: [{ ...items[0], basedOn: [{ name: "x", score: 100 }] }] } }]) assert.throws(() => validateRecommendations(body));
   assert.equal(new RecommendationError("private diagnostic").message.includes("private"), false);
   assert.equal(new RecommendationError("request_rate_limited", 999999).retryAfter, 86400);
 });

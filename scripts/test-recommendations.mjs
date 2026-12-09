@@ -24,16 +24,16 @@ const backend = createRecommendationBackend({ url, publicKey, serviceKey, tmdbKe
 let llmCalls = 0;
 const handler = createRecommendationHandler({ backend, rank: rankRecommendations, llm: { apiKey: "fixture-llm-key", fetcher: async (_url, init) => {
   llmCalls++;
-  const body = JSON.parse(String(init.body)), prompt = JSON.parse(body.input);
+  const body = JSON.parse(String(init.body)), prompt = JSON.parse(body.contents[0].parts[0].text);
   assert.equal(prompt.history.length, 3);
   assert.ok(prompt.history.every(row => row.key !== `tmdb:movie:${external + 3}`));
   const key = `tmdb:movie:${external + 3}`;
   assert.ok(prompt.candidates.some(item => item.key === key));
   assert.ok(prompt.candidates.every(item => !prompt.history.some(row => row.key === item.key)));
-  return Response.json({ status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify({ recommendations: [{ key,
-    explanation: "Comparte el drama de las películas de tu historial.", basedOn: [prompt.history[0].key] }] }) }] }] });
+  return Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify({ recommendations: [{ key,
+    explanation: "Comparte el drama de las películas de tu historial.", basedOn: [prompt.history[0].key] }] }) }] } }] });
 } } });
-const send = token => handler(new Request(`${url}/recommendations`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: '{"selection":5}' }));
+const send = (token, target = handler) => target(new Request(`${url}/recommendations`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: '{"selection":5}' }));
 const check = async (name, action) => { await action(); console.log(`PASS: ${name}`); };
 try {
   for (let i = 0; i < 2; i++) {
@@ -69,13 +69,21 @@ try {
   await check("public clients cannot bypass server quotas", async () => {
     assert.ok((await accounts[0].client.rpc("recommendations_take_budget", { p_user: accounts[1].id })).error);
   });
-  await check("atomic persisted quota spans backend instances and blocks fourth minute request", async () => {
+  await check("Gemini quota fixture returns normal real-catalog candidates without invented AI prose", async () => {
+    const limited = createRecommendationHandler({ backend, rank: rankRecommendations, llm: { apiKey: "fixture-key", fetcher: async () => {
+      llmCalls++; return Response.json({ error: { status: "RESOURCE_EXHAUSTED" } }, { status: 429 });
+    } } });
+    const response = await send(accounts[0].token, limited); assert.equal(response.status, 200);
+    const body = await response.json(); assert.equal(body.data.mode, "basic"); assert.equal(body.data.fallbackReason, "quota_exhausted");
+    assert.equal(body.data.items[0].item.externalId, String(external + 3));
+    assert.equal(body.data.items[0].explanation, "Selección normal por afinidad de tipo y género con tu historial."); assert.equal(llmCalls, 2);
+  });
+  await check("atomic persisted quota spans backend instances and returns normal selection on exhaustion", async () => {
     const other = createRecommendationBackend({ url, publicKey, serviceKey });
     assert.equal(await other.takeBudget(accounts[0].id), 0);
-    assert.equal(await backend.takeBudget(accounts[0].id), 0);
-    const response = await send(accounts[0].token); assert.equal(response.status, 429); assert.ok(Number(response.headers.get("retry-after")) > 0); assert.equal(llmCalls, 1);
+    const response = await send(accounts[0].token); assert.equal(response.status, 200); const body = await response.json(); assert.equal(body.data.mode, "basic"); assert.equal(body.data.fallbackReason, "quota_exhausted"); assert.equal(body.data.items[0].item.externalId, String(external + 3)); assert.equal(llmCalls, 2);
   });
-  console.log("6 local recommendation integration checks passed (upstream responses are fixtures)");
+  console.log("7 local recommendation integration checks passed (upstream responses are fixtures)");
 } finally {
   for (const account of accounts) assert.equal((await admin.auth.admin.deleteUser(account.id)).error, null);
   if (titles.length) assert.equal((await admin.from("titles").delete().in("id", titles.map(row => row.id))).error, null);
