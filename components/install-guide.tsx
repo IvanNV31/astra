@@ -39,9 +39,9 @@ export function InstallGuide() {
           setTab(next); document.getElementById(`install-tab-${next}`)?.focus();
         }}>{STEPS[id].label}</button>)}
     </div>
-    <ol id="install-panel" role="tabpanel" aria-labelledby={`install-tab-${active}`} className="astra-install-steps">
+    <div id="install-panel" role="tabpanel" aria-labelledby={`install-tab-${active}`} ><ol className="astra-install-steps">
       {STEPS[active].steps.map(step => <li key={step}>{step}</li>)}
-    </ol>
+    </ol></div>
     <p className="form-hint">Sin conexión, Astra abre su interfaz guardada; tus datos y el catálogo siempre se consultan en línea.</p>
   </div>;
 }

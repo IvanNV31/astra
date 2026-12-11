@@ -76,3 +76,7 @@ AST-008/016/017/018/019 conectan Inicio/Puntuadas y las fichas a notas, temporad
 AST-023/024/028 completan selección de títulos al crear listas, añadir/quitar en listas existentes, guardado desde ficha en listas propias/compartidas e invitaciones por @usuario. Mis listas permite aceptar/rechazar; el propietario administra lectura/edición y revoca acceso. El límite de cinco participantes se valida en servidor. [Comportamiento, pruebas y límites](docs/qa/ast-028-listas-compartidas.md).
 
 AST-025/029/031/035 incorpora detalle y comparación de listas con actualizaciones Realtime, edición de nombre/@usuario y avatar privado en Storage. Configuración mantiene solo identidad, claro/oscuro y reducción de movimiento. Las dos migraciones de este hito están aplicadas en Supabase; [comportamiento, pruebas y límites](docs/qa/ast-025-029-031-035-semana2.md).
+
+## Calidad de entrega · 10 de diciembre
+
+AST-020/027/039 consolidan reglas/RLS mediante clientes reales de prueba, recorrido continuo, auditoría accesible y reportes descargables de CI. [Ejecución, reportes y comprobación previa al despliegue](docs/qa/ast-020-027-039-calidad.md). La aceptación de proveedores y HTTPS sigue en los issues de despliegue.

@@ -16,7 +16,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
   }, []);
   const current = sky ?? { phase: "day" as const, position: { left: 50, top: -4 } };
   const position = { left: `${current.position.left}%`, top: `${current.position.top}%` };
-  return <main className={`${styles.login} ${styles[current.phase]}`}>
+  return <main data-sky={current.phase} data-sky-ready={sky !== null} className={`${styles.login} ${styles[current.phase]}`}>
     <div className={styles.sun} style={current.phase === "night" ? undefined : position} aria-hidden="true" />
     <div className={styles.moon} style={current.phase === "night" ? position : undefined} aria-hidden="true" />
     <div className={styles.clouds} aria-hidden="true"><i /><i /><i /></div>

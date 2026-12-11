@@ -31,3 +31,5 @@ Las capturas muestran la interfaz; los resultados de pruebas y sus límites se d
 - [10 · Descubrir y recomendaciones](10-descubrir/README.md) muestra sugerencias por tipo en móvil y escritorio.
 
 - [11 · Comparación y perfil editable](11-listas-comparacion-y-perfil/README.md): opiniones actualizadas en vivo, avatar privado e identidad/configuración persistidas, con servicios locales reales.
+
+- [12 · Calidad y accesibilidad](12-calidad-y-accesibilidad/README.md): ocho capturas del build real, temas/tamaños/cielos y resumen de 84 auditorías automáticas.

@@ -72,7 +72,7 @@ input[type="checkbox"] { accent-color: var(--ink); width: 18px; height: 18px; }
 .astra-filter-chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); box-shadow: 0 10px 20px rgba(229, 50, 43, 0.16); }
 .astra-dashboard-latest-poster .astra-poster-fallback span, .astra-dashboard-poster .astra-poster-fallback span { font-size: 24px; }
 .astra-dashboard-poster.is-featured .astra-poster-fallback span { font-size: 48px; }
-.astra-avatar { display: flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--coral)); color: #fff; font-weight: 800; }
+.astra-avatar { display: flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 800; }
 .astra-nav-avatar { display: flex; border-radius: 50%; }
 .astra-profile-poster { position: relative; display: block; aspect-ratio: 2 / 3; width: 100%; border-radius: 11px; overflow: hidden; background: linear-gradient(145deg, var(--poster-a), var(--poster-b)); box-shadow: inset 0 -34px 26px -18px rgba(0,0,0,.72); }
 .astra-profile-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -109,7 +109,7 @@ input[type="checkbox"] { accent-color: var(--ink); width: 18px; height: 18px; }
 .astra-settings-toggle input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .astra-settings-toggle:has(input:focus-visible) .astra-settings-switch { outline: 3px solid var(--accent); outline-offset: 3px; }
 .astra-option-row { width: 100%; display: flex; align-items: center; gap: 15px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); color: var(--text); min-height: 72px; padding: 18px; font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer; text-align: left; box-shadow: var(--shadow-soft); }
-.astra-option-row[data-danger="true"] { color: var(--coral); }
+.astra-option-row[data-danger="true"] { color: var(--accent); }
 .astra-options .field { display: block; margin-bottom: 14px; color: var(--text); font-size: 13px; font-weight: 800; }
 .astra-options .field > input, .astra-options .username-input { display: flex; width: 100%; margin-top: 6px; padding: 11px 13px; border: 1px solid var(--border); border-radius: 12px; background: var(--field); color: var(--text); font-size: 15px; font-weight: 600; }
 .astra-options .username-input > input { border: 0; background: none; padding: 0; width: 100%; outline: none; font: inherit; color: inherit; }
@@ -295,3 +295,9 @@ dialog.astra-sheet-wide { width: min(760px, 100%); }
 .list-comparison .title-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 20px; }
 .list-comparison .catalog-poster { position: relative; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 12px; }
 .list-comparison .detail-actions, .detail-actions[aria-label="Sección de la lista"] { display: flex; gap: 10px; flex-wrap: wrap; margin-block: 18px; }
+
+/* AST-039: shared profile fields retain the theme in dialogs and Options. */
+.profile-fields .field { display: grid; gap: 6px; font-size: .875rem; font-weight: 700; }
+.profile-fields .field input { width: 100%; min-height: 44px; padding: 11px 13px; border: 1px solid var(--border); border-radius: 12px; background: var(--field); color: var(--text); }
+.profile-fields .button { min-height: 44px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; background: var(--surface-warm); color: var(--text); font-weight: 700; }
+.profile-fields .button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }

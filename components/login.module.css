@@ -1,14 +1,14 @@
 .login {
   --ink: #3a1206;
-  --tag: rgba(58, 18, 6, .72);
-  --label: rgba(58, 18, 6, .58);
-  --card: rgba(255, 255, 255, .62);
+  --tag: #3a1206;
+  --label: #735b53;
+  --card: #fff8f2;
   --card-border: rgba(255, 255, 255, .9);
   --input: rgba(255, 255, 255, .58);
   --input-focus: #fff;
-  --button: linear-gradient(135deg, #ff7a3d, #ff4d6b 92%);
+  --button: #b92725;
   --button-shadow: 0 14px 32px -6px rgba(255, 90, 80, .62);
-  --switch: #d93a2b;
+  --switch: #9f2821;
   --pill: rgba(255, 255, 255, .4);
   min-height: 100dvh;
   isolation: isolate;
@@ -25,13 +25,13 @@
 
 .dusk {
   --ink: #fff3ec;
-  --tag: rgba(255, 243, 236, .78);
-  --label: rgba(255, 243, 236, .67);
-  --card: rgba(255, 255, 255, .13);
+  --tag: #fff3ec;
+  --label: #e3ced9;
+  --card: #251b3a;
   --card-border: rgba(255, 255, 255, .32);
-  --input: rgba(255, 255, 255, .12);
-  --input-focus: rgba(255, 255, 255, .23);
-  --button: linear-gradient(120deg, #ff8a3d, #ff4e6e 52%, #b24be0 100%);
+  --input: #36254d;
+  --input-focus: #433064;
+  --button: #8d2d69;
   --button-shadow: 0 14px 34px -6px rgba(200, 60, 110, .62);
   --switch: #ffdc8d;
   --pill: rgba(255, 255, 255, .14);
@@ -40,13 +40,13 @@
 
 .night {
   --ink: #f1eeff;
-  --tag: rgba(241, 238, 255, .66);
-  --label: rgba(241, 238, 255, .52);
-  --card: rgba(255, 255, 255, .07);
+  --tag: #ded7ff;
+  --label: #c8c1e6;
+  --card: #151133;
   --card-border: rgba(255, 255, 255, .16);
-  --input: rgba(255, 255, 255, .08);
-  --input-focus: rgba(255, 255, 255, .16);
-  --button: linear-gradient(135deg, #8b6bff, #e15cc0);
+  --input: #211b45;
+  --input-focus: #2f255e;
+  --button: #6543c7;
   --button-shadow: 0 14px 32px -6px rgba(108, 82, 220, .58);
   --switch: #c8baff;
   --pill: rgba(255, 255, 255, .08);
@@ -118,3 +118,6 @@
 @keyframes enter { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } } @keyframes drift { 0%, 100% { margin: 0; } 50% { margin: -10px 0 0 6px; } } @keyframes twinkle { 0%, 100% { opacity: .28; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.12); } } @keyframes cloud { 0%, 100% { margin-left: 0; } 50% { margin-left: 35px; } }
 @media (max-width: 420px) { .login { padding-left: 14px; padding-right: 14px; }.topbar { left: 14px; right: 14px; }.form { padding: 18px; }.reload { padding: 0 10px; } }
 @media (prefers-reduced-motion: reduce) { .login, .sun, .moon, .stars, .clouds, .field input { transition: none; }.content, .sun, .moon, .stars i, .clouds i { animation: none; } }
+
+/* AST-039: keep access links readable independently of the decorative sky. */
+.switchMode { padding: 10px 12px; border-radius: 12px; background: var(--card); }

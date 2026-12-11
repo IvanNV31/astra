@@ -1,0 +1,634 @@
+{
+  "date": "2026-12-10",
+  "scope": "WCAG automated A/AA including 2.2; not a certification",
+  "scans": [
+    {
+      "project": "accessibility-access-forms-00a7f-argets-across-daytime-skies-desktop",
+      "surface": "login-18",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-access-forms-00a7f-argets-across-daytime-skies-desktop",
+      "surface": "login-23",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-access-forms-00a7f-argets-across-daytime-skies-desktop",
+      "surface": "login-9",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-access-forms-00a7f-argets-across-daytime-skies-desktop",
+      "surface": "registro-18",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-access-forms-00a7f-argets-across-daytime-skies-desktop",
+      "surface": "registro-23",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-access-forms-00a7f-argets-across-daytime-skies-desktop",
+      "surface": "registro-9",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-access-forms-00a7f-argets-across-daytime-skies-mobile",
+      "surface": "login-18",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-access-forms-00a7f-argets-across-daytime-skies-mobile",
+      "surface": "login-23",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-access-forms-00a7f-argets-across-daytime-skies-mobile",
+      "surface": "login-9",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-access-forms-00a7f-argets-across-daytime-skies-mobile",
+      "surface": "registro-18",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-access-forms-00a7f-argets-across-daytime-skies-mobile",
+      "surface": "registro-23",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-access-forms-00a7f-argets-across-daytime-skies-mobile",
+      "surface": "registro-9",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "dark-1440-calendario",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "dark-1440-configuracion",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "dark-1440-descubrir",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "dark-1440-inicio",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "dark-1440-lista",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "dark-1440-listas",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "dark-1440-perfil",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "dark-1440-profile-dialog",
+      "violations": 0,
+      "manualReview": [
+        "label-content-name-mismatch"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "dark-1440-recomendaciones",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "dark-768-calendario",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "dark-768-configuracion",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "dark-768-descubrir",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "dark-768-inicio",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "dark-768-lista",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "dark-768-listas",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "dark-768-perfil",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "dark-768-profile-dialog",
+      "violations": 0,
+      "manualReview": [
+        "label-content-name-mismatch"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "dark-768-recomendaciones",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "light-1440-calendario",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "light-1440-configuracion",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "light-1440-descubrir",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "light-1440-inicio",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "light-1440-lista",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "light-1440-listas",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "light-1440-perfil",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "light-1440-profile-dialog",
+      "violations": 0,
+      "manualReview": [
+        "label-content-name-mismatch"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "light-1440-recomendaciones",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "light-768-calendario",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "light-768-configuracion",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "light-768-descubrir",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "light-768-inicio",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "light-768-lista",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "light-768-listas",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "light-768-perfil",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "light-768-profile-dialog",
+      "violations": 0,
+      "manualReview": [
+        "label-content-name-mismatch"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-desktop",
+      "surface": "light-768-recomendaciones",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "dark-320-calendario",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "dark-320-configuracion",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "dark-320-descubrir",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "dark-320-inicio",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "dark-320-lista",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "dark-320-listas",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "dark-320-perfil",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "dark-320-profile-dialog",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast",
+        "label-content-name-mismatch"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "dark-320-recomendaciones",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "dark-393-calendario",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "dark-393-configuracion",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "dark-393-descubrir",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "dark-393-inicio",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "dark-393-lista",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "dark-393-listas",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "dark-393-perfil",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "dark-393-profile-dialog",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast",
+        "label-content-name-mismatch"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "dark-393-recomendaciones",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "light-320-calendario",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "light-320-configuracion",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "light-320-descubrir",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "light-320-inicio",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "light-320-lista",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "light-320-listas",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "light-320-perfil",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "light-320-profile-dialog",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast",
+        "label-content-name-mismatch"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "light-320-recomendaciones",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "light-393-calendario",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "light-393-configuracion",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "light-393-descubrir",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "light-393-inicio",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "light-393-lista",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "light-393-listas",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "light-393-perfil",
+      "violations": 0,
+      "manualReview": []
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "light-393-profile-dialog",
+      "violations": 0,
+      "manualReview": [
+        "color-contrast",
+        "label-content-name-mismatch"
+      ]
+    },
+    {
+      "project": "accessibility-private-scre-645ec-ne-tablet-and-desktop-sizes-mobile",
+      "surface": "light-393-recomendaciones",
+      "violations": 0,
+      "manualReview": []
+    }
+  ]
+}

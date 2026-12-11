@@ -2,11 +2,17 @@
 // Uses only the local container created by `npm run db:start`; no remote credentials.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
+import ts from "typescript";
 import { randomUUID } from "node:crypto";
+
+const config = ts.parseConfigFileTextToJson("config.jsonc", readFileSync(new URL("../supabase/config.jsonc", import.meta.url), "utf8"));
+if (config.error || !/^[A-Za-z0-9_-]+$/.test(config.config?.project_id ?? "")) throw new Error("Invalid local Supabase project_id");
+const container = "supabase_db_" + config.config.project_id;
 
 function sql(query, { marker, onMarker } = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn("docker", ["exec", "-i", "supabase_db_astra", "psql",
+    const child = spawn("docker", ["exec", "-i", container, "psql",
       "-X", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-t", "-A", "-q"],
     { stdio: ["pipe", "pipe", "pipe"], timeout: 15000 });
     let stdout = "", stderr = "", notified = false;

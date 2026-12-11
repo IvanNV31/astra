@@ -5,9 +5,16 @@ on:
     branches: [main]
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   validate:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,12 +22,22 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+      - run: mkdir -p reports
+      - run: npm audit --audit-level=high 2>&1 | tee reports/dependencies.log
+      - run: npm run lint 2>&1 | tee reports/lint.log
+      - run: npm run typecheck 2>&1 | tee reports/types.log
+      - run: npm test 2>&1 | tee reports/unit.log
+      - run: npm run build 2>&1 | tee reports/build.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: validation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/
+          retention-days: 7
+          if-no-files-found: warn
   database:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,18 +45,45 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: mkdir -p reports
       - run: npm run db:start
       - run: npm run db:reset
       - run: npm run db:types
       - run: git diff --exit-code -- lib/database.types.ts
-      - run: npm run db:lint
-      - run: npm run db:test
-      - run: npm run db:test:concurrency
+      - run: npm run db:lint 2>&1 | tee reports/sql-lint.log
+      - run: npm run db:test 2>&1 | tee reports/sql.log
+      - run: npm run db:test:concurrency 2>&1 | tee reports/concurrency.log
       - run: npm run db:stop
       - run: npm run auth:start
-      - run: npm run test:catalog
-      - run: npm run test:recommendations
+      - run: npm run test:security 2>&1 | tee reports/security.log
+      - run: npm run test:catalog 2>&1 | tee reports/catalog.log
+      - run: npm run test:recommendations 2>&1 | tee reports/recommendations.log
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:auth
+      - run: npm run test:auth 2>&1 | tee reports/browser.log
       - if: always()
         run: npm run db:stop
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quality-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            reports/
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: warn
+  quality-gate:
+    if: ${{ always() }}
+    needs: [validate, database]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Block delivery unless every principal flow passed
+        env:
+          VALIDATION_RESULT: ${{ needs.validate.result }}
+          DATABASE_RESULT: ${{ needs.database.result }}
+        run: |
+          if [[ "$VALIDATION_RESULT" != success || "$DATABASE_RESULT" != success ]]; then
+            echo "Delivery blocked: validation=$VALIDATION_RESULT, database=$DATABASE_RESULT"
+            exit 1
+          fi
+          echo "All quality checks passed for this revision."
