@@ -1,0 +1,49 @@
+# Entrega en Vercel y Supabase · AST-053
+
+## Proyecto y configuración
+
+- Frontend: **astra-entrega**, [dominio asignado](https://astra-entrega.vercel.app), cuenta de Iván; Node 24, exportación estática de Next.js.
+- Backend: **Astra-Proyecto-Final**, referencia `fwsbpmswvlgvqaccfisc`. No se reutiliza el proyecto Vercel antiguo `astra`, conectado a otro repositorio.
+- En el cliente solo se incorporan `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. La clave publicable está diseñada para navegador; la autorización depende de Auth/RLS.
+- `TMDB_API_KEY` y `GEMINI_API_KEY` permanecen en Supabase Secrets. Se comprobó su presencia por nombre, sin leer sus valores. No hay secretos de proveedores en Vercel.
+- El repositorio no publica automáticamente desde la integración Git de Vercel: `git.deploymentEnabled: false`. El comando deliberado de producción aplica la barrera de CI.
+- `vercel.json` declara el export y las cabeceras de PWA. El empaquetado Build Output v3 reproduce esas cabeceras para la publicación precompilada.
+
+## Publicación reproducible
+
+Usar un checkout limpio del **main remoto actual**, con Node 24, npm, GitHub CLI autenticado y Vercel CLI autenticado. `npm ci` instala las versiones fijadas.
+
+Enlazar explícitamente `astra-entrega`: `npx vercel@69.0.0 link --yes --scope ivanalbertonunez-1663s-projects --project astra-entrega`. La CLI puede generar automáticamente `.env.local` con OIDC; eliminar ese archivo sin abrirlo. El comando de entrega rechaza archivos de entorno y recibe únicamente las dos variables públicas mediante el proceso.
+
+1. Proporcionar las dos variables públicas del proyecto de entrega al proceso. No usar `vercel pull`, `env pull` ni guardar secretos en archivos.
+2. Ejecutar `npm run deploy:prepare` para revisar el artefacto sin publicarlo, o `npm run deploy:production` para compilar y publicar.
+3. El comando comprueba que HEAD es main remoto y que su último CI de push terminó correctamente, incluyendo **validate, database, quality-gate**. Repite la comprobación después de compilar y antes de subir.
+4. Se sube exclusivamente `.vercel/output` con `vercel deploy --prebuilt --prod`. El empaquetado exige los recursos de shell y rechaza archivos ocultos, claves y sourcemaps en el export.
+5. `/release.json` identifica el SHA, URL de CI, fecha de compilación y proyecto backend. No contiene cuentas ni credenciales.
+6. Ejecutar `npm run qa:deployment -- https://astra-entrega.vercel.app <SHA-completo>`. Comprueba HTTPS público, versión, recursos/manifest, cabeceras, worker activo, shell sin conexión y registro/login visibles en escritorio y móvil. Guarda evidencia en `reports/deployment/`.
+
+`sw.js` se sirve con `Cache-Control: no-store` y ámbito `/`. El manifiesto mantiene su tipo MIME. Un recurso inexistente devuelve 404. El worker solo guarda el shell público, nunca respuestas de Supabase ni contenido autenticado.
+
+## Backend y Auth
+
+El 11 de diciembre se confirmó el historial de **diez migraciones**, incluida `20261208000100_recommendation_limits.sql`; `db push --remote=fwsbpmswvlgvqaccfisc --skip-vault --dry-run` indicó que no faltaba ninguna. No se volvieron a aplicar ni se modificaron datos personales.
+
+Para publicar funciones, usar explícitamente `supabase functions deploy catalog recommendations --remote=fwsbpmswvlgvqaccfisc --use-api --yes`, después de CI verde. Mantener `verify_jwt: true`; no usar `--no-verify-jwt` ni `--prune`. Comparar el código remoto antes de desplegar: la función recommendations ya coincidía; catalog requería actualizar el calendario.
+
+Auth debe usar Site URL `https://astra-entrega.vercel.app` y autorizar el redirect exacto `https://astra-entrega.vercel.app/`. Conservar los redirects locales existentes. Para cambiarlo, usar un config parcial que solo declare esos campos y revisar `supabase config diff` antes de `config push`; no publicar el config local completo ni modificar SMTP/plantillas.
+
+## Recuperación
+
+- En Vercel → astra-entrega → Deployments, elegir la última versión **previamente validada** y usar Instant Rollback. Alternativa: `npx vercel@69.0.0 rollback <URL-o-ID-validado>`. Confirmar después `/release.json` y ejecutar la comprobación HTTPS con el SHA recuperado.
+- Conservar la URL/ID del despliegue anterior antes de sustituirlo. Si es la primera publicación no existe una versión de aplicación anterior para recuperar.
+- El rollback del frontend no revierte Supabase. Las migraciones actuales son compatibles con la versión anterior. Ante un fallo de función, recuperar el código del último commit validado y publicar solo la función afectada, manteniendo JWT.
+- No usar `db reset --remote`, borrar datos ni reparar historial para simular un rollback. Una reversión destructiva de base requiere un plan separado y autorización de Iván.
+- Después de recuperar, verificar Auth, catálogo, notas/listas, recomendaciones y calendario con cuentas de prueba, sin modificar registros personales de Iván.
+
+## Evidencia y límites
+
+Validación de preparación: lint, TypeScript, **105 pruebas unitarias**, compilación con la configuración pública del backend real y pruebas del empaquetado. El CI completo sigue siendo requisito para publicar. #78 se integró con autorización expresa de Iván el 11 de diciembre.
+
+Estado de la URL, versión/ID realmente publicados, cambio de Auth y comprobación HTTPS se incorporarán al completar el despliegue. Crear el proyecto o compilar no acredita una aplicación publicada.
+
+La comprobación pública no acredita recepción de correo, flujos privados, una respuesta de Gemini real ni instalación física. El recorrido con sesión y proveedores reales debe documentarse por separado. La instalación en dispositivo y validación completa siguen en AST-055/058. No activar facturación de Gemini para la entrega.

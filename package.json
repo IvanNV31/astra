@@ -23,7 +23,10 @@
     "test:recommendations": "node scripts/test-recommendations.mjs",
     "qa:catalog": "node scripts/catalog-review.mjs",
     "test:security": "node scripts/test-business-security.mjs",
-    "release:check": "node scripts/check-release.mjs"
+    "release:check": "node scripts/check-release.mjs",
+    "deploy:prepare": "node scripts/deploy-vercel.mjs --prepare",
+    "deploy:production": "node scripts/deploy-vercel.mjs",
+    "qa:deployment": "node scripts/check-deployment.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
