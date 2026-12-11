@@ -44,6 +44,22 @@ Auth debe usar Site URL `https://astra-entrega.vercel.app` y autorizar el redire
 
 Validación de preparación: lint, TypeScript, **105 pruebas unitarias**, compilación con la configuración pública del backend real y pruebas del empaquetado. El CI completo sigue siendo requisito para publicar. #78 se integró con autorización expresa de Iván el 11 de diciembre.
 
-Estado de la URL, versión/ID realmente publicados, cambio de Auth y comprobación HTTPS se incorporarán al completar el despliegue. Crear el proyecto o compilar no acredita una aplicación publicada.
+## Publicación verificada · 11 de diciembre de 2026
+
+- URL pública: https://astra-entrega.vercel.app
+- Versión de aplicación: `134720b60cff53889d5982e08784fc38a1316716`, main tras integrar #78 con autorización de Iván.
+- [CI del commit publicado](https://github.com/IvanNV31/astra/actions/runs/48837343434): **validate, database y quality-gate correctos**, 103 unitarias y **116/116 E2E**; proveedores controlados en CI.
+- Deployment: `dpl_44hhrwPL4tJGAX9RWTuw8CyCnxJ6`, READY, production. [Inspección](https://vercel.com/ivanalbertonunez-1663s-projects/astra-entrega/44hhrwPL4tJGAX9RWTuw8CyCnxJ6).
+- Versión inmutable: https://astra-entrega-lrpn7usep-ivanalbertonunez-1663s-projects.vercel.app (puede requerir Vercel Authentication). El dominio público de producción respondió 200 sin sesión de Vercel.
+- Primera publicación de este proyecto: no existe un deployment anterior para rollback.
+- Supabase: diez migraciones al día; `catalog` **v5 ACTIVE** publicada desde el commit de entrega, `recommendations` **v1 ACTIVE** ya coincidía. Ambas con `verify_jwt: true`. Los archivos de runtime descargados coinciden; el contrato de catálogo solo contiene tipos y no forma parte del bundle ejecutable.
+- Auth: Site URL y redirect exacto de producción aplicados mediante config parcial. Se verificó que no quedaron diferencias en esos campos; 16 propiedades remotas no declaradas se conservaron, incluyendo SMTP y confirmación. El endpoint público de Auth confirma email habilitado, registros permitidos y confirmación requerida.
+- Comprobación del 11 de diciembre, **12:46 Panamá**: web/release/worker/manifest/tres iconos responden 200; ruta inexistente 404; MIME y caché correctos; worker activo en contexto seguro; vistas de login/registro en 1440×1000 y 390×844 sin errores de página; **recarga real offline** del shell correcta.
+- Funciones sin JWT: 401. RPC de cuotas: permitida a service_role, denegada a authenticated/anon, comprobado sin escrituras de datos personales.
+- Evidencia pública: `evidencias/13-despliegue/`. Capturas inspeccionadas visualmente. Esta evidencia no contiene sesiones ni credenciales.
+
+La primera publicación se realizó desde un segundo checkout limpio de main. Se usaron el empaquetado probado de AST-053 y su barrera de CI corregida, sin incorporar cambios de aplicación del PR #79 al export. La consulta de commit completa de `gh api` devolvió un error de serialización; AST-053 consulta ahora la referencia con `git ls-remote` y sigue verificando los tres jobs por GitHub. Se observó el bloqueo durante CI y la aprobación al finalizar, sobre el mismo SHA.
+
+**Pendiente:** confirmación de acceso/catálogo con la cuenta real de Iván y recorrido privado/proveedores reales. La presencia de GEMINI_API_KEY no acredita una respuesta de Gemini. La instalación física y la aceptación completa mantienen sus issues AST-055/058.
 
 La comprobación pública no acredita recepción de correo, flujos privados, una respuesta de Gemini real ni instalación física. El recorrido con sesión y proveedores reales debe documentarse por separado. La instalación en dispositivo y validación completa siguen en AST-055/058. No activar facturación de Gemini para la entrega.

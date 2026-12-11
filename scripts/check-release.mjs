@@ -8,8 +8,8 @@ const remote = read("git", ["remote", "get-url", "origin"]);
 const match = /github\.com[/:]([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+?)(?:\.git)?$/.exec(remote);
 if (!match) throw new Error("No se pudo identificar el repositorio GitHub.");
 const repo = match[1];
-const main = JSON.parse(read("gh", ["api", "repos/" + repo + "/commits/main"]));
-if (main.sha !== sha) throw new Error("Entrega bloqueada: HEAD no es el main remoto actual.");
+const main = read("git", ["ls-remote", "origin", "refs/heads/main"]).split(/\s+/)[0];
+if (main !== sha) throw new Error("Entrega bloqueada: HEAD no es el main remoto actual.");
 const runs = JSON.parse(read("gh", ["run", "list", "--repo", repo, "--workflow", "CI", "--event", "push", "--branch", "main",
   "--commit", sha, "--limit", "1", "--json", "databaseId,headSha,status,conclusion,url"]));
 const run = runs[0];

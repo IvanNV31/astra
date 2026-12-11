@@ -28,7 +28,9 @@ const manifestResponse = await resource("/manifest.webmanifest");
 assert.match(manifestResponse.headers.get("content-type") ?? "", /application\/manifest\+json/);
 const manifest = await manifestResponse.json();
 assert.equal(manifest.display, "standalone");
-assert.equal(manifest.start_url, "/");
+assert.equal(new URL(manifest.start_url, base).origin, base.origin);
+assert.equal(manifest.start_url, "/#inicio");
+assert.equal(manifest.scope, "/");
 for (const icon of manifest.icons) await resource(icon.src);
 const missing = await fetch(new URL("/astra-missing-asset.js", base), { signal: AbortSignal.timeout(20000) });
 assert.equal(missing.status, 404, "Un recurso inexistente no debe devolver HTML con 200.");
@@ -54,6 +56,7 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "Sin desbordamiento horizontal móvil.");
   await context.setOffline(true);
   await page.goto(base.href);
+  await page.reload({ waitUntil: "domcontentloaded" });
   await page.getByLabel("Email", { exact: true }).waitFor();
   await context.setOffline(false);
   assert.deepEqual(errors, []);
