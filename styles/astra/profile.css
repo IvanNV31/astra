@@ -92,8 +92,8 @@
 .pm-stats span { font-size: .6875rem; font-weight: 600; color: var(--muted); }
 .pm-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 0; }
 .pm-btns button { position: relative; height: 44px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: .875rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-.pm-btns button:first-child { background: var(--accent); border-color: var(--accent); color: #fff; }
-.pm-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: .6875rem; font-weight: 800; display: inline-grid; place-items: center; }
+.pm-btns button:first-child { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.pm-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: .6875rem; font-weight: 800; display: inline-grid; place-items: center; }
 .pm-sec { margin: 26px 0 0; }
 .pm-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
 .pm-head h2 { margin: 0; font-size: var(--title-section); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); }

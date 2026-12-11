@@ -13,3 +13,5 @@ test-results/
 *.tsbuildinfo
 __pycache__/
 *.pyc
+
+reports/

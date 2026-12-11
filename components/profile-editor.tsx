@@ -27,7 +27,7 @@ export function OwnAvatar({ name, className, decorative = false }: { name: strin
   const { state } = useOwnProfile();
   const [failed,setFailed] = useState<string | null>(null);
   const show = state.avatarUrl && state.avatarUrl !== failed;
-  return <span className={className} aria-hidden={decorative || undefined} aria-label={decorative ? undefined : show ? `Avatar de ${name}` : `Iniciales de ${name}`}>
+  return <span role="img" className={className} aria-hidden={decorative || undefined} aria-label={decorative ? undefined : show ? `Avatar de ${name}` : `Iniciales de ${name}`}>
     {show ? <Image src={state.avatarUrl!} alt="" width={128} height={128} unoptimized onError={()=>setFailed(state.avatarUrl)} /> : profileInitials(name)}
   </span>;
 }

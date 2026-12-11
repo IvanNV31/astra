@@ -21,22 +21,25 @@
     "test:auth": "node scripts/test-auth.mjs",
     "test:catalog": "node scripts/test-catalog.mjs",
     "test:recommendations": "node scripts/test-recommendations.mjs",
-    "qa:catalog": "node scripts/catalog-review.mjs"
+    "qa:catalog": "node scripts/catalog-review.mjs",
+    "test:security": "node scripts/test-business-security.mjs",
+    "release:check": "node scripts/check-release.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
     "lucide-react": "^0.468.0",
-    "next": "16.2.9",
+    "next": "16.5.1",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.65.2",
     "@types/node": "^24.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "eslint": "^9.0.0",
-    "eslint-config-next": "16.2.9",
+    "eslint-config-next": "16.5.1",
     "supabase": "3.5.0",
     "typescript": "^5.9.0"
   },

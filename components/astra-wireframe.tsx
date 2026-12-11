@@ -153,12 +153,12 @@ const NAV_ICONS: Record<string, ReactNode> = {
 function AstraTabBar({ active, name, onChange }: { active: string; name: string; onChange: (view: string) => void }) {
   return <nav className="astra-tab-bar" data-all-labels="false" aria-label="Navegación principal">
     <span className="astra-nav-brand" aria-hidden="true"><span className="astra-logo-img" style={{ width: 46, height: 46 }} /></span>
-    {NAV.map(({ id, label }) => <button key={id} type="button" className="astra-nav-button" aria-label={label} title={label}
+    {NAV.map(({ id, label }) => <button key={id} type="button" className="astra-nav-button" title={label}
       aria-current={active === id ? "page" : undefined} onClick={() => onChange(id)}>
       <span className="astra-nav-icon">{id === "perfil"
         ? <span className="astra-nav-avatar"><OwnAvatar name={name} className="astra-avatar astra-own-avatar-nav" decorative /></span>
         : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">{NAV_ICONS[id]}</svg>}</span>
-      <span className="astra-nav-label">{label}</span>
+      <span className="sr-only">{label}</span><span className="astra-nav-label" aria-hidden="true">{label}</span>
     </button>)}
   </nav>;
 }

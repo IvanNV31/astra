@@ -29,7 +29,7 @@ export function ListComparison({ listId, showComparison }: { listId: string; sho
     {detail && <>
       <div className="list-detail-cover" aria-hidden="true">{detail.titles.slice(0,3).map(title=><CatalogPoster key={title.id} item={title.item} decorative />)}</div>
       <p>Propietario: <strong>@{detail.participants.find(person=>person.role==="owner")?.username}</strong> · Tu acceso: {detail.role==="owner" ? "Propietario" : detail.role==="editor" ? "Edición" : "Lectura"}</p>
-      <div className="list-participants" aria-label="Participantes activos">{detail.participants.map(person=><span key={person.id}>{person.name} <small>@{person.username}</small></span>)}</div>
+      <div className="list-participants" role="group" aria-label="Participantes activos">{detail.participants.map(person=><span key={person.id}>{person.name} <small>@{person.username}</small></span>)}</div>
       <p role="status" className="form-hint">{state.live==="connected" ? "Comparación actualizada en vivo" : state.live==="connecting" ? "Conectando actualizaciones…" : "Las actualizaciones en vivo no están disponibles. Puedes actualizar manualmente."}</p>
       {showComparison && <>
       <h2>Opiniones de la lista</h2>

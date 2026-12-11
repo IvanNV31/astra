@@ -59,7 +59,7 @@ export function PersonalCalendar({ navigate }: { navigate: (view: string) => voi
     </button>
   </article>;
 
-  return <div className="astra-calendar" aria-label="Calendario personal">
+  return <div className="astra-calendar" role="region" aria-label="Calendario personal">
     <header className="ac-header">
       <div>
         <span className="astra-eyebrow">Tu próxima sesión</span>
