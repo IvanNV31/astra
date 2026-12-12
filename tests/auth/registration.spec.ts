@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { greeting, logout } from "./helpers";
+import { confirmationMessage } from "./quality-fixtures";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const mailpit = process.env.ASTRA_MAILPIT_URL!;
@@ -26,18 +27,6 @@ async function userByEmail(email: string) {
   expect(error).toBeNull();
   return data.users.find(user => user.email === email);
 }
-async function confirmation(email: string) {
-  let link = "";
-  await expect.poll(async () => {
-    const list = await (await fetch(`${mailpit}/api/v1/messages`)).json();
-    const message = list.messages.find((item: { To: { Address: string }[] }) => item.To.some(to => to.Address === email));
-    if (!message) return false;
-    const body = await (await fetch(`${mailpit}/api/v1/message/${message.ID}`)).json();
-    link = (body.Text.match(/https?:\/\/[^\s<>]+\/auth\/v1\/verify\?[^\s<>]+/)?.[0] || "").replaceAll("&amp;", "&");
-    return !!link;
-  }).toBe(true);
-  return link;
-}
 
 test("register → actual email confirmation → session → database profile", async ({ page }) => {
   await page.route(request => request.pathname === "/auth/v1/signup", async route => {
@@ -47,7 +36,7 @@ test("register → actual email confirmation → session → database profile", 
   await page.screenshot({ path: test.info().outputPath("registration.png"), fullPage: true });
   await page.getByLabel("Contraseña", { exact: true }).press("Enter");
   await expect(page.getByRole("button", { name: "Creando cuenta…" })).toBeDisabled();
-  await expect(page.getByRole("heading", { name: "Revisa tu correo" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Confirma tu correo" })).toBeVisible();
   await expect(page.locator(".sidebar")).toHaveCount(0);
   expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).not.toContain(password);
   const user = await userByEmail(input.email);
@@ -58,10 +47,12 @@ test("register → actual email confirmation → session → database profile", 
   await page.screenshot({ path: test.info().outputPath("confirmation.png"), fullPage: true });
   // Prove UI identity comes from profiles, not stale user_metadata in the JWT.
   expect((await admin.from("profiles").update({ display_name: "Perfil real QA" }).eq("id", user!.id)).error).toBeNull();
-  const link = await confirmation(input.email);
-  await page.goto(link);
+  const email = await confirmationMessage(mailpit, input.email);
+  await page.getByLabel("Código de confirmación", { exact: true }).fill(email.code);
+  await page.getByRole("button", { name: "Confirmar correo", exact: true }).click();
   await expect(page.getByRole("heading", { name: greeting("Perfil") })).toBeVisible();
   await expect.poll(() => page.url()).not.toContain("access_token");
+  expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain(email.code);
   await page.goto("/#perfil");
   await expect(page.getByRole("heading", { name: "Perfil real QA", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Mi perfil" }).getByText(`@${input.username}`, { exact: true })).toBeVisible();
@@ -70,9 +61,13 @@ test("register → actual email confirmation → session → database profile", 
   await page.screenshot({ path: test.info().outputPath("profile.png"), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await logout(page);
-  await page.goto(link); // The real provider rejects reuse of a one-time confirmation link.
-  await expect(page.getByRole("alert").filter({ hasText: /enlace no es válido|caducado/ })).toBeVisible();
-  expect(page.url()).not.toContain("error_description");
+  await page.goto("/#confirmar-correo");
+  await page.getByLabel("Email", { exact: true }).fill(input.email);
+  await page.getByLabel("Código de confirmación", { exact: true }).fill(email.code);
+  await page.getByRole("button", { name: "Confirmar correo", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: /no es válido|caducado/ })).toBeVisible();
+  expect(page.url()).not.toContain("access_token");
+  expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain(email.code);
   await expect(page.locator(".sidebar")).toHaveCount(0);
 });
 
@@ -106,7 +101,7 @@ test("signup connection failure preserves entered identity, clears password, and
   await context.setOffline(false);
   await page.getByLabel("Contraseña", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Revisa tu correo" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Confirma tu correo" })).toBeVisible();
 });
 
 test("concurrent signups have one winner and no orphan Auth user", async () => {
@@ -132,4 +127,65 @@ test("existing email reports the provider conflict and creates no extra profile"
   const profile = await admin.from("profiles").select("id").eq("username", input.username);
   expect(profile.error).toBeNull(); expect(profile.data).toEqual([]);
   expect((await userByEmail(input.email))?.id).toBe(process.env.ASTRA_AUTH_A_ID);
+});
+
+test("a confirmation code works in an independent browser without opening an email link", async ({ page, browser, baseURL }) => {
+  const input = fixture(); await fill(page, input);
+  await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Confirma tu correo", exact: true })).toBeVisible();
+  const email = await confirmationMessage(mailpit, input.email);
+  const other = await browser.newContext({ baseURL, serviceWorkers: "block" });
+  try {
+    const device = await other.newPage();
+    await device.goto("/#login");
+    await device.getByRole("button", { name: "Tengo un código de confirmación", exact: true }).click();
+    await expect(device.getByRole("heading", { name: "Confirma tu correo", exact: true })).toBeVisible();
+    await device.getByLabel("Email", { exact: true }).fill(input.email);
+    await device.getByLabel("Código de confirmación", { exact: true }).fill(email.code);
+    await device.getByRole("button", { name: "Confirmar correo", exact: true }).click();
+    await expect(device.getByRole("heading", { name: greeting("Registro") })).toBeVisible();
+    await expect(page.locator(".sidebar")).toHaveCount(0);
+    expect((await userByEmail(input.email))?.email_confirmed_at).toBeTruthy();
+  } finally { await other.close(); }
+});
+test("wrong code stays outside the app and a throttled resend produces a usable real email", async ({ page }) => {
+  await page.clock.install();
+  const input = fixture(); await fill(page, input);
+  await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Confirma tu correo", exact: true })).toBeVisible();
+  const first = await confirmationMessage(mailpit, input.email);
+  const wrong = (first.code[0] === "0" ? "1" : "0") + first.code.slice(1);
+  await page.getByLabel("Código de confirmación", { exact: true }).fill(wrong);
+  await page.getByRole("button", { name: "Confirmar correo", exact: true }).click();
+  await expect(page.getByRole("form", { name: "Confirma tu correo", exact: true }).getByRole("alert")).toContainText("no es válido o ha caducado");
+  await expect(page.getByLabel("Código de confirmación", { exact: true })).toHaveValue("");
+  await expect(page.locator(".sidebar")).toHaveCount(0);
+  expect((await userByEmail(input.email))?.email_confirmed_at).toBeFalsy();
+  await expect(page.getByRole("button", { name: /^Reenviar código en/ })).toBeDisabled();
+  await page.clock.fastForward(61000);
+  // Auth's local mail throttle uses server time, independent of the browser clock.
+  await new Promise(resolve => setTimeout(resolve, 1100));
+  await page.getByRole("button", { name: "Reenviar código", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("recibirás un código");
+  const next = await confirmationMessage(mailpit, input.email, first.id);
+  await page.getByLabel("Código de confirmación", { exact: true }).fill(next.code);
+  await page.getByRole("button", { name: "Confirmar correo", exact: true }).click();
+  await expect(page.getByRole("heading", { name: greeting("Registro") })).toBeVisible();
+});
+test("confirmation network failure clears the code and a retry uses the still-valid real code", async ({ page, context }) => {
+  const input = fixture(); await fill(page, input);
+  await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Confirma tu correo", exact: true })).toBeVisible();
+  const email = await confirmationMessage(mailpit, input.email);
+  await page.getByLabel("Código de confirmación", { exact: true }).fill(email.code);
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Confirmar correo", exact: true }).click();
+  await expect(page.getByRole("form", { name: "Confirma tu correo", exact: true }).getByRole("alert")).toContainText(/conectar|conexión/);
+  await expect(page.getByLabel("Código de confirmación", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Email", { exact: true })).toHaveValue(input.email);
+  await expect(page.locator(".sidebar")).toHaveCount(0);
+  await context.setOffline(false);
+  await page.getByLabel("Código de confirmación", { exact: true }).fill(email.code);
+  await page.getByRole("button", { name: "Confirmar correo", exact: true }).click();
+  await expect(page.getByRole("heading", { name: greeting("Registro") })).toBeVisible();
 });

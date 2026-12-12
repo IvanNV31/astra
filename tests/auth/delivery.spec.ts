@@ -7,7 +7,7 @@ import { createRecommendationHandler } from "../../supabase/functions/_shared/re
 import { rankRecommendations } from "../../supabase/functions/_shared/recommendation-llm";
 import { titleKey } from "../../supabase/functions/_shared/recommendation-contract";
 import { fillSignIn, navigate, tabBar, logout } from "./helpers";
-import { seedQualityCatalog, qualityCatalog, qualityRating, confirmationLink, type QualityTitle } from "./quality-fixtures";
+import { seedQualityCatalog, qualityCatalog, qualityRating, confirmationMessage, type QualityTitle } from "./quality-fixtures";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 if (!["localhost", "127.0.0.1"].includes(new URL(url).hostname)) throw new Error("Local delivery journey only");
 const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, serviceKey = process.env.ASTRA_LOCAL_AUTH_ADMIN_KEY!;
@@ -32,8 +32,9 @@ test("register → search → rate → save → share → compare → recommenda
     await page.getByLabel("Email", { exact: true }).fill(email);
     await page.getByLabel("Contraseña", { exact: true }).fill("Local-" + randomUUID() + "-A1!");
     await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Revisa tu correo", exact: true })).toBeVisible();
-    await page.goto(await confirmationLink(process.env.ASTRA_MAILPIT_URL!, email));
+    await expect(page.getByRole("heading", { name: "Confirma tu correo", exact: true })).toBeVisible();
+    await page.getByLabel("Código de confirmación", { exact: true }).fill((await confirmationMessage(process.env.ASTRA_MAILPIT_URL!, email)).code);
+    await page.getByRole("button", { name: "Confirmar correo", exact: true }).click();
     await expect(tabBar(page)).toBeVisible();
     const profile = await admin.from("profiles").select("id").eq("username", "del_" + suffix).single(); expect(profile.error).toBeNull(); ownerId = profile.data!.id;
     await page.reload(); await expect(tabBar(page)).toBeVisible();

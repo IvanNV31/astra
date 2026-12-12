@@ -38,13 +38,13 @@ test("access forms have accessible labels, contrast and targets across daytime s
   const issues = [];
   for (const hour of [9, 18, 23]) {
     await page.clock.setFixedTime(new Date(2026, 11, 10, hour, 30));
-    for (const view of ["login", "registro"]) {
+    for (const view of ["login", "registro", "confirmar-correo"]) {
       await page.goto("/#" + view); await page.reload();
-      await expect(page.getByRole("heading", { name: view === "login" ? "Iniciar sesión" : "Crear cuenta", exact: true })).toBeAttached();
+      await expect(page.getByRole("heading", { name: view === "login" ? "Iniciar sesión" : view === "registro" ? "Crear cuenta" : "Confirma tu correo", exact: true })).toBeAttached();
       await expect(page.locator("main")).toHaveAttribute("data-sky-ready", "true");
       await expect(page.locator("main")).toHaveAttribute("data-sky", hour === 9 ? "day" : hour === 18 ? "dusk" : "night");
       issues.push(...await audit(page, view + "-" + hour));
-      if (view === "login") await page.screenshot({ path: test.info().outputPath("login-" + hour + ".png"), fullPage: true });
+      if (view === "login" || view === "confirmar-correo") await page.screenshot({ path: test.info().outputPath(view + "-" + hour + ".png"), fullPage: true });
     }
   }
   expect(issues).toEqual([]);

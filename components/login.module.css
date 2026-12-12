@@ -121,3 +121,5 @@
 
 /* AST-039: keep access links readable independently of the decorative sky. */
 .switchMode { padding: 10px 12px; border-radius: 12px; background: var(--card); }
+
+.verificationCode { font-variant-numeric: tabular-nums; letter-spacing: .16em; font-size: clamp(20px, 6vw, 26px); }

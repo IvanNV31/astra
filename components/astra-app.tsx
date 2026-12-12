@@ -5,13 +5,14 @@ import type { User } from "@supabase/supabase-js";
 import { AuthController, ProfileLoadError } from "@/lib/auth-controller";
 import { activateAccount, clearPrivateState } from "@/lib/demo-store";
 import { getSupabaseClient } from "@/lib/supabase-client";
-import { CHECK_EMAIL, register, registrationError } from "@/lib/registration";
+import { register } from "@/lib/registration";
 import { PersonalCollectionProvider } from "./personal-collection";
 import { OwnProfileProvider } from "./profile-editor";
 import AstraWireframe from "./astra-wireframe";
 import { ProfileError } from "./account-profile";
 import { LoadingState } from "./ui";
 import { AuthShell } from "./auth-shell";
+import { EmailConfirmation } from "./email-confirmation";
 import styles from "./login.module.css";
 
 function activate(user: User) {
@@ -104,25 +105,25 @@ const go = (hash: string) => { window.location.hash = hash; };
 
 function AccessForms({ message, onSignIn }: { message: string; onSignIn: (email: string, password: string) => Promise<void> }) {
   const [signup, setSignup] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState("");
   useEffect(() => {
-    const update = () => setSignup(window.location.hash === "#registro");
+    const update = () => { setSignup(window.location.hash === "#registro"); setConfirm(window.location.hash === "#confirmar-correo"); };
     update(); window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
   }, []);
   return <>
-    {signup ? <RegistrationForm /> : <LoginForm message={message} onSignIn={onSignIn} />}
-    <p className={styles.switchMode}>{signup ? "¿Ya tienes cuenta?" : "¿No tienes cuenta?"}{" "}
+    {confirm ? <EmailConfirmation initialEmail={pendingEmail} justSent={!!pendingEmail} /> : signup ? <RegistrationForm onConfirmation={email => { setPendingEmail(email); go("confirmar-correo"); }} /> : <LoginForm message={message} onSignIn={onSignIn} />}
+    {!confirm && <p className={styles.switchMode}>{signup ? "¿Ya tienes cuenta?" : "¿No tienes cuenta?"}{" "}
       <button type="button" onClick={() => go(signup ? "login" : "registro")}>{signup ? "Inicia sesión" : "Regístrate"}</button>
-    </p>
+    </p>}
+    {!signup && !confirm && <p className={styles.switchMode}><button type="button" onClick={() => go("confirmar-correo")}>Tengo un código de confirmación</button></p>}
   </>;
 }
 
-function RegistrationForm() {
+function RegistrationForm({ onConfirmation }: { onConfirmation: (email: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
-  const [resent, setResent] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (busy) return;
     const form = event.currentTarget, values = new FormData(form);
@@ -134,29 +135,13 @@ function RegistrationForm() {
       if (!client) { setError("El registro no está disponible en este momento."); return; }
       const result = await register(client, input, window.location.origin);
       if (result.error) setError(result.error);
-      else if (result.confirmation) { setEmail(input.email.trim()); setSent(true); }
+      else if (result.confirmation) onConfirmation(input.email.trim());
     } finally {
       const password = form.elements.namedItem("password");
       if (password instanceof HTMLInputElement) password.value = "";
       setBusy(false);
     }
   }
-  async function resend() {
-    if (busy || resent) return;
-    setBusy(true); setError("");
-    try {
-      const result = await getSupabaseClient()!.auth.resend({ type: "signup", email, options: { emailRedirectTo: `${window.location.origin}/` } });
-      if (result.error) setError(registrationError(result.error)); else setResent(true);
-    } catch { setError("No pudimos conectar. Inténtalo de nuevo."); }
-    finally { setBusy(false); }
-  }
-  if (sent) return <section className={styles.form}>
-    <h2 tabIndex={-1} ref={node => node?.focus()}>Revisa tu correo</h2>
-    <div className={styles.notice} role="status"><strong>Un paso más</strong><span>{CHECK_EMAIL}</span></div>
-    <p className={styles.formIntro}>El enlace abrirá Astra y completará tu acceso. Revisa también la carpeta de spam.</p>
-    {error && <p className={styles.error} role="alert">{error}</p>}
-    <button type="button" className={styles.secondary} disabled={busy || resent} onClick={() => void resend()}>{resent ? "Solicitud enviada" : busy ? "Enviando…" : "Reenviar confirmación"}</button>
-  </section>;
   return <form onSubmit={submit} aria-busy={busy} className={styles.form} aria-labelledby="signup-title">
     <h2 id="signup-title">Crear cuenta</h2>
     <label className={styles.field} htmlFor="name"><span>Nombre</span>
