@@ -1,79 +1,80 @@
-# Backend de Astra · AST-006
+# Backend de Astra · operación de entrega
 
-Entorno local reproducible con Supabase CLI 3.5.0 (fijado en `package-lock.json`), Docker y Postgres 17. Las migraciones crean once tablas con restricciones, índices, permisos explícitos y RLS. El esquema `private` contiene funciones auxiliares y no se expone por la Data API.
+Supabase CLI **3.5.0** está fijada en dependencias. Entorno local: Docker, Postgres 17, Auth, PostgREST, Mailpit, Storage y Realtime. Las [diez migraciones](migrations/) y los [tipos generados](../lib/database.types.ts) describen el esquema; `private` conserva auxiliares fuera de la Data API.
 
-## Ejecutar y comprobar
+## Validación local
 
-Requisitos: Node.js 24+, Docker iniciado y `npm ci`.
+Requisitos: Node 24+, Docker iniciado y `npm ci`.
 
-```sh
+~~~sh
 npm run db:start
 npm run db:reset
+npm run db:types
 npm run db:lint
 npm run db:test
 npm run db:test:concurrency
-npm run db:types
 npm run db:stop
-```
+npm run auth:start
+npm run test:security
+npm run test:catalog
+npm run test:recommendations
+npx playwright install chromium
+npm run test:auth
+npm run db:stop
+~~~
 
-`db:start` inicia solo los servicios necesarios para probar Postgres; no levanta Auth HTTP, Storage ni el frontend. No necesita credenciales del proyecto alojado. `db:reset` reconstruye **la base local** y pierde sus datos; no utilizar para conservar información de desarrollo. Los comandos de base usan el destino local, incluso si luego se vincula un proyecto remoto.
+`db:start` levanta los servicios de Postgres; `auth:start` añade los necesarios para HTTP, correo, avatares y Realtime. `db:reset` reconstruye la base local y elimina sus datos. Los comandos de prueba rechazan un origen alojado. No se necesitan credenciales de producción.
 
-`db:test` ejecuta pgTAP con ocho identidades de prueba y roles `anon`, `authenticated` y `service_role`; todas las filas se revierten al finalizar. Se establece el claim de identidad de Auth dentro de las transacciones para comprobar las políticas, sin afirmar que se han iniciado sesiones por HTTP. La prueba de concurrencia usa dos conexiones reales al contenedor local `supabase_db_astra`, UUID aleatorios y limpieza de sus propias filas. Comprueba READ COMMITTED y REPEATABLE READ.
+pgTAP comprueba restricciones/RLS con roles y filas de prueba dentro de transacciones. Concurrencia usa conexiones reales al contenedor identificado por `project_id` del config, con limpieza propia. La matriz HTTP usa cuentas independientes para propietario, editor, lector, invitado y externo.
 
-`db:lint` revisa `public` y `private`. Se excluyen los esquemas internos de extensiones, cuyas funciones de prueba no forman parte del SQL de Astra. Los tipos en `lib/database.types.ts` se generan desde la base. CI reconstruye y valida el backend en cada PR.
+`test:auth` crea cuentas desechables, compila con las variables de la pila local, ejecuta móvil/escritorio y elimina los usuarios/avatares de esa ejecución. Mailpit recibe correos localmente; no los envía a direcciones externas. Catálogo, emisiones y Gemini usan respuestas controladas en los tests correspondientes.
 
-Para trabajar posteriormente con Auth y la Data API, iniciar la pila completa con `npx supabase stop` y después `npx supabase start`. La confirmación de correo está activada; los correos locales se consultan en el servidor de correo local de Supabase. La integración de la UI corresponde a #4 y #5.
+Las pruebas sobrescriben `out/` con configuración local. Volver a compilar con la configuración pública deseada antes de usar ese export.
 
-## Entornos y secretos
+## Configuración y aislamiento
 
-`config.jsonc` solo describe el entorno local; `project_id = astra` identifica sus contenedores y no es la referencia del proyecto alojado. Los directorios `.temp`, `.branches` y los archivos de entorno están ignorados. No copiar salidas de claves a issues, PRs ni documentación.
+`config.jsonc` describe el entorno local. `project_id = astra` nombra sus contenedores; no es la referencia del proyecto alojado. En worktrees simultáneos, usar una pila y puertos propios; comprobar el destino antes de reiniciar/resetear. La regresión de AST-054 utilizó `astra-otp-20261212`, separada de la pila existente.
 
-| Variable / ajuste | Dónde se configura | Uso |
+La plantilla `templates/confirmation.html` y `auth.email.otp_length = 8` reproducen la confirmación por código de AST-054. Los mensajes se consultan en Mailpit, sin guardar ni publicar códigos de producción. [Auth y plantilla](../docs/auth.md).
+
+Los directorios de estado del CLI y los archivos de entorno están ignorados. No abrir/copiar credenciales ni subirlas a logs, chat o repositorio. Autenticar los CLI mediante sus mecanismos habituales y proporcionar al proceso solo la configuración necesaria.
+
+| Variable | Dónde | Uso |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Entorno local / Vercel | URL pública del proyecto, integración #4 |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Entorno local / Vercel | Clave publicable del cliente; los datos siguen protegidos por RLS |
-| `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` | Entorno de servidor / Edge Functions | Acceso privilegiado del backend; nunca prefijo `NEXT_PUBLIC_` |
-| `TMDB_API_KEY` (v3) | Secretos de Edge Functions | Proxy `catalog` de #7; nunca en cliente ni en argumentos del historial |
-| Clave del proveedor LLM | Secretos de Edge Functions | Integración #26; no se requiere para estas pruebas |
-| Referencia del proyecto y credenciales CLI | Inicio de sesión del CLI, gestionado por Iván | Vincular y aplicar migraciones al proyecto correcto |
+| NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Frontend/Vercel | Configuración pública de navegador; RLS y sesión autorizan los datos |
+| SUPABASE_URL / SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY | Edge runtime | Verificación Auth, consultas con JWT y operaciones de servidor |
+| TMDB_API_KEY | Supabase Secrets | Catálogo TMDB |
+| GEMINI_API_KEY | Supabase Secrets | Modelo fijado en código, proyecto Google en Free tier |
+| Referencia de proyecto / sesión CLI | CLI autenticado | Elegir destino de configuración y publicación |
 
-No se guardan valores reales en el repositorio. Las Edge Functions alojadas reciben las variables de Supabase de su plataforma. Un backend con `service_role` omite RLS y debe validar la sesión y la autorización antes de operar.
+## Proyecto de entrega
 
-## Proyecto alojado y siguientes migraciones
+[Astra-Proyecto-Final](https://supabase.com/dashboard/project/fwsbpmswvlgvqaccfisc), ref `fwsbpmswvlgvqaccfisc`, origen público `https://fwsbpmswvlgvqaccfisc.supabase.co`. El 11 de diciembre se verificó el historial de diez migraciones sin pendientes. `catalog` v5 y `recommendations` v1 estaban activas con JWT.
 
-Las dos migraciones iniciales se aplicaron el 2 de diciembre de 2026 a [Astra-Proyecto-Final](https://supabase.com/dashboard/project/fwsbpmswvlgvqaccfisc), referencia `fwsbpmswvlgvqaccfisc`, URL pública `https://fwsbpmswvlgvqaccfisc.supabase.co`. Se comprobó previamente que el proyecto estaba vacío y usaba Postgres 17.12. Iván autorizó la ejecución en su sesión de Vivaldi; se utilizó SQL Editor sin leer ni copiar credenciales.
+Frontend: [astra-entrega.vercel.app](https://astra-entrega.vercel.app). Site URL y redirect exacto de ese dominio se aplicaron con config parcial, preservando SMTP, confirmación y redirects locales. El código de AST-054 y su plantilla alojada conservan su paso de publicación. [Registro del despliegue](../docs/deployment.md).
 
-El historial del CLI contiene `20261201000100_astra_schema` y `20261201000200_astra_rls`, con sus textos coincidentes con el repositorio. Se verificaron once tablas con RLS y las 94 aserciones de permisos/restricciones en el proyecto alojado; los fixtures se revirtieron. Data API conserva `private` fuera de los esquemas expuestos y tiene desactivada la concesión automática de permisos a tablas nuevas. Evidencia: `docs/qa/ast-006-supabase.md`.
+Antes de una migración nueva, consultar el historial y el dry run del destino explícito:
 
-Para siguientes migraciones, Iván puede autenticar/vincular el CLI sin compartir credenciales en el chat. El registro inicial ya existe; no volver a ejecutar manualmente las dos migraciones:
+~~~sh
+npx supabase migration list --remote=fwsbpmswvlgvqaccfisc
+npx supabase db push --remote=fwsbpmswvlgvqaccfisc --skip-vault --dry-run
+~~~
 
-```sh
-npx supabase login
-npx supabase link --project-ref fwsbpmswvlgvqaccfisc
-npx supabase migration list --remote
-npx supabase db push --remote --dry-run
-npx supabase db push --remote
-```
+Aplicar solo los archivos revisados. El historial existente no se vuelve a ejecutar manualmente. No utilizar `db reset --remote` para desplegar o recuperar.
 
-El último comando aplica cambios al proyecto alojado; se ejecuta después de revisar el resultado del dry run. No ejecutar `db reset --remote`. La configuración local de Auth no se publica automáticamente: revisar en el panel Site URL, redirects exactos y confirmación de correo según cada entorno. No activar login anónimo. La configuración del dominio final y despliegue se completa en #53.
+Funciones: publicar solo las que cambiaron desde el commit validado, conservando `verify_jwt: true`. Catálogo y recomendaciones comparten módulos, por lo que un cambio común exige revisar ambos bundles.
 
-AST-004 conecta el cliente a Auth con URL y clave publicable. AST-005 añade registro/confirmación y la tercera migración `20261203000100_signup_username.sql`, aplicada al proyecto alojado el 3 de diciembre de 2026; devuelve disponibilidad de handles sin abrir perfiles. Los tres redirects locales también están guardados. Iván configuró Gmail SMTP; se verificó su persistencia tras recarga y se observó su primera sesión alojada. No se leyó la credencial ni se verificó de forma independiente la entrega a otros destinatarios. Configuración y alcance de pruebas: `docs/auth.md` y `docs/qa/ast-005-registro.md`. Los secretos de catálogo/LLM conservan sus issues. El esquema/RLS de #6 permanece en PR #62 para revisión e integración por Iván.
+Para Auth, usar un config parcial, revisar `config diff` y el plan de `config push`. La plantilla de confirmación requiere aplicar su contenido, además del asunto; no publicar el config local completo sobre el proyecto alojado. SMTP y sus secretos conservan su configuración.
 
-AST-007 añade `20261203000200_catalog_limits.sql` y la función `catalog`, aplicados/publicados el mismo día con destino explícito al proyecto indicado. Se verificaron Auth, respuestas de ambos proveedores y caché alojada; la clave fue guardada por Iván sin lectura del agente. No se amplían permisos de cliente. Documentación de la función, comandos locales, pruebas, condición de uso del proveedor y mantenimiento de filas vencidas: [Catálogo](../docs/catalog.md). La UI de búsqueda continúa en #13 y la clave LLM en #26.
+## Reglas de seguridad y operación
 
-## Decisiones de seguridad
+- Datos personales bajo RLS por cuenta; catálogo de lectura compartida y escritura de backend.
+- RPCs de invitación/comparación acotadas a su lista; no hay directorio público de perfiles ni lectura general de notas.
+- Máximo de cinco activos con bloqueo; invitación pendiente y rol de lector no permiten elevar permisos.
+- Cuotas/backoff de catálogo e IA son atómicos en Postgres y se exponen solo mediante auxiliares autorizados.
+- Avatar privado, prefijo de cuenta, PNG/JPEG/WebP, 2 MiB; lectura firmada.
+- Realtime publica invalidaciones, no notas. La lectura posterior mantiene autorización.
+- Recomendaciones leen historial con JWT/RLS y mantienen resultados transitorios; `recommendation_cache` no se usa en el flujo actual.
+- Recuperar frontend no revierte DB. [Procedimiento de recuperación](../docs/deployment.md).
 
-- Perfiles, notas, colección y favoritos son privados por usuario, con claves de propietario inmutables para el cliente. El catálogo es legible, pero solo el backend puede escribirlo o acceder a su caché.
-- El propietario de una lista administra metadatos, contenido e invitaciones. Un editor modifica contenido; un lector lo consulta. Un usuario invitado solo consulta su invitación hasta aceptarla. La aceptación no permite cambiar su rol.
-- El propietario cuenta como participante, sin duplicarlo en `list_members`. Cada cambio de membresía actualiza y bloquea la lista; impide superar cinco participantes incluso con solicitudes simultáneas. Solo el destinatario acepta; el propietario puede retirar miembros y cada miembro puede salir.
-- Los miembros no obtienen acceso general a notas o perfiles ajenos. La invitación por @usuario y la consulta de comparación acotada a la lista se implementarán en #28 y #29.
-- Las funciones con privilegios están en `private`, con `search_path` vacío, nombres cualificados y ejecución revocada por defecto. El auxiliar de consulta de rol permite ejecución a `authenticated`. AST-005 permite únicamente la comprobación booleana de disponibilidad a `anon`/`authenticated`, con wrapper público invoker; los demás helpers conservan sus permisos.
-
-Referencias oficiales: [RLS y funciones auxiliares](https://supabase.com/docs/guides/database/postgres/row-level-security), [pruebas con pgTAP](https://supabase.com/docs/guides/database/testing), [configuración del CLI](https://supabase.com/docs/guides/local-development/cli/config).
-
-AST-023/024/028 incorpora `20261206000100_shared_lists.sql`: selección inicial atómica, cambios explícitos de pertenencia e invitaciones por handle. Las cuatro RPCs solo permiten `authenticated`; los perfiles siguen privados y el máximo de cinco activos se conserva bajo concurrencia. [Contrato, pruebas y límites](../docs/qa/ast-028-listas-compartidas.md).
-
-
-La migración de AST-023/024/028 se aplicó el 6 de diciembre de 2026 en `fwsbpmswvlgvqaccfisc` con autorización explícita de Iván. Se verificaron las siete versiones sin pendientes, las cuatro RPCs y sus permisos autenticados, y RLS activo en las tablas de listas/perfiles. No se usaron sus datos para probar escrituras alojadas.
-
-AST-025/029/031/035 añade las migraciones `20261207000100_list_comparison.sql` y `20261207000200_profile_editing.sql`, aplicadas el 7 de diciembre de 2026 con autorización explícita de Iván. El historial alojado contiene nueve versiones y no quedan pendientes. La comparación usa una RPC autorizada y Realtime publica solo invalidaciones de lista con RLS. El bucket de avatar es privado y las escrituras comprueban propiedad. `auth:start` incluye ahora Realtime y Storage para probar los flujos locales reales. [QA y límites](../docs/qa/ast-025-029-031-035-semana2.md).
+[Modelo completo](../specs/data-model.md), [API](../specs/api.md), [catálogo](../docs/catalog.md), [recomendaciones](../docs/recommendations.md) y [aceptación de entrega](../specs/acceptance-criteria.md).

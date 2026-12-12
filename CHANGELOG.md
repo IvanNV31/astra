@@ -1,27 +1,48 @@
 # Historial de cambios
 
-## Sin publicar
+Los hitos describen comportamiento y evidencia reales; no implican tags o versiones de producto nuevos.
 
-- AST-054: confirmación de registro con código de ocho dígitos, reenvío y entrada para cuentas pendientes/otro dispositivo; plantilla española y regresión local real. Publicación alojada pendiente.
+## Pendiente de integración · 12 de diciembre de 2026
 
-- AST-004: inicio/cierre de sesión con Supabase Auth, restauración y verificación de usuario antes de mostrar pantallas privadas.
-- Caché de ejemplo separada por cuenta y limpieza al salir/cambiar de usuario; errores de acceso, carga y cierre sin conexión.
-- 25 pruebas de lógica y 16 recorridos de navegador contra Auth/PostgREST locales reales, añadidos a CI.
+- **AST-054:** confirmación de registro con código de ocho dígitos, reenvío con espera, acceso para cuentas pendientes/otro navegador y plantilla española. Regresión local: 108 unitarias, 24 E2E dirigidos y 90 escaneos axe correctos. Publicación y recepción en buzón externo pendientes.
+- **AST-056:** README, outcome, alcance, reglas, aceptación, contratos, modelo y diagramas de arquitectura/datos coherentes con el código y el despliegue observado. Documentación de operación, roles, variables, pruebas y límites.
+- **AST-053 / PR #79:** configuración Vercel, barrera de main/CI exacto, empaquetado público, versión visible, comprobación HTTPS y recuperación; CI 105 unitarias / 116 E2E aprobado el 11 de diciembre. Integración de ese PR pendiente de revisión.
 
-- AST-006: migraciones aplicadas a Astra-Proyecto-Final y 94 comprobaciones de restricciones/RLS correctas en Supabase alojado, con fixtures revertidos.
+## 11 de diciembre de 2026 · Primera publicación de entrega
 
-- AST-006: esquema Supabase versionado, RLS por cuenta y permisos de listas para propietario/editor/lector.
-- Restricciones de identidad de catálogo, temporadas y medias estrellas; creación atómica de perfil desde Auth.
-- Pruebas pgTAP y de concurrencia del límite de cinco participantes, con validación de backend en CI.
+- Aplicación pública en https://astra-entrega.vercel.app, commit `134720b` tras integrar #78 con autorización expresa de Iván. CI de esa revisión: tres jobs aprobados, 103 unitarias y 116 E2E.
+- Vercel `astra-entrega` separado del proyecto antiguo. Cliente con configuración pública; proveedores y privilegios de backend en Supabase.
+- Diez migraciones remotas al día, `catalog` v5 con calendario y `recommendations` v1; JWT activo.
+- Site URL/redirect exactos aplicados mediante config parcial, preservando SMTP y confirmación.
+- HTTPS, manifest/iconos, worker/cabeceras, 404, vistas móvil/escritorio y shell tras recarga sin red verificados. Recorrido privado, Gemini real e instalación física conservan aceptación pendiente.
 
-- Plan de entrega funcional completo en dos semanas, con calendario, backend, pruebas y despliegue.
-- Reutilización de los 58 issues: 40 tareas de entrega y 18 fuera de alcance, sin issues nuevos.
-- Specs iniciales de resultado, alcance, reglas, arquitectura, datos y API.
-- Primer wireframe navegable con cinco accesos principales, colección y configuración sencilla.
-- Búsqueda local, filtros, fichas, notas con medias estrellas, favoritas, Por ver y listas personales.
-- Calendario de ejemplo, perfil y acceso de demostración.
-- Preferencias y colección persistidas en el navegador; temas claro/oscuro neutros.
-- Base Next.js/TypeScript, CI y ocho pruebas de la lógica local.
-- Preparación del repositorio para desarrollar la UI de Astra como wireframe.
-- Inventario de las pantallas incluidas en el alcance confirmado y dependencias de implementación.
-- Plantillas de issues/PRs y publicación reanudable del backlog mediante GitHub CLI.
+## 10 de diciembre de 2026 · AST-020/027/039 · Calidad
+
+- Matriz de reglas/RLS con clientes HTTP reales de roles independientes y recorrido continuo registro → comparación → recomendaciones → calendario/PWA.
+- CI con jobs validate/database/quality-gate y artefactos JUnit/HTML/logs de siete días. Una comprobación previa bloquea revisiones o checks incompletos.
+- Auditorías automáticas accesibles, teclado, tamaños y reducción de movimiento; contraste y foco corregidos.
+- Next y eslint-config-next 16.5.1. Auditoría de dependencias sin avisos reportados en ese hito.
+- La suite local inicial registró timeouts gráficos; las ejecuciones completas Linux posteriores pasaron 116/116. Se conserva la distinción en QA.
+
+## 9 de diciembre de 2026 · Integración de diseño y funciones
+
+- Diseño adaptable integrado con colección, listas y perfil reales.
+- Recomendaciones basadas en historial/candidatos de catálogo, explicación de Gemini y selección básica identificada cuando falta clave/cuota.
+- Calendario de títulos seguidos con fechas/instantes y errores por proveedor.
+- Manifest, worker versionado, shell offline, actualización consentida y guía PWA.
+- Persistencia multiusuario, roles y servicios alojados mantienen sus comprobaciones propias; mocks de proveedor no se presentan como aceptación final.
+
+## 2–7 de diciembre de 2026 · Backend e integraciones
+
+- Esquema/RLS, notas exactas de medias estrellas, identidad de catálogo/temporadas y consistencia de Por ver bajo concurrencia.
+- Auth con registro, confirmación y perfil; SMTP configurado por Iván y sesión alojada observada. Recepción externa no acreditada por esa observación.
+- Catálogo TMDB/AniList con caché, cuotas y errores; búsqueda/fichas integradas.
+- Listas reales, invitaciones por @usuario, roles, máximo de cinco y selección de títulos.
+- Comparación acotada con invalidaciones Realtime; perfil editable y avatar privado.
+- Migraciones, tipos, pruebas SQL/HTTP y navegador por hitos; evidencias conservadas en docs/qa y evidencias.
+
+## Preparación y primer wireframe
+
+- Alcance funcional en dos semanas con calendario; cine, red social, administración, importación y Mundial excluidos.
+- Backlog existente conservado y specs iniciales de resultado, reglas, arquitectura, datos y API.
+- Wireframe navegable con datos de prueba y preferencias por cuenta, base Next.js/TypeScript y primeras pruebas/CI.

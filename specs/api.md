@@ -1,30 +1,144 @@
-# Contrato API · borrador
+# Contrato de integración · AST-056
 
-Contrato de integración. El esquema/RLS de #6 está aplicado y #4 implementa inicio/cierre con el SDK de Auth. #5 añade registro/confirmación y lectura del perfil, verificados con HTTP local; su migración adicional y redirects locales también están aplicados al proyecto alojado. Gmail SMTP quedó configurado por Iván y verificado tras recarga; se observó su primera sesión alojada. La recepción en el buzón y la entrega a otros destinatarios no se inspeccionaron de forma independiente. Las Edge Functions de la tabla todavía no se presentan como desplegadas.
+Cliente tipado: [lib/database.types.ts](../lib/database.types.ts). Backend alojado: `https://fwsbpmswvlgvqaccfisc.supabase.co`. Los cuerpos siguientes son ejemplos de contrato con identificadores ficticios, no respuestas acreditadas de producción.
 
-| Operación | Entrada | Salida / autorización |
+## Transporte y autorización
+
+El SDK Supabase utiliza `apikey` publicable y el JWT de acceso para PostgREST, Storage, Realtime y Edge Functions. El cliente no envía claves de proveedor ni de servicio. `catalog` y `recommendations` mantienen `verify_jwt: true` y verifican además la identidad en el handler.
+
+Las tablas personales se consultan con la sesión propia y RLS. Los ejemplos `<uuid>` representan IDs de registros accesibles a esa sesión. El esquema `private` no se expone por REST.
+
+## Auth y perfil inicial
+
+| Método SDK | Entrada | Resultado |
 |---|---|---|
-| Auth | SDK: `signInWithPassword`, `signOut`, `signUp` con email/password y metadatos username/display_name; `resend` signup | `getUser` + perfil propio antes de abrir UI, sesión/restauración o confirmación pendiente; contraseñas fuera del almacenamiento |
-| username_available | RPC PostgREST, `{candidate: string}` normalizado | Booleano para anon/authenticated; inválido/ocupado false. No devuelve perfil ni reserva handle; restricción única resuelve carreras |
-| catalog-search | Consulta, tipo, página e idioma español | Resultados normalizados de TMDB/AniList y paginación |
-| catalog-detail | Proveedor e ID externo | Ficha, formato, temporadas/fechas verificadas y metadatos disponibles |
-| ratings | Sesión, título, temporada aplicable y nota o eliminación | Nota propia persistida y promedio derivado; RLS por cuenta |
-| lists / list-items | Lista, título o campos editables | Operaciones permitidas por propietario/miembro; sin duplicados |
-| list-invite / respond | Lista y @usuario o respuesta | Invitación/membresía autorizada, límite de participantes atómico |
-| list-ratings | ID de lista | Participantes autorizados, notas, promedios y máxima–mínima |
-| recommendations | Sesión y parámetros limitados | Candidatos verificables con explicaciones estructuradas del LLM |
-| catalog-schedule (`action: "schedule"`) | Sesión, proveedor, tipo e ID externo | Episodios de la última y la próxima temporada (TMDB, fecha sin hora) o emisiones con instante exacto desde 60 días atrás (AniList); estreno si no hay episodios. Caché compartida de 3 h y mismos límites que catálogo; no registra títulos |
-| calendar | Seguimientos propios (RLS) + `catalog-schedule` por título | El cliente agrupa por día local: los instantes se convierten a la zona horaria del navegador y las fechas sin hora no se desplazan. Cada cuenta solo consulta los títulos que sigue |
+| `auth.signUp` | email/password; metadata username/display_name | Cuenta pendiente de correo o sesión entregada por Auth; nunca confirma localmente |
+| `auth.verifyOtp` | `{ email, token, type: "email" }` | AST-054: código de ocho dígitos, sesión real o error |
+| `auth.resend` | `{ type: "signup", email }` | Solicitud de otra confirmación, con límites de Auth |
+| `auth.signInWithPassword` | email/password | Sesión; se verifica con getUser y perfil antes de mostrar la app |
+| `auth.getSession` / `auth.getUser` | Sesión persistida / JWT | Restauración y verificación de identidad |
+| `auth.signOut` | `{ scope: "local" }` | Revoca refresh local y limpia acceso/estado privado |
+| RPC `username_available` | `{ candidate: "cine_usuario" }` | Booleano para anon/authenticated; no devuelve perfil ni reserva el handle |
 
-Las funciones validan parámetros, identidad y permisos. Devuelven errores distinguibles de validación, falta de sesión, acceso denegado, límite, proveedor no disponible y timeout. Una respuesta vacía no equivale a un error ni a una puntuación de cero.
+Registro y confirmación permanecen activados. [Pantallas, plantilla, compatibilidad con enlaces antiguos y mensajes](../docs/auth.md).
 
-No se aceptan claves privilegiadas del cliente. Las peticiones de catálogo/LLM pasan por backend; sus secretos se documentan por nombre de variable, nunca por valor. Cada respuesta normalizada conserva identidad de proveedor para evitar mezclar títulos con IDs numéricos iguales.
+## Catálogo
 
-La versión final documentará rutas exactas, ejemplos de petición/respuesta y configuración real de funciones en #56.
+**POST `/functions/v1/catalog`**, JSON, sesión obligatoria. Tipos en [catalog-contract.ts](../supabase/functions/_shared/catalog-contract.ts).
 
-## AST-025/029/031/035 · Comparación y perfil
+~~~json
+{
+  "provider": "tmdb",
+  "mediaType": "movie",
+  "language": "es-ES",
+  "action": "search",
+  "query": "Interestelar",
+  "page": 1
+}
+~~~
 
-- `get_list_detail(p_list uuid)` requiere sesión y rol propietario/miembro activo. Devuelve `list`, `role`, `participants` (`id`, `name`, `username`, `role`) y `titles` (`id`, `item`, `opinions`, `average`, `difference`, `rated_count`). Cada opinión representa el promedio personal de temporadas existentes o la nota por título. No se incluyen invitados pendientes, externos ni títulos fuera de la lista. Sin acceso: `42501`; sin notas: promedio/diferencia `null`.
-- `update_own_profile(p_name text, p_username text, p_avatar text default null, p_change_avatar boolean default false)` actualiza únicamente el perfil de `auth.uid()`. Nombre recortado de 1–40 caracteres, handle normalizado válido/único. Cuando se cambia avatar, la ruta debe existir en el bucket privado y prefijo de cuenta; `null` permite retirarlo. Conflicto de usuario: `23505`; datos/ruta inválidos: `22023`.
-- Realtime suscribe `public.list_updates` filtrado por `list_id`. El evento solo invalida: no sustituye la lectura autorizada de `get_list_detail`. `ratings` no se publica. El cliente espera la suscripción de Postgres efectiva, concilia al suscribir/reconectar y retira el canal al salir.
-- Storage: bucket privado `avatars`, PNG/JPEG/WebP hasta 2 MiB, rutas aleatorias `<uid>/<uuid>.<ext>`. Lectura mediante URL firmada corta, subida/borrado por propietario; sin permiso de sobrescritura. No se guardan URL firmadas en preferencias.
+| Campo/acción | Restricción y datos |
+|---|---|
+| provider/mediaType | tmdb con movie/series; anilist con anime |
+| language | es-ES o en-US; la app está en español |
+| search | query acotada, page; devuelve items/page/hasNextPage |
+| discover | page; popularidad del proveedor con los filtros correspondientes |
+| detail | id externo; devuelve item y, al registrar, registration con UUID/unidades de puntuación |
+| schedule | id externo; devuelve id/status/events; no registra un título |
+
+Las respuestas usan `{ data, meta }`. `meta` contiene provider, language, cache hit/miss y expiresAt. `CatalogTitle` conserva proveedor, externalId, mediaType, nombre, aliases, formato, metadatos, póster, géneros, nota de proveedor y temporadas. La nota del proveedor no es una nota personal de Astra.
+
+~~~json
+{
+  "provider": "anilist",
+  "mediaType": "anime",
+  "language": "es-ES",
+  "action": "schedule",
+  "id": "123"
+}
+~~~
+
+Un evento de schedule tiene `kind` (episode/release), `date`, `airingAt` (instante o null), `season`, `episode` y `name`. TMDB aporta episodios de última/próxima temporada o estreno disponible; AniList aporta emisiones en una ventana acotada. Calendario combina el resultado con `collection_states.is_following` propio.
+
+TTL: detalle 6 h; schedule 3 h; descubrimiento 30 min; búsqueda 15 min; listas vacías 5 min. La caché separa proveedor/tipo/ID o consulta/página/idioma. Sesión, cuotas y backoff se verifican incluso al leer caché. [Contrato detallado, normalización y límites](../docs/catalog.md).
+
+## Datos personales y listas
+
+REST: `/rest/v1/<tabla>`; RPC: **POST `/rest/v1/rpc/<función>`**. El SDK utiliza los métodos equivalentes. Todas estas operaciones de usuario requieren sesión y aplican RLS/permisos.
+
+| Recurso / RPC | Entrada principal | Resultado / permisos |
+|---|---|---|
+| profiles | select propio | id/username/display_name/avatar_path |
+| ratings | select propio | Notas y unidades de la cuenta |
+| `set_personal_rating` | p_title; p_season opcional; p_score o null | Guarda/quita nota propia; valida temporada y pasos de 0,5 |
+| favorites | upsert/delete usuario/título | Marca propia idempotente |
+| collection_states | insert/update in_watchlist/is_following propios | Por ver/seguimiento; evita Por ver si ya tiene nota |
+| lists | select/insert/update/delete | Propietario administra metadatos; miembros activos leen |
+| list_items | select autorizado | Contenido de listas accesibles |
+| `create_personal_list` | p_id, p_name, p_description, p_titles[] | Lista y selección inicial atómicas; propietario de la sesión |
+| `set_list_item` | p_list, p_title, p_selected | Añadir/quitar explícito; propietario/editor |
+| `invite_to_list` | p_list, p_username, p_role viewer/editor | Solo propietario; invitación por handle exacto |
+| `get_list_access` | sin parámetros | invitations propias y members de listas propias |
+| list_members | update status active propio / delete invitación o membresía / cambio de role por propietario | Aceptación sin elevar rol; rechazo/salida/revocación según RLS; máximo cinco |
+| `get_list_detail` | p_list | Participantes, títulos, opiniones y agregados si hay acceso |
+| `update_own_profile` | p_name, p_username; p_avatar opcional; p_change_avatar boolean | Solo perfil propio; unicidad y objeto privado válido |
+
+~~~json
+{
+  "p_title": "<uuid>",
+  "p_season": "<uuid>",
+  "p_score": 4.5
+}
+~~~
+
+Para nota por título se omite p_season; para quitar una nota se envía p_score null o se omite. No se utiliza cero como eliminación.
+
+`get_list_detail` devuelve:
+
+~~~json
+{
+  "list": { "id": "<uuid>", "owner_id": "<uuid>", "name": "Ciencia ficción", "description": "" },
+  "role": "viewer",
+  "participants": [{ "id": "<uuid>", "name": "Participante", "username": "cine_usuario", "role": "owner" }],
+  "titles": []
+}
+~~~
+
+Cada título contiene id/item/opinions/average/difference/rated_count. Opinions incluye user_id/score, con null si falta nota. Los participantes activos contribuyen con un promedio personal por título. Sin notas, average/difference son null; con una, la UI indica falta de comparación. La consulta no abre notas generales ni invitados pendientes.
+
+Errores SQL relevantes: `42501` sin acceso; `23505` conflicto de unicidad; `22023` datos inválidos. La UI utiliza mensajes propios y conserva el estado confirmado después de un fallo.
+
+## Storage y Realtime
+
+Bucket `avatars` privado: PNG/JPEG/WebP, 2 MiB, ruta `<uid>/<uuid>.<ext>`. Subida con `upsert: false`, lectura propia con URL firmada de 3600 s y borrado propio. `update_own_profile` guarda la ruta, no la URL temporal; p_change_avatar false conserva la referencia y true con p_avatar null la retira.
+
+Realtime suscribe `public.list_updates` filtrando por list_id. El evento lleva un contador de invalidación y provoca `get_list_detail` autorizado. El cliente concilia al suscribir/reconectar y retira el canal al salir. ratings no está publicada.
+
+## Recomendaciones
+
+**POST `/functions/v1/recommendations`**, JWT y JSON `{ "selection": 1 }`. selection admite enteros 1–5; Otra selección cambia página de candidatos. El servidor rechaza notas, prompts, modelos, cuentas, claves y candidatos proporcionados por el cliente.
+
+~~~json
+{
+  "data": {
+    "status": "empty",
+    "mode": "basic",
+    "fallbackReason": "quota_exhausted",
+    "items": []
+  }
+}
+~~~
+
+Cada recomendación contiene `item: CatalogTitle`, explicación y `basedOn: [{ name, score }]`. El cliente comprueba forma/identidades y no presenta una selección básica como IA.
+
+Estados: ready, insufficient_history, empty. Procedencia: ai o basic; basic incluye quota_exhausted o not_configured. Se requieren tres títulos puntuados; se agrupan temporadas y se excluyen todas las identidades puntuadas, también después de terminar el modelo.
+
+Las cuotas compartidas se reservan en servidor; las notas se leen con JWT original/RLS. Una llamada Gemini, sin reintentos automáticos; límite por cuenta 3/minuto y 20/día UTC, global 200/día UTC. Resultados/explicaciones son transitorios y se sirven no-store. [Límites, modelo, privacidad y configuración](../docs/recommendations.md).
+
+## Errores HTTP y validación alojada
+
+Los handlers responden `{ error: { code, message, retryAfter? } }`; el gateway de JWT puede devolver su propio formato. El cliente reconoce 401 y sanea mensajes. Validación: 400; sin sesión: 401; recurso ausente: 404; historial excesivo: 422; límites: 429 con Retry-After cuando procede; proveedor/servicio y timeout: 503/504 según el caso. Vacío es un resultado válido distinguible de error.
+
+Código de verificación y contraseña nunca se envían a las Edge Functions de catálogo/recomendaciones. [Modelo/roles](data-model.md) y [reglas](business-rules.md).
+
+El 11 de diciembre se verificaron catalog v5 y recommendations v1 activas con JWT, diez migraciones, Auth con confirmación y el dominio final. El [despliegue](../docs/deployment.md) y la [matriz de aceptación](acceptance-criteria.md) separan esa configuración de la recepción efectiva del correo, recorrido privado, Gemini real y pruebas físicas pendientes.

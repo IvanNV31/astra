@@ -33,3 +33,10 @@ Las capturas muestran la interfaz; los resultados de pruebas y sus límites se d
 - [11 · Comparación y perfil editable](11-listas-comparacion-y-perfil/README.md): opiniones actualizadas en vivo, avatar privado e identidad/configuración persistidas, con servicios locales reales.
 
 - [12 · Calidad y accesibilidad](12-calidad-y-accesibilidad/README.md): ocho capturas del build real, temas/tamaños/cielos y resumen de 84 auditorías automáticas.
+
+
+## Entrega y feedback
+
+- [13 · Despliegue HTTPS y PWA](13-despliegue/public-smoke.json).
+- [14 · Confirmación por código, móvil/escritorio](14-correo-codigo/README.md).
+- [Matriz de aceptación y límites de evidencia](../specs/acceptance-criteria.md).

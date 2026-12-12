@@ -42,4 +42,4 @@ Opciones › «Instalar la app»: si el navegador ofrece su diálogo (`beforeins
 
 - `npm test`: controlador PWA (plataforma, conexión, prompt, actualización con consentimiento) y service worker ejecutado en un entorno simulado (precaché, limpieza de versiones, navegación sin red, exclusión de peticiones privadas y de otros orígenes).
 - `tests/auth/pwa.spec.ts` (Chromium, build exportado en `127.0.0.1`): manifest e iconos, registro y control, contenido de la caché sin URLs de Supabase, recarga sin conexión, actualización a una versión nueva tras aceptar y guía de instalación.
-- Pendiente de #53: comprobar en el despliegue HTTPS de Vercel el registro del worker, la instalación real en un dispositivo y que `sw.js` se sirva sin caché de larga duración.
+- El 11 de diciembre se verificaron en Vercel HTTPS, registro/activación, `sw.js: no-store`, manifest/iconos y recarga real del shell offline. [Evidencia pública](deployment.md). La instalación y actualización en un dispositivo físico siguen pendientes en #55/#58.

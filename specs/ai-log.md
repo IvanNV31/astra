@@ -254,3 +254,13 @@ El CI de `ce3220c` pasó código, SQL y concurrencia, pero detectó una interfer
 - **Validación:** lint, TypeScript, 108 unitarias y 24/24 E2E dirigidos; 90 escaneos axe sin violaciones automáticas. Correo/Auth/DB/Storage/Realtime locales reales; proveedores de catálogo/Gemini controlados. Código confirmado en un segundo navegador y rechazo de código incorrecto/reutilizado. Capturas inspeccionadas.
 - **Aislamiento:** se utilizó una pila local nueva astra-otp-20261212 con puertos propios, detenida al finalizar; se conservó la pila astra existente y se restauró el config versionado.
 - **Límites:** el frontend y la plantilla alojada siguen pendientes de integración/publicación y recepción en buzón externo. No se fusionan PRs ni se atribuyen aprobaciones a Iván.
+
+
+### 2026-12-12 · AST-056 · Documentación y arquitectura de entrega
+
+- **Responsabilidad:** Planificador/QA, trabajo del agente sin subagentes.
+- **Resultado:** README, outcome, scope, reglas, aceptación, API, modelo de datos y arquitectura actualizados contra código/migraciones y release.json observado. Operación local/remota, variables, roles, pruebas, CHANGELOG e índices conservan resultados por hitos y pendientes explícitos.
+- **Correcciones:** se retiran afirmaciones actuales de colección/perfil/listas simuladas o pendientes ya integradas; se documentan Viendo como seguimiento, recommendation_cache sin uso en runtime e invalidación Realtime sin publicar notas.
+- **Evidencia:** versión pública 134720b confirmada el 12 de diciembre, #79 todavía sin fusionar; el código solicitado de AST-054 se documenta como implementación pendiente de publicación. No se inventa feedback o aprobación humana ni aceptación de Gemini/instalación.
+- **Validación:** enlaces relativos, cinco ejemplos JSON, comandos npm y dos diagramas Mermaid comprobados. Diagramas renderizados con Chromium y exportados a SVG, inspeccionados visualmente; lint, TypeScript y diff-check correctos. Herramienta de diagramas instalada solo en carpeta temporal.
+- **Límites:** integración/publicación de los PRs revisada por Iván; recepción de correo y aceptación alojada completa continúan en #54/#58.

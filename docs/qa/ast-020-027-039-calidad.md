@@ -98,3 +98,7 @@ Las comprobaciones incompletas de axe requieren revisión visual. Pasar estas pr
 | Domingo 13 | #58: aceptación completa en la URL de entrega |
 
 #15/#26 siguen pendientes de configurar y verificar Gemini Free tier; #44 requiere publicar catalog con schedule; #55 requiere aceptación de instalación/worker HTTPS. No se abren issues de sustitución ni se presentan fixtures como aceptación alojada.
+
+## Estado posterior · 12 de diciembre
+
+El despliegue del 11 de diciembre verificó HTTPS/worker, publicó catalog v5 con schedule y confirmó las diez migraciones y la presencia de GEMINI_API_KEY por nombre. La recepción de correo, Gemini real, fechas alojadas e instalación física conservan aceptación pendiente. AST-054 incorpora el código de confirmación solicitado por Iván. [Estado y evidencia vigentes](../../specs/acceptance-criteria.md). Los números y límites de ejecución anteriores describen la revisión del 10 de diciembre.

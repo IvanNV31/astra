@@ -1,42 +1,98 @@
-# Arquitectura · diseño inicial
+# Arquitectura de entrega · AST-056
 
-La interfaz usa Next.js App Router y TypeScript, con componentes adaptables y una PWA. Supabase proporciona Auth, Postgres con RLS, Storage para avatares y Realtime para cambios autorizados de listas compartidas. Las Edge Functions encapsulan catálogo y recomendaciones.
+Next.js 16/React 19 y TypeScript generan una aplicación estática. Vercel sirve el frontend y Supabase aloja Auth, Postgres/PostgREST, RLS, Storage, Realtime y las dos Edge Functions. El navegador consume las APIs de Supabase con su clave publicable y, para operaciones autenticadas, el JWT de la sesión.
+
+## Componentes y límites
 
 ```mermaid
 flowchart LR
-  U[Usuario · móvil/escritorio] --> UI[Next.js · PWA]
-  UI --> AUTH[Supabase Auth]
-  UI --> DB[Postgres + RLS]
-  UI --> ST[Storage · avatares]
-  DB --> RT[Realtime autorizado]
-  RT --> UI
-  UI --> EDGE[Edge Functions]
-  EDGE --> CACHE[Caché de catálogo]
-  EDGE --> TMDB[TMDB · REST]
-  EDGE --> AL[AniList · GraphQL]
-  EDGE --> LLM[Servicio LLM]
+  USER["Persona · móvil / escritorio"] --> WEB
+  subgraph VERCEL["Vercel · astra-entrega"]
+    WEB["Export estático Next.js · out"]
+    SW["PWA · shell público versionado"]
+    VERSION["release.json · SHA / CI"]
+    WEB --- SW
+    WEB --- VERSION
+  end
+  subgraph SUPABASE["Supabase · Astra-Proyecto-Final"]
+    AUTH["Auth · correo / contraseña / confirmación"]
+    REST["PostgREST · RLS / RPC"]
+    DB["Postgres 17 · datos de Astra"]
+    STORE["Storage · avatars privado"]
+    RT["Realtime · list_updates"]
+    CAT["Edge catalog"]
+    REC["Edge recommendations"]
+    SHARED["Handler de catálogo compartido"]
+    CACHE["Caché pública y cuotas de servidor"]
+    AUTH --- DB
+    REST --> DB
+    STORE --> DB
+    DB --> RT
+    CAT --> SHARED
+    REC --> SHARED
+    SHARED --> CACHE
+    REC --> CACHE
+  end
+  WEB --> AUTH
+  WEB -->|"JWT / datos propios"| REST
+  WEB -->|"JWT / avatar propio"| STORE
+  WEB -->|"JWT"| CAT
+  WEB -->|"JWT"| REC
+  RT -->|"Invalidación autorizada"| WEB
+  SHARED --> TMDB["TMDB REST"]
+  SHARED --> ANILIST["AniList GraphQL"]
+  REC --> GEMINI["Gemini · texto estructurado"]
+  AUTH --> MAIL["SMTP · confirmación de correo"]
 ```
 
-## Límites y seguridad
+Las flechas representan dependencias de datos, no servicios web adicionales de Astra. `recommendations` reutiliza el handler de catálogo dentro de su runtime, con la misma autenticación/caché/límites. No existe un servidor Next de aplicación, SSR, cron, cola de escrituras offline ni backend en Vercel.
 
-Las claves de catálogo y LLM y las credenciales privilegiadas permanecen en el servidor. El cliente usa la identidad de la sesión y políticas RLS para sus datos. Una función privilegiada debe verificar sesión y permisos antes de leer o mutar datos privados; usar privilegios de servidor no sustituye esa autorización.
+[Abrir diagrama SVG](../docs/diagrams/architecture.svg).
 
-Las respuestas se normalizan por proveedor e ID externo. La caché pública de catálogo se separa de notas y recomendaciones privadas. El service worker cachea el shell y recursos públicos, sin guardar respuestas privadas de otra cuenta.
+## Frontend
 
-## Estado y despliegue
+`components/astra-app.tsx` administra acceso y proveedores de identidad/colección. `AuthController` verifica usuario/perfil y descarta respuestas de una cuenta anterior. El shell adaptable mantiene navegación por hash, carga, vacío, error y permisos.
 
-El PR #61 implementa el primer wireframe y persistencia local de ejemplo. La arquitectura anterior es el objetivo de integración del plan, no una afirmación de que esos servicios ya estén configurados.
+Los controladores de `lib/` consultan y mutan datos personales, fijan el JWT original y cancelan resultados obsoletos. El proveedor de colección obtiene tablas paginadas bajo RLS; comparación y perfil usan RPCs acotadas. Preferencias visuales y estado del shell se conservan localmente por cuenta. La colección personal procede de Postgres.
 
-AST-006 añade el esquema y las políticas de Supabase, con migraciones, tipos generados, pgTAP y pruebas de concurrencia ejecutadas también por CI. El 2 de diciembre de 2026 se aplicaron las dos migraciones al proyecto `fwsbpmswvlgvqaccfisc` y pasaron allí las 94 comprobaciones de restricciones/permisos. El frontend aún no consulta esas tablas; su integración de Auth y datos reales sigue en los issues correspondientes. `supabase/README.md` documenta el destino, la configuración de Data API y las variables por entorno.
+AST-054 incorpora `#confirmar-correo` y `EmailConfirmation`: código recibido mediante Auth/Mailpit en pruebas, verificación real con `verifyOtp`, reenvío de registro y acceso desde otro navegador. El cambio de código y plantilla requiere publicación coordinada.
 
-AST-004 conecta Auth desde el cliente oficial, manteniendo la exportación estática. El HTML inicial muestra comprobación de sesión y el shell privado se monta después de verificar `getUser`; las consultas de datos se autorizan con RLS en Supabase. Se persisten/renuevan tokens con el SDK y se desmonta/limpia el estado privado al cerrar o cambiar de cuenta. La aplicación exporta únicamente URL y clave publicable de configuración. AST-005 añade registro, confirmación por flujo implícito, disponibilidad pública de handles mediante un booleano y lectura del perfil propio antes de activar la cuenta. La edición de perfil y los datos de catálogo/colección continúan en sus issues. Evidencia local y límites alojados: `docs/qa/ast-004-auth.md` y `docs/qa/ast-005-registro.md`.
+## Datos y autorización
 
-AST-030 separa el fallo de lectura del perfil del rechazo de Auth: la vista `profile-error` permite reintentar o cerrar, manteniendo el shell privado bloqueado. El perfil mínimo utiliza la identidad verificada y presenta iniciales, bienvenida y acciones de cuenta; no consume actividad ni contadores de la demo. Perfil/Configuración recuperan la paleta original mediante estilos limitados a esas superficies. Detalle y límites: `docs/qa/ast-030-perfil.md`.
+Postgres contiene doce tablas públicas de Astra y tablas auxiliares privadas. Auth es la autoridad de identidad; no se confía solo en la sesión persistida o en valores de cuenta enviados por el cliente.
 
-AST-007 publica la Edge Function `catalog`: verifica Auth antes de acceder a caché, consulta TMDB REST/AniList GraphQL con parámetros acotados y normaliza su respuesta. Las claves permanecen en el servidor. `catalog_cache` se separa por proveedor/tipo/ID o consulta/página/idioma y se valida por TTL. `private.catalog_limits` y RPCs exclusivos de `service_role` coordinan presupuestos y backoff entre procesos; los clientes no pueden leer la caché ni alterar cuotas. Se mantienen timeout y errores explícitos, sin reintentos automáticos ni respuestas obsoletas presentadas como actuales. La cuarta migración y `catalog` versión 1 están alojadas; se comprobaron 18 consultas reales. Pantalla de búsqueda e integración en el producto siguen en #13. Contrato, mantenimiento y condición de uso de AniList: `docs/catalog.md`; evidencia en `docs/qa/ast-007-catalogo.md`.
+Las notas, colección y favoritos tienen RLS por propietario. Listas/participantes/contenido tienen roles de propietario, editor y lector; la invitación pendiente no concede lectura de la lista. Las RPCs de invitación y comparación revelan únicamente los datos necesarios en ese contexto. El máximo de cinco activos se serializa en servidor.
 
-AST-044 añade la acción `schedule` a la Edge Function `catalog`: episodios de la última y la próxima temporada en TMDB y emisiones con hora exacta en AniList, con la misma autenticación, límites y caché compartida (3 h). El calendario consulta solo los títulos que sigue la cuenta y agrupa por día local; las fechas sin hora no se desplazan. Requiere redesplegar `catalog` en el proyecto alojado.
+Realtime publica solo `list_updates`, con ID de lista y contador. El cliente vuelve a consultar `get_list_detail` bajo autorización después del evento y al reconectar. Las notas personales no se distribuyen por el canal.
 
-AST-055 completa la PWA: manifest e iconos, service worker generado en el build con caché versionada solo del shell público, aviso explícito sin conexión, actualización con consentimiento y guía de instalación en Opciones. Supabase y los proveedores nunca pasan por la caché. Detalle y funciones que requieren conexión: `docs/pwa.md`.
+El avatar se sube a un bucket privado y a un prefijo de cuenta, con MIME/tamaño limitados. El perfil almacena la ruta; el cliente obtiene una URL firmada de una hora. [Modelo de datos](data-model.md), [reglas](business-rules.md) y [API](api.md).
 
-Vercel hospeda la aplicación y Supabase el backend. Las migraciones, funciones y variables de cada entorno se versionan/documentan sin incluir secretos. El despliegue final requiere CI en verde y comprobación del recorrido principal. El diagrama final y la configuración realmente entregada se actualizan en #56.
+## Catálogo, recomendaciones y privacidad
+
+`catalog` exige JWT de sesión y verificación adicional de Auth antes de usar privilegios. Normaliza TMDB/AniList por proveedor/tipo/ID, cachea solo catálogo y aplica cuotas/backoff compartidos en Postgres. El registro de título/temporadas es una operación del backend.
+
+`recommendations` lee las notas con el JWT del usuario y RLS, promedia por título, excluye los ya puntuados y obtiene candidatos mediante el handler compartido. Envía a Gemini títulos/géneros/años/notas, con salida estructurada y comprobación de identidades/referencias. No envía correo, nombre, @usuario ni ID de cuenta. La UI informa del uso de Google en Free tier y de posibles errores de IA.
+
+Se fija una llamada al modelo por generación, sin reintento automático. Al faltar clave o agotarse cuota se devuelve selección básica identificada; otros fallos se mantienen explícitos. Resultados/explicaciones viven en memoria y llevan `no-store`. La tabla histórica `recommendation_cache` permanece en el esquema y no participa en este flujo.
+
+Calendario combina los seguimientos privados con `catalog: schedule`. Los instantes se convierten a zona local y las fechas sin hora mantienen el día del proveedor.
+
+## PWA
+
+El build genera `sw.js` con un hash del shell y sus recursos públicos. El worker excluye Supabase, otros orígenes, peticiones autenticadas y escrituras. Al activar una versión elimina las cachés antiguas de Astra; las actualizaciones esperan consentimiento.
+
+HTTPS, worker y shell offline se comprobaron en Vercel. Instalar y actualizar en dispositivos físicos conserva su aceptación en #55/#58. [Comportamiento PWA](../docs/pwa.md).
+
+## Entornos, CI y versión
+
+| Entorno | Configuración y propósito |
+|---|---|
+| Local | Supabase CLI 3.5.0, Docker, Postgres 17 y Mailpit. Fixtures/cuentas de cada ejecución; scripts rechazan destino alojado |
+| CI | Ubuntu 24.04, Node 24, migraciones desde cero; `validate` + `database` → `quality-gate` |
+| Entrega | Vercel `astra-entrega`, export estático; Supabase `fwsbpmswvlgvqaccfisc`, diez migraciones; catalog v5 / recommendations v1 con JWT, verificado el 11 de diciembre |
+
+Solo URL y clave publicable se incorporan al navegador. Secretos TMDB/Gemini y credenciales privilegiadas pertenecen a Supabase. La publicación deliberada exige checkout limpio, main remoto y CI del SHA exacto; sube exclusivamente Build Output v3. Se mantiene `sw.js: no-store` y `release.json` identifica el artefacto.
+
+La versión pública consultada el 12 de diciembre es `134720b`. #79 conserva infraestructura posterior para integración; AST-054 añade el código de correo pendiente de publicar. El rollback de frontend usa un deployment validado y no revierte el backend. [Operación y recuperación](../docs/deployment.md).
+
+La [matriz de aceptación](acceptance-criteria.md) identifica los recorridos alojados, proveedores y dispositivos pendientes; esta arquitectura describe la implementación y la configuración observada, sin declarar terminada toda la aceptación.

@@ -1,0 +1,32 @@
+# Documentación de entrega · AST-056
+
+Revisión del 12 de diciembre de 2026. Base: infraestructura de #79 y confirmación por código de AST-054. La publicación observada mantiene `134720b`; los PRs posteriores necesitan integración y despliegue propios.
+
+## Cambios y fuente de verdad
+
+| Documento | Contraste realizado |
+|---|---|
+| README/outcome/scope | Alcance confirmado, rutas reales, scripts de package.json y versión pública de release.json |
+| Reglas/aceptación | Controladores, migraciones/RLS, pruebas de roles y pendientes de los issues abiertos |
+| API | SDK, cuerpos de catálogo/recomendaciones y firmas exactas de RPCs |
+| Modelo de datos | Diez migraciones, doce tablas públicas, auxiliares privados, bucket y publicación Realtime |
+| Arquitectura | Export estático, Vercel, Supabase y proveedores; flujo compartido de catálogo y separación de datos/secretos |
+| Backend/CHANGELOG/índices | Comandos locales/remotos y resultados históricos preservados con estado posterior explícito |
+
+Se corrigen descripciones de datos de ejemplo, perfil/listas aún pendientes e instalación/IA declaradas solo por configuración. Viendo se documenta como seguimiento, recommendation_cache como tabla reservada y las recomendaciones actuales como transitorias. Las pantallas no ofrecen reseñas/publicación social ni apariencia avanzada de listas.
+
+## Diagramas
+
+[Arquitectura](../../specs/architecture.md) y [relaciones](../../specs/data-model.md) conservan fuente Mermaid y SVG exportable. Ambos se analizaron y renderizaron con Mermaid 12.4.1 en Chromium y se inspeccionaron visualmente. El parser se instaló en una carpeta temporal, sin añadir dependencias al proyecto.
+
+## Validación
+
+- Enlaces relativos comprobados contra archivos/directorios existentes.
+- Cinco ejemplos JSON analizados; nombres de comandos npm contrastados con package.json.
+- Dos diagramas analizados/renderizados; SVG estáticos sin script ni foreignObject.
+- Lint, TypeScript y git diff --check correctos.
+- No se modifica código de producto ni migraciones en este PR. La regresión del código de confirmación y sus 108 unitarias/24 E2E dirigidos se documenta en [AST-054](ast-054-correo.md); el CI ejecuta las comprobaciones completas para cada PR.
+
+La documentación distingue CI local/controlado, proveedores históricos observados y comprobaciones alojadas pendientes. El feedback real de correo se conserva en #54; la recepción externa, Gemini, calendario de proveedor y dispositivos físicos no se declaran probados por esta revisión documental.
+
+La integración depende de los PRs de infraestructura y correo. No se fusiona ni se declara aceptada toda la entrega por actualizar estas specs.
