@@ -44,7 +44,14 @@
     "minimum_password_length": 8,
     "email": {
       "enabled": true,
-      "enable_confirmations": true
+      "enable_confirmations": true,
+      "otp_length": 8,
+      "template": {
+        "confirmation": {
+          "subject": "Tu c\u00f3digo de confirmaci\u00f3n de Astra",
+          "content_path": "./supabase/templates/confirmation.html"
+        }
+      }
     }
   },
   "storage": {
@@ -54,5 +61,12 @@
   "edge_runtime": {
     "enabled": true
   },
-  "functions": { "catalog": { "verify_jwt": true }, "recommendations": { "verify_jwt": true } }
+  "functions": {
+    "catalog": {
+      "verify_jwt": true
+    },
+    "recommendations": {
+      "verify_jwt": true
+    }
+  }
 }

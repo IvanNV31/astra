@@ -22,7 +22,7 @@ export function registrationError(error: { code?: string; status?: number }): st
   if (error.code === "signup_disabled") return "El registro está desactivado en este momento.";
   return "No pudimos crear la cuenta. Comprueba tu conexión e inténtalo de nuevo.";
 }
-export const CHECK_EMAIL = "Revisa tu correo. Si el registro puede completarse, recibirás un enlace para confirmar tu cuenta. Si ya tienes una cuenta, inicia sesión.";
+export const CHECK_EMAIL = "Revisa tu correo. Si el registro puede completarse, recibirás un código para confirmar tu cuenta. Si ya tienes una cuenta, inicia sesión.";
 const occupied = "Ese @usuario ya está ocupado. Elige otro.";
 export async function register(client: SupabaseClient<Database>, input: Registration, origin: string) {
   const invalid = validateRegistration(input);
@@ -42,5 +42,33 @@ export async function register(client: SupabaseClient<Database>, input: Registra
       return { error: registrationError(error) };
     }
     return { confirmation: !data.session, error: null };
+  } catch { return { error: "No pudimos conectar. Comprueba tu conexión e inténtalo de nuevo." }; }
+}
+
+export const normalizeConfirmationCode = (code: string) => code.replace(/[\s-]/g, "");
+const validEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && email.trim().length <= 254;
+export function confirmationError(error: { code?: string; status?: number }): string {
+  if (error.status === 429 || error.code === "over_email_send_rate_limit") return "Demasiados intentos. Espera un momento antes de volver a intentarlo.";
+  if (error.code === "otp_expired" || error.code === "access_denied" || error.status === 403) return "El código no es válido o ha caducado. Revisa el último correo o solicita otro código.";
+  return "No pudimos comprobar el código. Comprueba tu conexión e inténtalo de nuevo.";
+}
+export async function confirmRegistration(client: Pick<SupabaseClient<Database>, "auth">, email: string, code: string) {
+  if (!validEmail(email)) return { error: "Escribe un correo válido." };
+  const token = normalizeConfirmationCode(code);
+  if (!/^[0-9]{8}$/.test(token)) return { error: "Escribe el código de 8 dígitos." };
+  try {
+    const { data, error } = await client.auth.verifyOtp({ email: email.trim(), token, type: "email" });
+    if (error) return { error: confirmationError(error) };
+    if (!data.session) return { error: "No se pudo completar el acceso. Solicita otro código e inténtalo de nuevo." };
+    return { error: null };
+  } catch { return { error: "No pudimos conectar. Comprueba tu conexión e inténtalo de nuevo." }; }
+}
+export async function resendConfirmation(client: Pick<SupabaseClient<Database>, "auth">, email: string) {
+  if (!validEmail(email)) return { error: "Escribe un correo válido." };
+  try {
+    const { error } = await client.auth.resend({ type: "signup", email: email.trim() });
+    if (!error) return { error: null };
+    if (error.status === 429 || error.code === "over_email_send_rate_limit" || error.code === "email_address_not_authorized") return { error: registrationError(error) };
+    return { error: "No pudimos solicitar el código. Comprueba el correo e inténtalo de nuevo." };
   } catch { return { error: "No pudimos conectar. Comprueba tu conexión e inténtalo de nuevo." }; }
 }

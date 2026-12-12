@@ -36,18 +36,20 @@ export async function qualityCatalog(page: Page, titles: QualityTitle[]) {
     await route.fulfill({ json: { data, meta: { provider: request.provider, language: request.language, cache: "hit", expiresAt: "2099-01-01T00:00:00Z" } } });
   });
 }
-export async function confirmationLink(mailpit: string, email: string) {
+export async function confirmationMessage(mailpit: string, email: string, previousId = "") {
   if (!["localhost", "127.0.0.1"].includes(new URL(mailpit).hostname)) throw new Error("Local email only");
-  let link = "";
+  let result = { id: "", code: "", text: "" };
   await expect.poll(async () => {
     const list = await (await fetch(mailpit + "/api/v1/messages")).json();
-    const message = list.messages.find((item: { To: { Address: string }[] }) => item.To.some(to => to.Address === email));
+    const message = list.messages.find((item: { ID: string; To: { Address: string }[] }) =>
+      item.ID !== previousId && item.To.some(to => to.Address === email));
     if (!message) return false;
     const body = await (await fetch(mailpit + "/api/v1/message/" + message.ID)).json();
-    link = (body.Text.match(/https?:\/\/[^\s<>]+\/auth\/v1\/verify\?[^\s<>]+/)?.[0] || "").replaceAll("&amp;", "&");
-    return !!link;
+    result = { id: message.ID, code: body.Text.match(/\b[0-9]{8}\b/)?.[0] || "", text: body.Text };
+    return !!result.code;
   }).toBe(true);
-  return link;
+  expect(result.text).not.toContain("/auth/v1/verify");
+  return result;
 }
 export async function qualityRating(page: Page, value: number) {
   const detail = page.locator("dialog.astra-detail");

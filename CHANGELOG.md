@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- AST-054: confirmación de registro con código de ocho dígitos, reenvío y entrada para cuentas pendientes/otro dispositivo; plantilla española y regresión local real. Publicación alojada pendiente.
+
 - AST-004: inicio/cierre de sesión con Supabase Auth, restauración y verificación de usuario antes de mostrar pantallas privadas.
 - Caché de ejemplo separada por cuenta y limpieza al salir/cambiar de usuario; errores de acceso, carga y cierre sin conexión.
 - 25 pruebas de lógica y 16 recorridos de navegador contra Auth/PostgREST locales reales, añadidos a CI.
