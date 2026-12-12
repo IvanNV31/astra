@@ -18,7 +18,7 @@ AST-054 cambia la confirmación de registro a un código de ocho dígitos. El co
 
 ## Estado verificable
 
-La URL [astra-entrega.vercel.app](https://astra-entrega.vercel.app) se publicó el 11 de diciembre y seguía identificando `134720b` el día 12. HTTPS, manifest, worker y shell offline cuentan con [evidencia pública](../docs/deployment.md). El conjunto automatizado utiliza servicios locales reales y respuestas de proveedores controladas.
+La URL [astra-entrega.vercel.app](https://astra-entrega.vercel.app) se publicó el 11 de diciembre y, antes de integrar #79/#80 el día 12, identificaba `134720b` el día 12. HTTPS, manifest, worker y shell offline cuentan con [evidencia pública](../docs/deployment.md). El conjunto automatizado utiliza servicios locales reales y respuestas de proveedores controladas.
 
 La recepción de correo, la regresión privada alojada, Gemini real, fechas de proveedor y la instalación física conservan comprobaciones pendientes. El feedback de Iván se registra en [#54](https://github.com/IvanNV31/astra/issues/54); la aceptación integral corresponde a [#58](https://github.com/IvanNV31/astra/issues/58).
 

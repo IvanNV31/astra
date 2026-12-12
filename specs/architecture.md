@@ -93,6 +93,6 @@ HTTPS, worker y shell offline se comprobaron en Vercel. Instalar y actualizar en
 
 Solo URL y clave publicable se incorporan al navegador. Secretos TMDB/Gemini y credenciales privilegiadas pertenecen a Supabase. La publicación deliberada exige checkout limpio, main remoto y CI del SHA exacto; sube exclusivamente Build Output v3. Se mantiene `sw.js: no-store` y `release.json` identifica el artefacto.
 
-La versión pública consultada el 12 de diciembre es `134720b`. #79 conserva infraestructura posterior para integración; AST-054 añade el código de correo pendiente de publicar. El rollback de frontend usa un deployment validado y no revierte el backend. [Operación y recuperación](../docs/deployment.md).
+La versión pública observada antes de integrar #79/#80 el 12 de diciembre fue `134720b`. #79 y #80 se integraron con autorización de Iván. AST-054 añade el código de correo; la versión publicada vigente se identifica en release.json. El rollback de frontend usa un deployment validado y no revierte el backend. [Operación y recuperación](../docs/deployment.md).
 
 La [matriz de aceptación](acceptance-criteria.md) identifica los recorridos alojados, proveedores y dispositivos pendientes; esta arquitectura describe la implementación y la configuración observada, sin declarar terminada toda la aceptación.

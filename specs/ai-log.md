@@ -264,3 +264,11 @@ El CI de `ce3220c` pasó código, SQL y concurrencia, pero detectó una interfer
 - **Evidencia:** versión pública 134720b confirmada el 12 de diciembre, #79 todavía sin fusionar; el código solicitado de AST-054 se documenta como implementación pendiente de publicación. No se inventa feedback o aprobación humana ni aceptación de Gemini/instalación.
 - **Validación:** enlaces relativos, cinco ejemplos JSON, comandos npm y dos diagramas Mermaid comprobados. Diagramas renderizados con Chromium y exportados a SVG, inspeccionados visualmente; lint, TypeScript y diff-check correctos. Herramienta de diagramas instalada solo en carpeta temporal.
 - **Límites:** integración/publicación de los PRs revisada por Iván; recepción de correo y aceptación alojada completa continúan en #54/#58.
+
+
+### 2026-12-12 · Autorización e integración de infraestructura y correo
+
+- Iván respondió «Sí, integra y activa el código» a la petición explícita de integrar #79/#80, publicar el frontend y cambiar únicamente asunto/cuerpo de Confirm signup, preservando SMTP, confirmación, longitud y límites.
+- Se integraron ambos PRs con sus checks completos correctos. Main quedó en ddaf5a259e7198eb03e0388758d7ca568684959b, con su propio CI en ejecución al preparar esta revisión.
+- La revisión automática había rechazado config push contra producción por requerir autorización explícita para Auth/correo. No se ejecutó esa petición rechazada; la autorización posterior habilita el cambio concreto cuando el frontend validado esté publicado.
+- #81 permanece independiente para revisión. La recepción de correo y la aceptación integral requieren evidencia alojada posterior.

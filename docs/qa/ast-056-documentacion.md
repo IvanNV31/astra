@@ -1,6 +1,6 @@
 # Documentación de entrega · AST-056
 
-Revisión del 12 de diciembre de 2026. Base: infraestructura de #79 y confirmación por código de AST-054. La publicación observada mantiene `134720b`; los PRs posteriores necesitan integración y despliegue propios.
+Revisión del 12 de diciembre de 2026. Base: infraestructura de #79 y confirmación por código de AST-054. Antes de la integración de #79/#80 se observó `134720b`. Iván autorizó e integró esos PRs; main pasó a `ddaf5a2`. La versión realmente publicada se consulta en release.json y la recepción externa conserva su comprobación propia.
 
 ## Cambios y fuente de verdad
 

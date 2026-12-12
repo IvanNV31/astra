@@ -22,7 +22,7 @@ Las pruebas de Auth, DB, correo, Storage y Realtime usan servicios locales reale
 
 ## Estado de publicación
 
-[Versión pública](https://astra-entrega.vercel.app/release.json) consultada el 12 de diciembre: `134720b60cff53889d5982e08784fc38a1316716`. [CI del despliegue](https://github.com/IvanNV31/astra/actions/runs/48837343434): 103 unitarias, 116 E2E y los tres jobs aprobados. [CI de infraestructura #79](https://github.com/IvanNV31/astra/actions/runs/48840503585): 105 unitarias y 116 E2E. Los cambios de código posteriores requieren sus propios checks.
+[Versión pública](https://astra-entrega.vercel.app/release.json) consultada antes de integrar #79/#80 el 12 de diciembre: `134720b60cff53889d5982e08784fc38a1316716`. [CI del despliegue](https://github.com/IvanNV31/astra/actions/runs/48837343434): 103 unitarias, 116 E2E y los tres jobs aprobados. [CI de infraestructura #79](https://github.com/IvanNV31/astra/actions/runs/48840503585): 105 unitarias y 116 E2E. Los cambios de código posteriores requieren sus propios checks.
 
 [AST-053 y evidencia pública](../docs/deployment.md) verifican URL/versión, HTTPS, 200 de recursos, 404, MIME, worker activo, escritorio/móvil y recarga real del shell sin red. Supabase tenía diez migraciones al día, catalog v5 y recommendations v1 con JWT activo. La presencia de secretos y las respuestas 401 sin sesión no acreditan el recorrido privado ni Gemini real.
 
@@ -30,7 +30,7 @@ Las pruebas de Auth, DB, correo, Storage y Realtime usan servicios locales reale
 
 | Issue existente | Evidencia que falta registrar |
 |---|---|
-| [#53](https://github.com/IvanNV31/astra/issues/53) | Recorrido con sesión en el dominio final; integración revisada de la infraestructura de #79 |
+| [#53](https://github.com/IvanNV31/astra/issues/53) | Recorrido con sesión en el dominio final; infraestructura de #79 integrada con autorización de Iván |
 | [#54](https://github.com/IvanNV31/astra/issues/54) | Feedback real de Iván, correcciones y regresión; incluye su petición de código de correo del 12 de diciembre |
 | [#15](https://github.com/IvanNV31/astra/issues/15) / [#26](https://github.com/IvanNV31/astra/issues/26) | Selección y explicación con Gemini real en Free tier; comprobar también la procedencia de una selección básica |
 | [#44](https://github.com/IvanNV31/astra/issues/44) | Títulos seguidos y fechas de proveedores reales en la versión publicada |

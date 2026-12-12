@@ -2,7 +2,7 @@
 
 Astra organiza películas, series y anime: catálogo real, notas personales, Por ver, Favoritas, títulos seguidos, listas compartidas, comparación, recomendaciones y calendario. La aplicación está en español y se adapta a móvil y escritorio.
 
-**Aplicación publicada:** [astra-entrega.vercel.app](https://astra-entrega.vercel.app). La versión se consulta en [/release.json](https://astra-entrega.vercel.app/release.json). El 12 de diciembre de 2026 seguía publicada `134720b`, con el [CI de esa revisión aprobado](https://github.com/IvanNV31/astra/actions/runs/48837343434). [Configuración y recuperación](docs/deployment.md).
+**Aplicación publicada:** [astra-entrega.vercel.app](https://astra-entrega.vercel.app). La versión se consulta en [/release.json](https://astra-entrega.vercel.app/release.json). En la comprobación previa a integrar #79/#80, el 12 de diciembre de 2026, se observó publicada `134720b`, con el [CI de esa revisión aprobado](https://github.com/IvanNV31/astra/actions/runs/48837343434). [Configuración y recuperación](docs/deployment.md).
 
 ## Estado de entrega
 
@@ -105,7 +105,7 @@ npm run deploy:production
 npm run qa:deployment -- https://astra-entrega.vercel.app SHA_COMPLETO_PUBLICADO
 ~~~
 
-Los comandos requieren GitHub CLI/Vercel autenticados y las dos variables públicas en el proceso. La publicación sube solo el artefacto estático, identifica su revisión y mantiene las cabeceras de la PWA. [Pasos exactos, backend, Auth y rollback](docs/deployment.md). #79 conserva esta infraestructura para revisión; no se fusionan PRs sin autorización de Iván.
+Los comandos requieren GitHub CLI/Vercel autenticados y las dos variables públicas en el proceso. La publicación sube solo el artefacto estático, identifica su revisión y mantiene las cabeceras de la PWA. [Pasos exactos, backend, Auth y rollback](docs/deployment.md). #79 documenta esta infraestructura; no se fusionan PRs sin autorización de Iván.
 
 ## Permisos y responsabilidades
 

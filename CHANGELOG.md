@@ -2,11 +2,11 @@
 
 Los hitos describen comportamiento y evidencia reales; no implican tags o versiones de producto nuevos.
 
-## Pendiente de integración · 12 de diciembre de 2026
+## Preparación de entrega · 12 de diciembre de 2026
 
 - **AST-054:** confirmación de registro con código de ocho dígitos, reenvío con espera, acceso para cuentas pendientes/otro navegador y plantilla española. Regresión local: 108 unitarias, 24 E2E dirigidos y 90 escaneos axe correctos. Publicación y recepción en buzón externo pendientes.
 - **AST-056:** README, outcome, alcance, reglas, aceptación, contratos, modelo y diagramas de arquitectura/datos coherentes con el código y el despliegue observado. Documentación de operación, roles, variables, pruebas y límites.
-- **AST-053 / PR #79:** configuración Vercel, barrera de main/CI exacto, empaquetado público, versión visible, comprobación HTTPS y recuperación; CI 105 unitarias / 116 E2E aprobado el 11 de diciembre. Integración de ese PR pendiente de revisión.
+- **AST-053 / PR #79:** configuración Vercel, barrera de main/CI exacto, empaquetado público, versión visible, comprobación HTTPS y recuperación; CI 105 unitarias / 116 E2E aprobado el 11 de diciembre. Integrado con autorización de Iván, junto con #80. La recepción y aceptación alojada se registran por separado.
 
 ## 11 de diciembre de 2026 · Primera publicación de entrega
 
