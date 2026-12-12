@@ -20,7 +20,7 @@ run("npm", ["run", "release:check"]);
 if (read("git", ["rev-parse", "HEAD"]) !== sha) throw new Error("El checkout cambió durante la compilación.");
 const remote = read("git", ["remote", "get-url", "origin"]);
 const repo = /github\.com[/:]([\w.-]+\/[\w.-]+?)(?:\.git)?$/.exec(remote)?.[1];
-const runs = JSON.parse(read("gh", ["run", "list", "--repo", repo, "--workflow", "CI", "--event", "push", "--branch", "main", "--commit", sha, "--limit", "1", "--json", "url"]));
+const runs = JSON.parse(read("gh", ["run", "list", "--repo", repo, "--workflow", "CI", "--event", "push", "--branch", "main", "--commit", sha, "--limit", "1", "--json", "url", "--jq", "."]));
 await packageVercelOutput(root, { commit: sha, ciUrl: runs[0].url, builtAt: new Date().toISOString(), supabaseProject: "fwsbpmswvlgvqaccfisc" });
 console.log("Artefacto estático preparado para " + sha);
 if (!process.argv.includes("--prepare")) {

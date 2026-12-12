@@ -30,3 +30,7 @@ Se corrigen descripciones de datos de ejemplo, perfil/listas aún pendientes e i
 La documentación distingue CI local/controlado, proveedores históricos observados y comprobaciones alojadas pendientes. El feedback real de correo se conserva en #54; la recepción externa, Gemini, calendario de proveedor y dispositivos físicos no se declaran probados por esta revisión documental.
 
 La integración depende de los PRs de infraestructura y correo. No se fusiona ni se declara aceptada toda la entrega por actualizar estas specs.
+
+## Actualización de operación publicada
+
+La activación de ddaf5a2 y el cambio limitado de plantilla se registran en docs/deployment.md y en AST-054. Para que los comandos documentados sean reproducibles, se añade --jq . a las consultas JSON de GitHub que fallaron al serializar. La barrera conserva checkout limpio, main actual y los mismos tres jobs. La comprobación equivalente se ejecutó correctamente sobre la versión limpia que se publicó.

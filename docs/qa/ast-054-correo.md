@@ -40,3 +40,14 @@ La aplicación pública sigue en `134720b` mientras la integración y el desplie
 5. Registrar el resultado en #54/#53. El conjunto de aceptación de la entrega sigue en #58.
 
 El envío a Mailpit es local y no acredita la entregabilidad de Gmail SMTP. No se copian correos personales, contraseñas ni códigos de producción a reportes o issues.
+
+
+## Activación por código · 12 de diciembre de 2026
+
+Iván autorizó expresamente integrar #79/#80, publicar el frontend y cambiar únicamente asunto/cuerpo de Confirm signup. Publicación: `ddaf5a259e7198eb03e0388758d7ca568684959b`, deployment `dpl_GRHwEndATBeTcmYEchi75zogDMch`, READY en https://astra-entrega.vercel.app. CI de main 48992769661 aprobado.
+
+Supabase confirmó solo dos propiedades actualizadas: `auth.email.template.confirmation.subject` y `content`; 17 propiedades no declaradas se conservaron y no se enviaron secretos. Se mantuvieron SMTP, confirmación, longitud de ocho dígitos y límites. El diff posterior no tiene cambios declarados.
+
+La comprobación pública del 12 de diciembre, 11:26 Panamá, pasó SHA, HTTPS, worker, manifest/iconos, 404 y recarga offline. Esto no acredita recepción en un buzón real ni confirmación alojada: ese paso queda pendiente de Iván.
+
+La consulta sin proyección de gh run list/view produjo un error de serialización durante la publicación. Se repitieron las mismas comprobaciones con JSON explícito mediante `--jq .`, antes/después de compilar y antes de subir. No se cambió el código del export ni se omitió un check. Este PR conserva la corrección en los comandos de publicación para reproducir la operación.

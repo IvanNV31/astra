@@ -272,3 +272,10 @@ El CI de `ce3220c` pasó código, SQL y concurrencia, pero detectó una interfer
 - Se integraron ambos PRs con sus checks completos correctos. Main quedó en ddaf5a259e7198eb03e0388758d7ca568684959b, con su propio CI en ejecución al preparar esta revisión.
 - La revisión automática había rechazado config push contra producción por requerir autorización explícita para Auth/correo. No se ejecutó esa petición rechazada; la autorización posterior habilita el cambio concreto cuando el frontend validado esté publicado.
 - #81 permanece independiente para revisión. La recepción de correo y la aceptación integral requieren evidencia alojada posterior.
+
+
+### 2026-12-12 · Activación alojada de código de correo
+
+- Con autorización explícita de Iván se publicó main ddaf5a2 tras su CI completo y se aplicaron exclusivamente asunto/cuerpo de Confirm signup. Supabase reportó dos propiedades actualizadas, 17 remotas preservadas y ningún secreto enviado. Diff posterior sin cambios declarados.
+- Deployment dpl_GRHwEndATBeTcmYEchi75zogDMch; smoke público de SHA/HTTPS/PWA/offline correcto. La recepción en buzón y la sesión alojada continúan pendientes.
+- Problema material: gh run list/view sin proyección devolvió un error de serialización desde el script. La operación usó JSON explícito y mantuvo SHA/main/checks antes/después de build y antes de subir. #81 conserva esa corrección para los comandos reproducibles; no cambia las reglas de elegibilidad ni el código publicado.

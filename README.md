@@ -2,6 +2,8 @@
 
 Astra organiza películas, series y anime: catálogo real, notas personales, Por ver, Favoritas, títulos seguidos, listas compartidas, comparación, recomendaciones y calendario. La aplicación está en español y se adapta a móvil y escritorio.
 
+**Confirmación por código activa:** publicación de `ddaf5a2` el 12 de diciembre; recepción en buzón externo pendiente de comprobar.
+
 **Aplicación publicada:** [astra-entrega.vercel.app](https://astra-entrega.vercel.app). La versión se consulta en [/release.json](https://astra-entrega.vercel.app/release.json). En la comprobación previa a integrar #79/#80, el 12 de diciembre de 2026, se observó publicada `134720b`, con el [CI de esa revisión aprobado](https://github.com/IvanNV31/astra/actions/runs/48837343434). [Configuración y recuperación](docs/deployment.md).
 
 ## Estado de entrega

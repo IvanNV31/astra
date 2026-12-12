@@ -63,3 +63,14 @@ La primera publicación se realizó desde un segundo checkout limpio de main. Se
 **Pendiente:** confirmación de acceso/catálogo con la cuenta real de Iván y recorrido privado/proveedores reales. La presencia de GEMINI_API_KEY no acredita una respuesta de Gemini. La instalación física y la aceptación completa mantienen sus issues AST-055/058.
 
 La comprobación pública no acredita recepción de correo, flujos privados, una respuesta de Gemini real ni instalación física. El recorrido con sesión y proveedores reales debe documentarse por separado. La instalación en dispositivo y validación completa siguen en AST-055/058. No activar facturación de Gemini para la entrega.
+
+
+## Activación por código · 12 de diciembre de 2026
+
+Iván autorizó expresamente integrar #79/#80, publicar el frontend y cambiar únicamente asunto/cuerpo de Confirm signup. Publicación: `ddaf5a259e7198eb03e0388758d7ca568684959b`, deployment `dpl_GRHwEndATBeTcmYEchi75zogDMch`, READY en https://astra-entrega.vercel.app. CI de main 48992769661 aprobado.
+
+Supabase confirmó solo dos propiedades actualizadas: `auth.email.template.confirmation.subject` y `content`; 17 propiedades no declaradas se conservaron y no se enviaron secretos. Se mantuvieron SMTP, confirmación, longitud de ocho dígitos y límites. El diff posterior no tiene cambios declarados.
+
+La comprobación pública del 12 de diciembre, 11:26 Panamá, pasó SHA, HTTPS, worker, manifest/iconos, 404 y recarga offline. Esto no acredita recepción en un buzón real ni confirmación alojada: ese paso queda pendiente de Iván.
+
+La consulta sin proyección de gh run list/view produjo un error de serialización durante la publicación. Se repitieron las mismas comprobaciones con JSON explícito mediante `--jq .`, antes/después de compilar y antes de subir. No se cambió el código del export ni se omitió un check. Este PR conserva la corrección en los comandos de publicación para reproducir la operación.
