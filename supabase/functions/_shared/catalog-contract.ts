@@ -6,7 +6,7 @@ export type CatalogRequest = {
   provider: CatalogProvider;
   mediaType: CatalogMediaType;
   language: CatalogLanguage;
-} & ({ action: "search"; query: string; page: number } | { action: "discover"; page: number } | { action: "detail"; id: string } | { action: "schedule"; id: string });
+} & ({ action: "search"; query: string; page: number } | { action: "discover"; page: number } | { action: "detail"; id: string } | { action: "schedule"; id: string } | { action: "season"; id: string; season: number });
 
 export interface CatalogTitle {
   provider: CatalogProvider;
@@ -47,10 +47,18 @@ export interface CatalogScheduleEvent {
   episode: number | null;
   name: string | null;
 }
+// AST-058: episodes of one TMDB season, for per-episode ratings.
+export interface CatalogEpisode {
+  number: number;
+  name: string | null;
+  airDate: string | null; // YYYY-MM-DD
+  overview: string | null;
+}
 export type CatalogData =
   | { action: "search" | "discover"; items: CatalogTitle[]; page: number; hasNextPage: boolean }
   | { action: "detail"; item: CatalogTitle; registration?: CatalogRegistration }
-  | { action: "schedule"; id: string; status: string | null; events: CatalogScheduleEvent[] };
+  | { action: "schedule"; id: string; status: string | null; events: CatalogScheduleEvent[] }
+  | { action: "season"; id: string; season: number; episodes: CatalogEpisode[] };
 export interface CatalogResponse {
   data: CatalogData;
   meta: { provider: CatalogProvider; language: CatalogLanguage; cache: "hit" | "miss"; expiresAt: string };
