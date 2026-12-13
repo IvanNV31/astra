@@ -24,3 +24,18 @@ export function getSupabaseClient(): SupabaseClient<Database> | null {
   });
   return client;
 }
+
+// Recovery tokens stay in memory and never activate the application's normal session.
+export function createRecoveryClient(): SupabaseClient<Database> | null {
+  if (typeof window === "undefined") return null;
+  const config = publicSupabaseConfig(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+  if (!config) return null;
+  return createClient<Database>(config.url, config.publishableKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false,
+      storageKey: "astra-recovery:" + new URL(config.url).host },
+    global: { fetch: (input, init) => {
+      const timeout = AbortSignal.timeout(15000);
+      return fetch(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout });
+    } },
+  });
+}

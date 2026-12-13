@@ -48,8 +48,12 @@
       "otp_length": 8,
       "template": {
         "confirmation": {
-          "subject": "Tu c\u00f3digo de confirmaci\u00f3n de Astra",
+          "subject": "Tu código de confirmación de Astra",
           "content_path": "./supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "Tu código para recuperar la contraseña de Astra",
+          "content_path": "./supabase/templates/recovery.html"
         }
       }
     }
