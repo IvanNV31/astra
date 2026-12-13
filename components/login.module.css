@@ -6,7 +6,7 @@
   --card-border: rgba(255, 255, 255, .9);
   --input: rgba(255, 255, 255, .58);
   --input-focus: #fff;
-  --button: #b92725;
+  --button: linear-gradient(135deg, #ff7a3d, #ff4d6b 92%);
   --button-shadow: 0 14px 32px -6px rgba(255, 90, 80, .62);
   --switch: #9f2821;
   --pill: rgba(255, 255, 255, .4);
@@ -31,7 +31,7 @@
   --card-border: rgba(255, 255, 255, .32);
   --input: #36254d;
   --input-focus: #433064;
-  --button: #8d2d69;
+  --button: linear-gradient(120deg, #ff8a3d, #ff4e6e 52%, #b24be0 100%);
   --button-shadow: 0 14px 34px -6px rgba(200, 60, 110, .62);
   --switch: #ffdc8d;
   --pill: rgba(255, 255, 255, .14);
@@ -46,7 +46,7 @@
   --card-border: rgba(255, 255, 255, .16);
   --input: #211b45;
   --input-focus: #2f255e;
-  --button: #6543c7;
+  --button: linear-gradient(135deg, #8b6bff, #e15cc0);
   --button-shadow: 0 14px 32px -6px rgba(108, 82, 220, .58);
   --switch: #c8baff;
   --pill: rgba(255, 255, 255, .08);

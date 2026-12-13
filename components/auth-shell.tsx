@@ -2,11 +2,13 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { skyForTime, type Sky } from "@/lib/sky";
+import { LanguageToggle, useT } from "./i18n";
 import styles from "./login.module.css";
 
 /** Fondo de la pantalla de acceso: cielo según la hora, nubes, estrellas y la marca. */
 export function AuthShell({ children }: { children: ReactNode }) {
   const [sky, setSky] = useState<Sky | null>(null);
+  const { t } = useT();
   useEffect(() => {
     const update = () => setSky(skyForTime(new Date()));
     const first = window.setTimeout(update, 0);
@@ -25,7 +27,8 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <i key={`${left}-${top}`} style={{ left: `${left}%`, top: `${top}%`, animationDelay: `${index * 0.31}s` }} />)}
     </div>
     <div className={styles.topbar}>
-      <button type="button" onClick={() => window.location.reload()} className={styles.reload}>Recargar</button>
+      <button type="button" onClick={() => window.location.reload()} className={styles.reload}>{t("Recargar")}</button>
+      <div className={styles.language}><LanguageToggle variant="login" /></div>
     </div>
     <div className={styles.content}>
       <header className={styles.brand}>
@@ -33,7 +36,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           <div className="astra-logo-img" role="img" aria-label="Astra" style={{ backgroundImage: 'url("/astra-logo-2.2.png")' }} />
         </div>
         <h1>Astra</h1>
-        <p>Tu registro de películas, series y anime.</p>
+        <p>{t("Tu registro de películas, series y anime.")}</p>
       </header>
       {children}
     </div>

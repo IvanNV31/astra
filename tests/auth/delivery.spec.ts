@@ -77,13 +77,11 @@ test("register → search → rate → save → share → compare → recommenda
       await other.getByRole("region", { name: "Compartidas conmigo", exact: true }).getByRole("button", { name: new RegExp("^" + name) }).click();
       await other.getByRole("button", { name: new RegExp("^Ver ficha de " + titles[0].item.name) }).click();
       await qualityRating(other, 2); await other.keyboard.press("Escape");
-      await page.getByRole("button", { name: "Comparación de notas", exact: true }).click();
-      const comparison = page.getByRole("region", { name: "Detalle y comparación de la lista", exact: true });
-      await expect(comparison.getByText("Comparación actualizada en vivo", { exact: true })).toBeVisible();
-      await comparison.getByRole("button", { name: "Comparar " + titles[0].item.name, exact: true }).click();
+      const comparison = page.getByRole("region", { name, exact: true });
+      await comparison.getByRole("button", { name: new RegExp("^Notas de la lista: " + titles[0].item.name) }).click();
       const dialog = page.getByRole("dialog");
-      await expect(dialog.getByText("Promedio: 2,5 / 5", { exact: true })).toBeVisible();
-      await expect(dialog.getByText("Diferencia: 1,0", { exact: true })).toBeVisible();
+      await expect(dialog.getByText("★ 2,5", { exact: true })).toBeVisible();
+      await expect(dialog.getByText("Entre 2,0 y 3,0 · 2 de 2 puntuaron", { exact: true })).toBeVisible();
       await page.screenshot({ path: test.info().outputPath("delivery-comparison.png"), fullPage: false });
       await page.keyboard.press("Escape");
     } finally { await context.close(); }

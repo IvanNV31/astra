@@ -8,18 +8,20 @@ import { getSupabaseClient } from "@/lib/supabase-client";
 import { EmptyState, LoadingState, PosterFill } from "./ui";
 import { SearchBar } from "./search-bar";
 import { PersonalFeedback, usePersonalCollection } from "./personal-collection";
+import { useT } from "./i18n";
 
 const LABELS = { movie: "Película", series: "Serie", anime: "Anime" };
 function RetrySources({ errors, busy, onRetry }: { errors: { label: string; message: string; retryAt: number }[]; busy: boolean; onRetry: () => void }) {
   const [clock, setClock] = useState(() => Date.now());
+  const { t } = useT();
   const deadline = Math.min(...errors.map(error => error.retryAt));
   useEffect(() => {
     const timer = setInterval(() => { const now = Date.now(); setClock(now); if (now >= deadline) clearInterval(timer); }, 1000);
     return () => clearInterval(timer);
   }, [deadline]);
   const seconds = Math.max(0, Math.ceil((deadline - clock) / 1000));
-  return <div className="catalog-errors"><div role="alert">{errors.map(error => <p key={error.label}><strong>{error.label}:</strong> {error.message}</p>)}</div>
-    <button type="button" disabled={busy || seconds > 0} onClick={onRetry}>{seconds > 0 ? `Reintentar en ${seconds} s` : "Reintentar fuentes con error"}</button>
+  return <div className="catalog-errors"><div role="alert">{errors.map(error => <p key={error.label}><strong>{t(error.label)}:</strong> {t(error.message)}</p>)}</div>
+    <button type="button" disabled={busy || seconds > 0} onClick={onRetry}>{seconds > 0 ? t("Reintentar en {seconds} s", { seconds }) : t("Reintentar fuentes con error")}</button>
   </div>;
 }
 import { TitleDetail as CatalogInformation } from "./title-detail";
@@ -31,26 +33,26 @@ const KIND_FILTERS = [["all", "Todas"], ["movie", "Películas"], ["series", "Ser
 export function CatalogSearchBar({ controller }: { controller: CatalogSearchController }) {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   const history = [...new Set(state.history.map(entry => entry.query))];
-  return <SearchBar inputId="catalog-query" value={state.query} maxLength={200} placeholder="Buscar películas y series…" label="Buscar en el catálogo"
-    clearLabel="Limpiar búsqueda de catálogo" invalid={!!state.validation} describedBy="catalog-query-help" history={history}
+  const { t } = useT();
+  return <SearchBar inputId="catalog-query" value={state.query} maxLength={200} placeholder={t("Buscar películas y series…")} label={t("Buscar en el catálogo")}
+    clearLabel={t("Limpiar búsqueda de catálogo")} invalid={!!state.validation} describedBy="catalog-query-help" history={history}
     onClearHistory={() => controller.clearHistory()} onChange={query => controller.search(query, state.kind)} />;
 }
 
 const BOOKMARK = "M6.5 4.5A2.5 2.5 0 0 1 9 2h6a2.5 2.5 0 0 1 2.5 2.5V21L12 17.7 6.5 21z";
-const providerName = (item: CatalogTitle) => item.provider === "tmdb" ? "TMDB" : "AniList";
 
 function CatalogCard({ item, index, children, details, open }: { item: CatalogTitle; index: number; children?: ReactNode; details?: ReactNode; open: { label: string; pressed?: boolean; disabled?: boolean; onClick(): void } }) {
+  const { t } = useT();
   return <div className="astra-card" data-selected={open.pressed || undefined}>
     <div className="astra-card-poster" onClick={open.disabled ? undefined : open.onClick}>
       <PosterFill url={item.posterUrl} title={item.name} eager={index < 2} />
-      <span className="astra-card-type" data-type={item.mediaType}>{LABELS[item.mediaType]}</span>
-      {open.pressed && <span className="astra-card-status" data-status="viendo">Seleccionado</span>}
+      <span className="astra-card-type" data-type={item.mediaType}>{t(LABELS[item.mediaType])}</span>
+      {open.pressed && <span className="astra-card-status" data-status="viendo">{t("Seleccionado")}</span>}
       {children}
     </div>
     <div className="astra-card-body">
       <button type="button" className="astra-card-title" aria-label={open.label} aria-pressed={open.pressed} disabled={open.disabled} onClick={open.onClick}>{item.name}</button>
-      <div className="astra-card-meta">{(item.year ?? "—") + " · " + LABELS[item.mediaType]}</div>
-      <div className="astra-card-source">{providerName(item)}</div>
+      <div className="astra-card-meta">{(item.year ?? "—") + " · " + t(LABELS[item.mediaType])}</div>
       {details}
     </div>
   </div>;
@@ -63,6 +65,7 @@ function CatalogGrid({ items, onOpen, label, explanations }: { items: CatalogTit
   const pending = useRef<AbortController | null>(null);
   const [saving, setSaving] = useState("");
   const [error, setError] = useState("");
+  const { t, catalogLanguage, locale } = useT();
   const titles = new Map(state.titles.map(item => [catalogTitleKey(item), item.id]));
   const ratings = new Set(state.ratings.map(row => row.title_id));
   const watchlist = new Set(state.states.filter(row => row.in_watchlist).map(row => row.title_id));
@@ -79,9 +82,10 @@ function CatalogGrid({ items, onOpen, label, explanations }: { items: CatalogTit
         const client = getSupabaseClient();
         if (!client) throw new CatalogRequestError();
         const result = await requestCatalog(client, { action: "detail", provider: item.provider, mediaType: item.mediaType,
-          id: item.externalId, language: "es-ES" }, abort.signal);
+          id: item.externalId, language: catalogLanguage }, abort.signal);
         if (result.data.action !== "detail" || !result.data.registration) throw new CatalogRequestError();
         id = result.data.registration.id;
+        controller.remember({ ...result.data.item, id, ratingMode: result.data.registration.ratingMode });
       }
       if (!abort.signal.aborted) await controller.collection(id, "in_watchlist", desired);
     } catch (error) {
@@ -94,19 +98,19 @@ function CatalogGrid({ items, onOpen, label, explanations }: { items: CatalogTit
 
   const locked = !!saving || state.busy || state.status !== "ready";
   return <>
-    {error && <div className="catalog-errors"><p role="alert">{error}</p></div>}
-    {saving && <p className="personal-notice" role="status">Actualizando Por ver…</p>}
+    {error && <div className="catalog-errors"><p role="alert">{t(error)}</p></div>}
+    {saving && <p className="personal-notice" role="status">{t("Actualizando Por ver…")}</p>}
     <section className="astra-grid" aria-label={label}>{items.map((item, index) => {
       const key = catalogTitleKey(item);
       const id = titles.get(key);
       const saved = !!id && watchlist.has(id);
       const rated = !!id && ratings.has(id);
       const recommendation = explanations?.get(key);
-      return <CatalogCard key={key} item={item} index={index} open={{ label: `Ver información de ${item.name}`, onClick: () => onOpen(item) }}
+      return <CatalogCard key={key} item={item} index={index} open={{ label: t("Ver información de {name}", { name: item.name }), onClick: () => onOpen(item) }}
         details={recommendation && <div className="astra-recommendation-reason"><p>{recommendation.explanation}</p>
-          <small>Basada en {recommendation.basedOn.map(ref => `«${ref.name}» (${ref.score.toLocaleString("es", { maximumFractionDigits: 1 })}/5)`).join(", ")}</small></div>}>
-        <button type="button" className="astra-card-fav astra-card-save" title={saved ? "Quitar de Por ver" : "Añadir a Por ver"}
-          aria-label={`${saved ? "Quitar de" : "Añadir a"} Por ver: ${item.name}`} aria-pressed={saved}
+          <small>{t("Basada en {titles}", { titles: recommendation.basedOn.map(ref => `«${ref.name}» (${ref.score.toLocaleString(locale, { maximumFractionDigits: 1 })}/5)`).join(", ") })}</small></div>}>
+        <button type="button" className="astra-card-fav astra-card-save" title={t(saved ? "Quitar de Por ver" : "Añadir a Por ver")}
+          aria-label={t(saved ? "Quitar de Por ver: {name}" : "Añadir a Por ver: {name}", { name: item.name })} aria-pressed={saved}
           disabled={locked || (!saved && rated)} onClick={event => { event.stopPropagation(); void changeWatchlist(item, id, !saved); }}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={BOOKMARK} /></svg>
         </button>
@@ -131,6 +135,7 @@ export function CatalogSearch({ controller, onRecommendations, selection }: {
 }) {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   const [selected, setSelected] = useState<CatalogTitle | null>(null);
+  const { t } = useT();
   const more = useRef<HTMLButtonElement>(null);
   const resultsHeading = useRef<HTMLHeadingElement>(null);
   const restoreMoreFocus = useRef(false);
@@ -144,49 +149,49 @@ export function CatalogSearch({ controller, onRecommendations, selection }: {
   useEffect(() => { if (!selection) controller.browseIfIdle(); }, [controller, selection]);
   const pending = state.status === "waiting" || state.status === "loading";
   const browsing = !state.query.trim();
-  return <section className="catalog-search" aria-label="Buscar en el catálogo">
+  return <section className="catalog-search" aria-label={t("Buscar en el catálogo")}>
     {selection ? <div className="astra-select-search"><CatalogSearchBar controller={controller} /></div> : <div className="astra-screen-head">
       <div>
-        <h1 className="astra-screen-title" tabIndex={-1}>Descubrir</h1>
-        <p className="astra-screen-sub">Busca cualquier título y añádelo a tu lista o puntúalo al momento.</p>
+        <h1 className="astra-screen-title" tabIndex={-1}>{t("Descubrir")}</h1>
+        <p className="astra-screen-sub">{t("Busca cualquier título y añádelo a tu lista o puntúalo al momento.")}</p>
       </div>
       {onRecommendations && <button type="button" className="astra-pressable astra-back-pill" onClick={onRecommendations}>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5Z" /></svg>
-        Recomendaciones</button>}
+        {t("Recomendaciones")}</button>}
     </div>}
     <p className="astra-search-help" id="catalog-query-help" role={state.validation ? "alert" : undefined}>
-      {state.validation || "Escribe al menos 2 caracteres para buscar en el catálogo."}</p>
+      {t(state.validation || "Escribe al menos 2 caracteres para buscar en el catálogo.")}</p>
     <section className="astra-filter-chips astra-chip-section">
       <div>
-        <div className="astra-filter-title">Tipo</div>
-        <div className="astra-filter-chip-row" role="group" aria-label="Tipo de catálogo">
+        <div className="astra-filter-title">{t("Tipo")}</div>
+        <div className="astra-filter-chip-row" role="group" aria-label={t("Tipo de catálogo")}>
           {KIND_FILTERS.map(([kind, label]) => <button key={kind} type="button" aria-pressed={state.kind === kind}
-            className="astra-pressable astra-filter-chip" onClick={() => controller.search(state.query, kind)}>{label}</button>)}
+            className="astra-pressable astra-filter-chip" onClick={() => controller.search(state.query, kind)}>{t(label)}</button>)}
           {state.kind !== "all" && <button type="button" className="astra-pressable astra-filter-chip astra-filter-reset"
-            onClick={() => controller.search(state.query, "all")}>Restablecer tipo</button>}
+            onClick={() => controller.search(state.query, "all")}>{t("Restablecer tipo")}</button>}
         </div>
       </div>
     </section>
-    {state.status === "idle" && (!browsing || !!selection) && <EmptyState title="Busca por título" text="Escribe al menos 2 caracteres para buscar." />}
-    {pending && <LoadingState label={browsing ? "Cargando títulos populares…" : state.status === "waiting" ? "Preparando búsqueda…" : "Buscando en el catálogo…"} cards={6} />}
+    {state.status === "idle" && (!browsing || !!selection) && <EmptyState title={t("Busca por título")} text={t("Escribe al menos 2 caracteres para buscar.")} />}
+    {pending && <LoadingState label={t(browsing ? "Cargando títulos populares…" : state.status === "waiting" ? "Preparando búsqueda…" : "Buscando en el catálogo…")} cards={6} />}
     {!!state.errors.length && <RetrySources key={state.errors.map(error => error.retryAt).join(":")} errors={state.errors} busy={state.loadingMore} onRetry={() => controller.retry()} />}
     {!selection && <PersonalFeedback />}
     {state.status === "ready" && <div aria-busy={state.loadingMore}>
       {!!state.items.length && <>
-        <h2 ref={resultsHeading} tabIndex={-1} className="astra-section-heading">{browsing ? `Populares en el catálogo (${state.items.length})` : `Resultados cargados (${state.items.length})`}</h2>
-        {selection ? <section className="astra-grid" aria-label="Resultados del catálogo">{state.items.map((item, index) => {
+        <h2 ref={resultsHeading} tabIndex={-1} className="astra-section-heading">{t(browsing ? "Populares en el catálogo ({count})" : "Resultados cargados ({count})", { count: state.items.length })}</h2>
+        {selection ? <section className="astra-grid" aria-label={t("Resultados del catálogo")}>{state.items.map((item, index) => {
           const checked = selection.selected(item);
           return <CatalogCard key={catalogTitleKey(item)} item={item} index={index}
-            open={{ label: `${checked ? "Quitar selección de" : "Seleccionar"} ${item.name}`, pressed: checked, disabled: selection.busy, onClick: () => selection.choose(item) }} />;
-        })}</section> : <CatalogGrid items={state.items} onOpen={setSelected} label="Resultados del catálogo" />}
+            open={{ label: t(checked ? "Quitar selección de {name}" : "Seleccionar {name}", { name: item.name }), pressed: checked, disabled: selection.busy, onClick: () => selection.choose(item) }} />;
+        })}</section> : <CatalogGrid items={state.items} onOpen={setSelected} label={t("Resultados del catálogo")} />}
       </>}
-      {!state.items.length && !state.errors.length && <EmptyState title={browsing && !state.hasMore ? "Sin títulos populares disponibles" : "Sin resultados"}
-        text={state.hasMore ? "Puedes consultar más resultados." : browsing ? "El proveedor no devolvió títulos de este tipo." : "Prueba con otro nombre o selecciona otro tipo de título."} />}
-      {state.loadingMore && <LoadingState label="Cargando más resultados…" />}
+      {!state.items.length && !state.errors.length && <EmptyState title={t(browsing && !state.hasMore ? "Sin títulos populares disponibles" : "Sin resultados")}
+        text={t(state.hasMore ? "Puedes consultar más resultados." : browsing ? "El proveedor no devolvió títulos de este tipo." : "Prueba con otro nombre o selecciona otro tipo de título.")} />}
+      {state.loadingMore && <LoadingState label={t("Cargando más resultados…")} />}
       {state.hasMore && <button ref={more} type="button" disabled={state.loadingMore} className="astra-pressable astra-load-more"
-        onClick={() => { restoreMoreFocus.current = true; controller.loadMore(); }}>Cargar más resultados</button>}
+        onClick={() => { restoreMoreFocus.current = true; controller.loadMore(); }}>{t("Cargar más resultados")}</button>}
     </div>}
-    <p className="catalog-attribution">{ATTRIBUTION}</p>
+    <p className="catalog-attribution">{t(ATTRIBUTION)}</p>
     {!selection && selected && <CatalogInformation key={catalogTitleKey(selected)} item={selected} onClose={() => setSelected(null)} />}
   </section>;
 }
@@ -194,6 +199,7 @@ export function CatalogSearch({ controller, onRecommendations, selection }: {
 /** AST-015: explicit generation; no fabricated fallback when the LLM fails. */
 export function CatalogRecommendations({ onBack }: { onBack: () => void }) {
   const { state: collection } = usePersonalCollection();
+  const { t } = useT();
   const [result, setResult] = useState<RecommendationResponse | null>(null);
   const [selected, setSelected] = useState<CatalogTitle | null>(null);
   const [busy, setBusy] = useState(false);
@@ -231,33 +237,33 @@ export function CatalogRecommendations({ onBack }: { onBack: () => void }) {
       }
     } finally { if (!abort.signal.aborted) { pending.current = null; setBusy(false); } }
   }
-  return <section aria-label="Recomendaciones">
+  return <section aria-label={t("Recomendaciones")}>
     <div className="astra-screen-head"><div>
-      <button type="button" onClick={onBack} className="astra-pressable astra-back-pill">Volver a Descubrir</button>
-      <h1 className="astra-screen-title" tabIndex={-1}>Recomendaciones</h1>
-      <p className="astra-screen-sub">{basic ? "Títulos seleccionados por afinidad de tipo y género con tus notas." : "Una selección basada en tus notas, con IA mientras haya cuota gratuita disponible."}</p>
+      <button type="button" onClick={onBack} className="astra-pressable astra-back-pill">{t("Volver a Descubrir")}</button>
+      <h1 className="astra-screen-title" tabIndex={-1}>{t("Recomendaciones")}</h1>
+      <p className="astra-screen-sub">{t(basic ? "Títulos seleccionados por afinidad de tipo y género con tus notas." : "Una selección basada en tus notas, con IA mientras haya cuota gratuita disponible.")}</p>
     </div></div>
     <PersonalFeedback />
-    {collection.status === "loading" && <LoadingState label="Cargando tus notas…" />}
-    {insufficient && <EmptyState title="Aún faltan notas" text="Puntúa al menos 3 títulos para recibir recomendaciones personales."
-      action={<button type="button" className="astra-pressable astra-back-pill" onClick={onBack}>Explorar el catálogo</button>} />}
+    {collection.status === "loading" && <LoadingState label={t("Cargando tus notas…")} />}
+    {insufficient && <EmptyState title={t("Aún faltan notas")} text={t("Puntúa al menos 3 títulos para recibir recomendaciones personales.")}
+      action={<button type="button" className="astra-pressable astra-back-pill" onClick={onBack}>{t("Explorar el catálogo")}</button>} />}
     {collection.status === "ready" && !insufficient && <>
-      <p className="catalog-attribution">Con IA se envían títulos, géneros y notas a Google Gemini, sin tu nombre, correo ni @usuario. En su plan gratuito, Google puede usarlos para mejorar sus productos.</p>
+      <p className="catalog-attribution">{t("Con IA se envían títulos, géneros y notas a Google Gemini, sin tu nombre, correo ni @usuario. En su plan gratuito, Google puede usarlos para mejorar sus productos.")}</p>
       <button type="button" className="astra-pressable astra-back-pill" disabled={busy || seconds > 0 || error?.code === "unauthorized"}
         onClick={() => void generate(!!result && !error)}>
-        {busy ? "Generando recomendaciones…" : error ? seconds > 0 ? `Reintentar en ${seconds} s` : "Reintentar recomendaciones" : result ? "Otra selección" : "Generar recomendaciones"}</button>
-      {busy && <LoadingState label="Buscando y explicando recomendaciones…" cards={6} />}
-      {error && <div className="catalog-errors"><p role="alert">{error.message}</p></div>}
-      {basic && <p role="status" className="personal-notice">{result?.data.fallbackReason === "quota_exhausted"
+        {busy ? t("Generando recomendaciones…") : error ? seconds > 0 ? t("Reintentar en {seconds} s", { seconds }) : t("Reintentar recomendaciones") : t(result ? "Otra selección" : "Generar recomendaciones")}</button>
+      {busy && <LoadingState label={t("Buscando y explicando recomendaciones…")} cards={6} />}
+      {error && <div className="catalog-errors"><p role="alert">{t(error.message)}</p></div>}
+      {basic && <p role="status" className="personal-notice">{t(result?.data.fallbackReason === "quota_exhausted"
         ? "Se agotó la cuota gratuita de IA. Mostramos recomendaciones normales, sin IA."
-        : "La IA no está disponible. Mostramos recomendaciones normales, sin IA."}</p>}
-      {!!candidates.length && <><p role="status">{candidates.length === 1 ? "1 recomendación personal" : `${candidates.length} recomendaciones personales`}</p>
+        : "La IA no está disponible. Mostramos recomendaciones normales, sin IA.")}</p>}
+      {!!candidates.length && <><p role="status">{t(candidates.length === 1 ? "1 recomendación personal" : "{count} recomendaciones personales", { count: candidates.length })}</p>
         <CatalogGrid items={candidates.map(row => row.item)} explanations={new Map(candidates.map(row => [catalogTitleKey(row.item), row]))}
-          onOpen={setSelected} label={basic ? "Recomendaciones normales" : "Recomendaciones personales"} />
-        <p className="catalog-attribution">{basic ? "Esta selección usa reglas de tipo y género, sin generar explicaciones con IA." : "Las explicaciones de IA pueden contener errores."} Las notas de referencia son tus notas reales.</p></>}
-      {result && result.data.status !== "insufficient_history" && !candidates.length && <EmptyState title="Sin candidatos nuevos en esta selección" text="Solicita otra selección o explora el catálogo." />}
+          onOpen={setSelected} label={t(basic ? "Recomendaciones normales" : "Recomendaciones personales")} />
+        <p className="catalog-attribution">{t(basic ? "Esta selección usa reglas de tipo y género, sin generar explicaciones con IA." : "Las explicaciones de IA pueden contener errores.")} {t("Las notas de referencia son tus notas reales.")}</p></>}
+      {result && result.data.status !== "insufficient_history" && !candidates.length && <EmptyState title={t("Sin candidatos nuevos en esta selección")} text={t("Solicita otra selección o explora el catálogo.")} />}
     </>}
-    <p className="catalog-attribution">{ATTRIBUTION}</p>
+    <p className="catalog-attribution">{t(ATTRIBUTION)}</p>
     {selected && <CatalogInformation key={catalogTitleKey(selected)} item={selected} onClose={() => setSelected(null)} />}
   </section>;
 }

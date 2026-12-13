@@ -83,6 +83,7 @@ test("installation guide offers the browser prompt, manual steps per platform an
   await expect(tabBarReady(page)).toBeVisible();
   await navigate(page, "Perfil");
   await page.getByRole("button", { name: "Opciones", exact: true }).click();
+  await page.getByRole("button", { name: /^Instalar la app/ }).click();
   const guide = page.getByRole("region", { name: "Instalar la app" });
   await expect(guide).toBeVisible();
   const tabs = guide.getByRole("tab");

@@ -38,11 +38,13 @@ test("a new profile shows real identity, empty year, options, dark theme and key
   await expect(page.getByRole("heading", { name: "Opciones", exact: true })).toBeFocused();
   await expect(page.getByLabel("Nombre", { exact: true })).toHaveValue(profile.display_name);
   await expect(page.getByLabel("Usuario", { exact: true })).toHaveValue(profile.username);
+  await page.getByRole("button", { name: /^Apariencia/ }).click();
   const dark = page.getByRole("switch", { name: "Modo oscuro", exact: true });
   await dark.click();
   await expect(dark).toBeChecked();
   await expect(page.locator(".astra")).toHaveAttribute("data-theme", "dark");
   await capture(page, "02-configuracion-oscuro");
+  await page.getByRole("button", { name: "Volver a opciones", exact: true }).click();
   await page.getByRole("button", { name: "Volver al perfil", exact: true }).click();
   await expect(region.getByRole("heading", { name: profile.display_name, exact: true })).toBeFocused();
   await capture(page, "03-perfil-oscuro");

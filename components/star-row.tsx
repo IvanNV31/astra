@@ -1,15 +1,18 @@
 "use client";
 
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useT } from "./i18n";
 
 // Fila de estrellas: medias estrellas, arrastre con el puntero y flechas del teclado.
 // Astra guarda notas de 1 a 5, así que la mínima elegible es 1.
 const STAR = "m12 2.2 2.95 5.98 6.6.96-4.77 4.65 1.12 6.57L12 17.25l-5.9 3.11 1.13-6.57-4.77-4.65 6.59-.96z";
 const MIN = 1;
 
-export function StarRow({ value, size, onPick, label = "Puntuación", disabled = false }: {
+export function StarRow({ value, size, onPick, label, disabled = false }: {
   value: number; size: number; onPick?: (value: number) => void; label?: string; disabled?: boolean;
 }) {
+  const { t, locale } = useT();
+  label ??= t("Puntuación");
   const gap = size >= 30 ? 6 : size > 20 ? 3 : 2;
   const [preview, setPreview] = useState<number | null>(null);
   const pointer = useRef<number | null>(null);
@@ -27,7 +30,7 @@ export function StarRow({ value, size, onPick, label = "Puntuación", disabled =
   return <div className="astra-star-row" role={onPick ? "slider" : undefined} tabIndex={onPick ? 0 : undefined}
     aria-label={onPick ? label : undefined} aria-hidden={onPick ? undefined : true} aria-disabled={onPick && disabled ? true : undefined}
     aria-valuemin={onPick ? MIN : undefined} aria-valuemax={onPick ? 5 : undefined} aria-valuenow={onPick ? shown || undefined : undefined}
-    aria-valuetext={onPick ? shown ? `${shown.toLocaleString("es")} / 5` : "Sin puntuar" : undefined}
+    aria-valuetext={onPick ? shown ? `${shown.toLocaleString(locale)} / 5` : t("Sin puntuar") : undefined}
     data-interactive={interactive || undefined}
     style={{ gap, width: size * 5 + gap * 4 }}
     onPointerDown={interactive ? event => {

@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useT } from "./i18n";
 
 export function Modal({ title, children, onClose, wide = false }: { title: string; children: ReactNode; onClose: () => void; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const { t } = useT();
   useEffect(() => {
     const dialog = ref.current;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -37,12 +39,14 @@ export function Modal({ title, children, onClose, wide = false }: { title: strin
     }}
     onCancel={e => { e.preventDefault(); e.stopPropagation(); onClose(); }} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
     <div className="astra-sheet-handle" aria-hidden="true"><span /></div>
-    <header className="astra-sheet-header"><h2 tabIndex={-1} ref={heading}>{title}</h2><button type="button" className="astra-sheet-close" aria-label="Cerrar" onClick={onClose}>×</button></header>
+    <header className="astra-sheet-header"><h2 tabIndex={-1} ref={heading}>{title}</h2><button type="button" className="astra-sheet-close" aria-label={t("Cerrar")} onClick={onClose}>×</button></header>
     <div className="astra-sheet-body">{children}</div>
   </dialog>;
 }
 
-export function LoadingState({ label = "Cargando…", cards = 0, className = "" }: { label?: string; cards?: number; className?: string }) {
+export function LoadingState({ label, cards = 0, className = "" }: { label?: string; cards?: number; className?: string }) {
+  const { t } = useT();
+  label ??= t("Cargando…");
   return <div className={`loading-state ${className}`} role="status" aria-live="polite">
     <span className={cards > 0 ? "sr-only" : "loading-label"}>{cards === 0 && <span className="astra-spinner" aria-hidden="true" />}{label}</span>
     {cards > 0 && <section className="astra-grid astra-skeleton-grid" aria-hidden="true">{Array.from({ length: cards }, (_, index) => <div key={index} className="astra-skeleton-card">
