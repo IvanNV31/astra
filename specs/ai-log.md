@@ -254,3 +254,11 @@ El CI de `ce3220c` pasó código, SQL y concurrencia, pero detectó una interfer
 - **Validación:** lint, TypeScript, 108 unitarias y 24/24 E2E dirigidos; 90 escaneos axe sin violaciones automáticas. Correo/Auth/DB/Storage/Realtime locales reales; proveedores de catálogo/Gemini controlados. Código confirmado en un segundo navegador y rechazo de código incorrecto/reutilizado. Capturas inspeccionadas.
 - **Aislamiento:** se utilizó una pila local nueva astra-otp-20261212 con puertos propios, detenida al finalizar; se conservó la pila astra existente y se restauró el config versionado.
 - **Límites:** el frontend y la plantilla alojada siguen pendientes de integración/publicación y recepción en buzón externo. No se fusionan PRs ni se atribuyen aprobaciones a Iván.
+
+
+### 2026-12-13 · AST-054 · Recuperación de contraseña por código
+
+- **Hallazgo humano real:** Iván no recordaba su contraseña. Su cuenta ya estaba confirmada; el reenvío de confirmación no sustituye la recuperación. La pantalla publicada carecía de esa opción. Consulta acotada de Auth sin leer contraseñas/tokens; no se copia el correo personal a evidencia.
+- **Implementación:** «Olvidé mi contraseña», correo condicional, código de ocho dígitos, nueva contraseña y repetición; verificación de tipo recovery y actualización desde cliente público con sesión separada solo en memoria. La nueva contraseña la elige la persona. El controlador habitual no monta datos privados por verificar la recuperación.
+- **Validación:** lint, tipos, build y 113 unitarias; 38/38 E2E de recuperación/registro/sesiones y 12/12 finales de recuperación/accesibilidad. Auth, Mailpit y DB locales reales; el correo recibido permite cambiar una contraseña ficticia, la anterior se rechaza, la nueva funciona y el código consumido se rechaza. Auditorías automáticas sin violaciones; capturas vacías inspeccionadas. Proveedores del catálogo controlados durante la auditoría de pantallas privadas.
+- **Aislamiento y límites:** pila nueva astra-recovery-20261213 con puertos propios; se conserva astra. No se ha cambiado la contraseña de Iván ni enviado recuperación de producción. Pendientes revisión/integración, publicación y cambio únicamente de asunto/cuerpo de Reset password, conservando SMTP, confirmación, longitud, límites y URLs. No se declara acreditada recepción externa.

@@ -13,6 +13,7 @@ import { ProfileError } from "./account-profile";
 import { LoadingState } from "./ui";
 import { AuthShell } from "./auth-shell";
 import { EmailConfirmation } from "./email-confirmation";
+import { PasswordRecovery } from "./password-recovery";
 import styles from "./login.module.css";
 
 function activate(user: User) {
@@ -106,18 +107,19 @@ const go = (hash: string) => { window.location.hash = hash; };
 function AccessForms({ message, onSignIn }: { message: string; onSignIn: (email: string, password: string) => Promise<void> }) {
   const [signup, setSignup] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [recover, setRecover] = useState(false);
   const [pendingEmail, setPendingEmail] = useState("");
   useEffect(() => {
-    const update = () => { setSignup(window.location.hash === "#registro"); setConfirm(window.location.hash === "#confirmar-correo"); };
+    const update = () => { setSignup(window.location.hash === "#registro"); setConfirm(window.location.hash === "#confirmar-correo"); setRecover(window.location.hash === "#recuperar-contrasena"); };
     update(); window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
   }, []);
   return <>
-    {confirm ? <EmailConfirmation initialEmail={pendingEmail} justSent={!!pendingEmail} /> : signup ? <RegistrationForm onConfirmation={email => { setPendingEmail(email); go("confirmar-correo"); }} /> : <LoginForm message={message} onSignIn={onSignIn} />}
-    {!confirm && <p className={styles.switchMode}>{signup ? "¿Ya tienes cuenta?" : "¿No tienes cuenta?"}{" "}
+    {recover ? <PasswordRecovery /> : confirm ? <EmailConfirmation initialEmail={pendingEmail} justSent={!!pendingEmail} /> : signup ? <RegistrationForm onConfirmation={email => { setPendingEmail(email); go("confirmar-correo"); }} /> : <LoginForm message={message} onSignIn={onSignIn} />}
+    {!confirm && !recover && <p className={styles.switchMode}>{signup ? "¿Ya tienes cuenta?" : "¿No tienes cuenta?"}{" "}
       <button type="button" onClick={() => go(signup ? "login" : "registro")}>{signup ? "Inicia sesión" : "Regístrate"}</button>
     </p>}
-    {!signup && !confirm && <p className={styles.switchMode}><button type="button" onClick={() => go("confirmar-correo")}>Tengo un código de confirmación</button></p>}
+    {!signup && !confirm && !recover && <p className={styles.switchMode}><button type="button" onClick={() => go("confirmar-correo")}>Tengo un código de confirmación</button></p>}
   </>;
 }
 
@@ -184,6 +186,7 @@ function LoginForm({ message, onSignIn }: { message: string; onSignIn: (email: s
     <label className={styles.field} htmlFor="email"><span>Email</span>
       <input id="email" type="email" name="email" autoComplete="email" required autoCapitalize="none" autoCorrect="off" disabled={busy} /></label>
     <PasswordField label="Contraseña" autoComplete="current-password" disabled={busy} />
+    <button type="button" className={styles.textButton} disabled={busy} onClick={() => go("recuperar-contrasena")}>Olvidé mi contraseña</button>
     {message && (notice ? <div className={styles.notice} role="status"><strong>Hasta pronto</strong><span>{message}</span></div>
       : <p className={styles.error} role="alert">{message}</p>)}
     <button type="submit" disabled={busy} aria-busy={busy} className={styles.primary} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}>

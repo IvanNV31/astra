@@ -50,3 +50,13 @@ Salir utiliza alcance `local`: retira el acceso y estado privado del navegador y
 - Evidencia: [AST-054](qa/ast-054-correo.md). Estas pruebas no acreditan recepción SMTP en un buzón externo ni publicación de la plantilla alojada.
 
 Referencias: [verifyOtp](https://supabase.com/docs/reference/javascript/auth-verifyotp), [plantillas de correo](https://supabase.com/docs/guides/auth/auth-email-templates), [configuración de plantillas locales](https://supabase.com/docs/guides/local-development/customizing-email-templates).
+
+## Recuperación de contraseña · AST-054
+
+Desde «Olvidé mi contraseña» se abre `#recuperar-contrasena`. Se solicita un correo con `resetPasswordForEmail`; el aviso no revela si la cuenta existe. Tras el envío se muestran código de recuperación de ocho dígitos, nueva contraseña y repetición. La espera de 60 segundos es de interfaz y conserva los límites de Auth en servidor.
+
+La verificación utiliza exclusivamente `verifyOtp({ type: "recovery" })`. Solo una sesión devuelta para el mismo correo permite `updateUser({ password })`. Un cliente independiente mantiene el token en memoria (`persistSession: false`, sin detección de enlaces ni renovación automática); no publica la sesión de recuperación al controlador ni abre datos privados. Tras cada intento se solicita cerrar esa sesión local; código y contraseñas se limpian. Después del éxito la persona vuelve al acceso y usa la nueva contraseña. No se cambian las credenciales del usuario desde herramientas administrativas.
+
+La plantilla `supabase/templates/recovery.html` utiliza `{{ .Token }}` y no incluye enlaces. Su activación alojada debe coordinarse con el frontend validado: cambiar únicamente asunto/cuerpo de «Reset password», con config parcial y destino explícito de entrega. Se conservan SMTP, confirmación, longitud, límites y URLs. No aplicar el config local completo. Confirm signup es una plantilla diferente y no se modifica en este cambio.
+
+Las pruebas `password-recovery.spec.ts` usan Auth y Mailpit locales reales para cambiar una contraseña ficticia, rechazar la antigua, aceptar la nueva y rechazar el código consumido. La entrega a un buzón externo requiere comprobar recepción tras la publicación. [Evidencia de recuperación](qa/ast-054-recuperacion.md).
