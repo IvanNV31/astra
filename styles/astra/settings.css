@@ -70,3 +70,38 @@ dialog .astra-notice-toast { bottom: 24px; }
 @media (min-width: 1024px) { .astra-notice-toast { bottom: 24px; } }
 @keyframes astra-toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 @media (prefers-reduced-motion: reduce) { .astra-notice-toast { animation: none; } }
+
+/* Centro de notificaciones (pantalla completa, como NotificationsCenter del original). */
+.astra-notify-screen { position: fixed; inset: 0; z-index: 120; overflow-y: auto; background: var(--bg); color: var(--text); animation: astra-toast-in .18s ease-out; }
+.astra-notify-content { width: min(640px, 100%); min-height: 100%; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 22px calc(26px + env(safe-area-inset-bottom)); }
+.astra-notify-header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding-bottom: 17px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.astra-notify-header > div { min-width: 0; flex: 1; }
+.astra-notify-header .astra-screen-title { margin: 0; }
+.astra-notify-header p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; font-weight: 650; }
+.astra-notify-back { display: grid; place-items: center; width: 38px; height: 38px; flex: 0 0 auto; border: none; border-radius: 50%; background: var(--surface); color: var(--text); cursor: pointer; }
+.astra-notify-body { display: grid; gap: 16px; padding-top: 20px; }
+.astra-notify-group { display: grid; gap: 10px; padding: 15px; border: 1px solid var(--border); border-radius: 19px; background: var(--surface); }
+.astra-notify-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.astra-notify-heading h3 { margin: 0; font-size: 16px; font-weight: 900; }
+.astra-notify-heading span { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 10.5px; font-weight: 900; }
+.astra-notify-empty { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.astra-notify-error { margin: 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--red, #e5322b) 12%, transparent); color: var(--red, #e5322b); font-size: 12.5px; font-weight: 750; }
+.astra-notify-invite { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 10px; padding: 11px; border: 1px solid var(--border); border-radius: 15px; background: var(--bg); }
+.astra-notify-invite-text { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.astra-notify-invite-text span { color: var(--muted); font-size: 12.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.astra-notify-invite-text em { justify-self: start; padding: 4px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 10.5px; font-style: normal; font-weight: 850; }
+.astra-notify-actions { display: flex; gap: 7px; width: 100%; padding-inline-start: 50px; }
+.astra-notify-actions button { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 8px; min-height: 38px; border-radius: 11px; font: inherit; font-size: 12px; font-weight: 900; cursor: pointer; }
+.astra-notify-actions button:disabled { opacity: .6; cursor: default; }
+.astra-notify-decline { border: 1px solid var(--border); background: var(--surface); color: var(--muted); }
+.astra-notify-accept { border: none; background: var(--accent); color: var(--on-accent); }
+.astra-notify-day { display: grid; gap: 8px; }
+.astra-notify-day h4 { margin: 4px 0 0; color: var(--muted); font-size: 11.5px; font-weight: 850; letter-spacing: .05em; text-transform: uppercase; }
+.astra-notify-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.astra-notify-row strong { display: block; font-size: 14px; }
+.astra-notify-row small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+.astra-notify-screen :is(button):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .astra-notify-screen { animation: none; } }
+:root[data-astra-reduce-motion="true"] .astra-notify-screen { animation: none; }
+/* Campana como la del original: botón redondo con contador. */
+.astra-bell-dot { top: -3px; right: -3px; min-width: 19px; height: 19px; padding: 0 5px; border: 2px solid var(--bg); font-size: 9.5px; line-height: 15px; }

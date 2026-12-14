@@ -30,9 +30,40 @@ function validEvent(value: unknown): value is CatalogScheduleEvent {
     && (event.season === null || Number.isSafeInteger(event.season)) && (event.episode === null || Number.isSafeInteger(event.episode))
     && (event.name === null || typeof event.name === "string");
 }
+// Como clientRequestCache del original: el catálogo es público, así que una ficha, temporada o búsqueda
+// ya consultada en esta pestaña se reutiliza al volver a ella, y dos pantallas que piden lo mismo a la
+// vez comparten la petición. Solo en memoria; nunca guarda datos personales ni errores.
+const CATALOG_TTL_MS: Record<CatalogRequest["action"], number> = { detail: 30 * 60_000, season: 30 * 60_000, schedule: 15 * 60_000, discover: 10 * 60_000, search: 5 * 60_000 };
+const catalogCache = new Map<string, { value: CatalogResponse; expiresAt: number }>();
+const catalogPending = new Map<string, Promise<CatalogResponse>>();
+const MAX_CATALOG_ENTRIES = 300;
+export function clearCatalogCache() { catalogCache.clear(); catalogPending.clear(); }
+
 export async function requestCatalog(client: Pick<SupabaseClient, "functions">, request: CatalogRequest, signal?: AbortSignal): Promise<CatalogResponse> {
-  const result = await client.functions.invoke<CatalogResponse>("catalog", { body: request, signal, timeout: 15000 });
   if (signal?.aborted) throw new DOMException("Query cancelled", "AbortError");
+  const key = JSON.stringify(request);
+  const cached = catalogCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  let shared = catalogPending.get(key);
+  if (!shared) {
+    shared = fetchCatalog(client, request).then(value => {
+      catalogCache.delete(key); catalogCache.set(key, { value, expiresAt: Date.now() + CATALOG_TTL_MS[request.action] });
+      if (catalogCache.size > MAX_CATALOG_ENTRIES) catalogCache.delete(catalogCache.keys().next().value!);
+      return value;
+    }).finally(() => catalogPending.delete(key));
+    catalogPending.set(key, shared);
+  }
+  if (!signal) return shared;
+  // Quien cancela deja de esperar, pero la petición compartida sigue para las demás pantallas.
+  return new Promise<CatalogResponse>((resolve, reject) => {
+    const abort = () => reject(new DOMException("Query cancelled", "AbortError"));
+    signal.addEventListener("abort", abort, { once: true });
+    shared.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
+  });
+}
+
+async function fetchCatalog(client: Pick<SupabaseClient, "functions">, request: CatalogRequest): Promise<CatalogResponse> {
+  const result = await client.functions.invoke<CatalogResponse>("catalog", { body: request, timeout: 15000 });
   if (result.error) {
     const response = result.response ?? (result.error as { context?: unknown }).context;
     let code = response instanceof Response && response.status === 401 ? "unauthorized" : "unavailable", retry = 0;

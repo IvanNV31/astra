@@ -116,3 +116,30 @@ test("a saved notice waits for the last queued rating to reach the server", asyn
   assert.equal(controller.getSnapshot().notice, "Nota guardada");
   controller.dispose();
 });
+
+test("the last confirmed collection opens instantly from this device and is forgotten on sign-out", async () => {
+  const { PersonalCollectionController, forgetCollectionCache } = await import("./personal-collection.ts");
+  const store = new Map<string, string>();
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
+    getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, value); },
+    removeItem: (key: string) => { store.delete(key); }, key: (index: number) => [...store.keys()][index] ?? null, get length() { return store.size; } } });
+  try {
+    const rows = { titles: [], ratings: [{ title_id: "t1", season_id: null, score: 4, user_id: "u1", id: "r1", updated_at: "2026-12-13T00:00:00Z" }], episodes: [], states: [], favorites: [], memberships: [], lists: [], items: [], invitations: [], members: [] };
+    store.set("astra-collection-cache-v1:u1", JSON.stringify({ userId: "u1", ...rows }));
+    store.set("astra-collection-cache-v1:u2", JSON.stringify({ userId: "someone-else", ...rows }));
+    const client = {} as never;
+    const own = new PersonalCollectionController("u1", client).getSnapshot();
+    assert.equal(own.status, "ready");
+    assert.equal(own.ratings.length, 1);
+    // A cache whose content belongs to another account is ignored.
+    assert.equal(new PersonalCollectionController("u2", client).getSnapshot().status, "loading");
+    store.set("astra-collection-cache-v1:u3", "{broken");
+    assert.equal(new PersonalCollectionController("u3", client).getSnapshot().status, "loading");
+    store.set("unrelated", "keep");
+    forgetCollectionCache();
+    assert.deepEqual([...store.keys()], ["unrelated"]);
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "localStorage", previous); else delete (globalThis as { localStorage?: unknown }).localStorage;
+  }
+});

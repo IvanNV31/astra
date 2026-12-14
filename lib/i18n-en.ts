@@ -1,6 +1,13 @@
 // Inglés de Astra: la clave es el texto original en español (ver lib/i18n.ts).
 // Las claves deben coincidir exactamente con el texto pasado a t(); lib/i18n.test.ts lo comprueba.
 export const EN: Record<string, string> = {
+  "Notificaciones": "Notifications",
+  "{count} sin ver": "{count} unseen",
+  "Invitaciones y estrenos de lo que sigues, en un solo lugar.": "Invitations and releases from what you follow, in one place.",
+  "No tienes invitaciones pendientes a listas.": "You don't have any pending list invitations.",
+  "te invitó a «{name}».": "invited you to “{name}”.",
+  "Estrenos de hoy y mañana": "Today's and tomorrow's releases",
+  "No hay estrenos hoy ni mañana en lo que sigues.": "Nothing you follow airs today or tomorrow.",
   "(media)": "(average)",
   "1 recomendación personal": "1 personal recommendation",
   "@usuario": "@username",

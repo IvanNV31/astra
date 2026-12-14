@@ -284,3 +284,25 @@ test("season: TMDB episodes are validated, deduplicated and only allowed for ser
   assert.deepEqual(result.action === "season" && result.episodes, [
     { number: 1, name: "One", airDate: "2026-12-13", overview: "First" }, { number: 2, name: "Two", airDate: "2026-12-20", overview: null }]);
 });
+
+test("catalog responses are reused in memory and identical requests share one call", async () => {
+  const { requestCatalog, clearCatalogCache } = await import("./catalog-client.ts");
+  clearCatalogCache();
+  let calls = 0;
+  const item = { provider: "tmdb", mediaType: "movie", externalId: "77", name: "Caché", originalName: null, overview: null, posterUrl: null, backdropUrl: null, releaseDate: null, year: null,
+    genres: [], providerScore: null, providerVoteCount: null, status: null, episodeCount: null, seasonCount: null, runtimeMinutes: null, seasons: [], sourceUrl: "https://www.themoviedb.org/movie/77" };
+  let fail = true;
+  const client = { functions: { invoke: async () => { calls++; await new Promise(resolve => setTimeout(resolve, 5));
+    if (fail) { fail = false; return { data: null, error: new Error("down") }; }
+    return { data: { data: { action: "detail", item }, meta: { provider: "tmdb", language: "es-ES", cache: "miss", expiresAt: "2026-12-14T00:00:00Z" } }, error: null }; } } };
+  const request = { action: "detail", provider: "tmdb", mediaType: "movie", id: "77", language: "es-ES" } satisfies CatalogRequest;
+  await assert.rejects(requestCatalog(client as never, request));
+  // A failure is never cached: the retry reaches the provider.
+  const [first, second] = await Promise.all([requestCatalog(client as never, request), requestCatalog(client as never, request)]);
+  assert.equal(calls, 2); assert.equal(first, second);
+  await requestCatalog(client as never, request);
+  assert.equal(calls, 2);
+  const controller = new AbortController(); controller.abort();
+  await assert.rejects(requestCatalog(client as never, request, controller.signal), { name: "AbortError" });
+  clearCatalogCache();
+});

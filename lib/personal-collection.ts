@@ -43,6 +43,28 @@ export function titleAverage(state: Pick<PersonalSnapshot, "ratings" | "episodes
 export const roundedSeasonScore = (episodes: { score: number }[]) => Math.min(5, Math.max(1, Math.round(personalAverage(episodes)! * 2) / 2));
 
 const RECONCILE_MS = 1500;
+// Como el original, que llega con la colección ya cargada desde el servidor: aquí se guarda la última
+// colección confirmada de la cuenta en este dispositivo y se muestra al abrir mientras se actualiza.
+// Solo filas que la propia cuenta puede leer; se borra al cerrar sesión o si caduca la sesión.
+const CACHE_PREFIX = "astra-collection-cache-v1:";
+const CACHE_FIELDS = ["titles", "ratings", "episodes", "states", "favorites", "memberships", "lists", "items", "invitations", "members"] as const;
+const storage = () => { try { return typeof localStorage === "undefined" ? null : localStorage; } catch { return null; } };
+export function forgetCollectionCache() {
+  const store = storage(); if (!store) return;
+  try {
+    const keys = Array.from({ length: store.length }, (_, index) => store.key(index)).filter((key): key is string => !!key?.startsWith(CACHE_PREFIX));
+    keys.forEach(key => store.removeItem(key));
+  } catch { /* nada que borrar */ }
+}
+function readCache(userId: string): Partial<PersonalSnapshot> | null {
+  try {
+    const raw = storage()?.getItem(CACHE_PREFIX + userId);
+    if (!raw) return null;
+    const value = JSON.parse(raw) as Record<string, unknown>;
+    if (value.userId !== userId || !CACHE_FIELDS.every(field => Array.isArray(value[field]))) return null;
+    return Object.fromEntries(CACHE_FIELDS.map(field => [field, value[field]])) as Partial<PersonalSnapshot>;
+  } catch { return null; }
+}
 const unref = (timer: ReturnType<typeof setTimeout>) => { (timer as unknown as { unref?: () => void }).unref?.(); return timer; };
 export class PersonalCollectionController {
   sort = "recent";
@@ -70,15 +92,33 @@ export class PersonalCollectionController {
     try {
       const value = sessionStorage.getItem(`astra-collection-sort:${userId}`);
       if (value && ["recent", "rating", "title", "year"].includes(value)) this.sort = value;
-    } catch { /* Storage is optional; private collection data is never persisted here. */ }
+    } catch { /* Storage is optional. */ }
+    const cached = readCache(userId);
+    if (cached) this.state = { ...this.state, ...cached, status: "ready" };
+  }
+  private cacheTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Guarda la vista confirmada sin bloquear: se agrupan los cambios seguidos. */
+  private persist() {
+    if (this.cacheTimer) return;
+    this.cacheTimer = unref(setTimeout(() => {
+      this.cacheTimer = null;
+      if (this.state.status !== "ready") return;
+      const value: Record<string, unknown> = { userId: this.userId };
+      for (const field of CACHE_FIELDS) value[field] = this.state[field];
+      try { storage()?.setItem(CACHE_PREFIX + this.userId, JSON.stringify(value)); } catch { /* sin espacio: la próxima apertura carga de la red */ }
+    }, 400));
   }
   getSnapshot = () => this.state;
   /** Los avisos de éxito son temporales: la interfaz los retira tras unos segundos o al cerrarlos. */
   dismissNotice(notice?: string) { if (this.state.notice && (notice === undefined || this.state.notice === notice)) this.emit({ notice: "" }); }
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => this.listeners.delete(listener); };
-  private emit(value: Partial<PersonalSnapshot>) { this.state = { ...this.state, ...value }; this.listeners.forEach(listener => listener()); }
+  private emit(value: Partial<PersonalSnapshot>) {
+    this.state = { ...this.state, ...value }; this.listeners.forEach(listener => listener());
+    if (CACHE_FIELDS.some(field => field in value)) this.persist();
+  }
   dispose() {
     this.epoch++; this.generation++; this.abort?.abort(); this.state = empty(); this.pending = 0; this.queues.clear();
+    if (this.cacheTimer) clearTimeout(this.cacheTimer); this.cacheTimer = null;
     if (this.reconcileTimer) clearTimeout(this.reconcileTimer);
     try { sessionStorage.removeItem(`astra-collection-sort:${this.userId}`); } catch { /* Optional UI preference only. */ }
   }
@@ -114,7 +154,7 @@ export class PersonalCollectionController {
       if (!current()) return false;
       if (session.error || session.data.session?.user.id !== this.userId) throw new Error("account_changed");
       const bearer = `Bearer ${session.data.session.access_token}`;
-      const [ratings, episodes, states, favorites, lists, memberships, access] = await Promise.all([
+      const [ratings, episodes, states, favorites, lists, memberships, access, visibleItems] = await Promise.all([
         all<Tables<"ratings">>(from => this.client.from("ratings").select("*").eq("user_id", this.userId).order("id").range(from, from + 499).setHeader("Authorization", bearer).abortSignal(abort.signal)),
         all<EpisodeRating>(from => this.client.from("episode_ratings").select("title_id,season_id,episode_number,score,updated_at").eq("user_id", this.userId).order("title_id").order("season_id").order("episode_number").range(from, from + 499).setHeader("Authorization", bearer).abortSignal(abort.signal)),
         all<Tables<"collection_states">>(from => this.client.from("collection_states").select("*").eq("user_id", this.userId).order("title_id").range(from, from + 499).setHeader("Authorization", bearer).abortSignal(abort.signal)),
@@ -122,24 +162,24 @@ export class PersonalCollectionController {
         all<Tables<"lists">>(from => this.client.from("lists").select("*").order("id").range(from, from + 499).setHeader("Authorization", bearer).abortSignal(abort.signal)),
         all<Tables<"list_members">>(from => this.client.from("list_members").select("*").eq("user_id", this.userId).eq("status", "active").order("list_id").range(from, from + 499).setHeader("Authorization", bearer).abortSignal(abort.signal)),
         this.client.rpc("get_list_access").setHeader("Authorization", bearer).abortSignal(abort.signal),
+        // RLS ya limita los elementos a las listas visibles: se piden a la vez que las listas, sin esperarlas.
+        all<Tables<"list_items">>(from => this.client.from("list_items").select("*").order("list_id").order("title_id").range(from, from + 499).setHeader("Authorization", bearer).abortSignal(abort.signal)),
       ]);
       if (access.error || !access.data) throw new Error("read_failed");
       const listAccess = access.data as unknown as ListAccess;
       const memberIds = new Set(memberships.map(row => row.list_id));
       const accessibleLists = lists.filter(list => list.owner_id === this.userId || memberIds.has(list.id));
-      const items: Tables<"list_items">[] = [];
-      for (let start = 0; start < accessibleLists.length; start += 50) {
-        const listIds = accessibleLists.slice(start, start + 50).map(list => list.id);
-        items.push(...await all<Tables<"list_items">>(from => this.client.from("list_items").select("*").in("list_id", listIds)
-          .order("list_id").order("title_id").range(from, from + 499).setHeader("Authorization", bearer).abortSignal(abort.signal)));
-      }
+      const accessibleIds = new Set(accessibleLists.map(list => list.id));
+      const items = visibleItems.filter(item => accessibleIds.has(item.list_id));
       // Los títulos ya conocidos no se vuelven a pedir: solo los nuevos.
       const known = new Map(this.state.titles.map(title => [title.id, title]));
       const ids = [...new Set([...ratings, ...states, ...favorites, ...items].map(row => row.title_id))];
       const missing = ids.filter(id => !known.has(id));
       const titles: PersonalTitle[] = ids.flatMap(id => known.get(id) ?? []);
-      for (let start = 0; start < missing.length; start += 100) {
-        const result = await this.client.from("titles").select("*").in("id", missing.slice(start, start + 100)).setHeader("Authorization", bearer).abortSignal(abort.signal);
+      // Los títulos nuevos se piden en paralelo y solo con las columnas que usa la app.
+      const batches = await Promise.all(Array.from({ length: Math.ceil(missing.length / 100) }, (_, index) =>
+        this.client.from("titles").select("id,metadata,rating_mode").in("id", missing.slice(index * 100, index * 100 + 100)).setHeader("Authorization", bearer).abortSignal(abort.signal)));
+      for (const result of batches) {
         if (result.error || !result.data) throw new Error("read_failed");
         for (const row of result.data) {
           const metadata = row.metadata as unknown as CatalogTitle;
