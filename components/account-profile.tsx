@@ -19,15 +19,14 @@ const GearIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="non
   <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
   <circle cx="12" cy="12" r="3" />
 </svg>;
-const ViewsIcon = () => <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>;
 
 function ProfilePoster({ title }: { title: PersonalTitle }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <span className="astra-profile-poster">{title.posterUrl ? <img src={title.posterUrl} alt="" /> : <span>{title.name}</span>}</span>;
 }
 
-export function AccountProfile({ name, username, onSettings, onViews, onOpenFavorites, onOpenTitle }: {
-  name: string; username: string; onSettings(): void; onViews(): void; onOpenFavorites(): void; onOpenTitle(): void;
+export function AccountProfile({ name, username, onSettings, onOpenFavorites, onOpenTitle }: {
+  name: string; username: string; onSettings(): void; onOpenFavorites(): void; onOpenTitle(): void;
 }) {
   const desktop = useDesktopRail();
   const { t, locale } = useT();
@@ -50,7 +49,6 @@ export function AccountProfile({ name, username, onSettings, onViews, onOpenFavo
   const topType = [...typeStats].sort((a, b) => b.count - a.count)[0] ?? null;
   const slots = Array.from({ length: Math.max(0, 4 - Math.min(4, favorites.length)) });
   const actions = <>
-    <button type="button" className={desktop ? "px-icon-btn astra-pressable" : "pm-glass"} onClick={onViews} title={t("Vistas")} aria-label={t("Vistas")}><ViewsIcon /></button>
     <button type="button" className={desktop ? "px-icon-btn astra-pressable" : "pm-glass"} onClick={onSettings} title={t("Opciones")} aria-label={t("Opciones")}><GearIcon /></button>
   </>;
   const year = <section className="pm-sec">
