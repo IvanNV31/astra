@@ -17,6 +17,7 @@ export const tabBar = (page: Page) => page.getByRole("navigation", { name: "Nave
 export async function navigate(page: Page, label: string) {
   if (PRIMARY.includes(label)) {
     await tabBar(page).getByRole("button", { name: label, exact: true }).click();
+    await expect(page.locator(".astra-page-content")).toHaveAttribute("data-view", label.toLocaleLowerCase("es"));
     return;
   }
   if (label === "Viendo") {

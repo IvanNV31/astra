@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import type { CatalogTitle, CatalogRegistration } from "../../supabase/functions/_shared/catalog-contract";
-import { fillSignIn, logout } from "./helpers";
+import { fillSignIn, logout, navigate, tabBar } from "./helpers";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 if (!["localhost", "127.0.0.1"].includes(new URL(url).hostname)) throw new Error("Local fixtures only");
 const admin = createClient(url, process.env.ASTRA_LOCAL_AUTH_ADMIN_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -25,8 +25,11 @@ async function seed() {
   expect((await admin.from("ratings").insert(rows)).error).toBeNull();
 }
 async function login(page: Page, account = "A") {
-  await page.goto("/#recomendaciones");
+  await page.goto("/#login");
   await fillSignIn(page, process.env[`ASTRA_AUTH_${account}_EMAIL`]!, process.env[`ASTRA_AUTH_${account}_PASSWORD`]!);
+  await expect(tabBar(page)).toBeVisible();
+  await navigate(page, "Descubrir");
+  await page.getByRole("button", { name: "Recomendaciones", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Recomendaciones", exact: true })).toBeVisible();
 }
 function payload(index = 3) {
