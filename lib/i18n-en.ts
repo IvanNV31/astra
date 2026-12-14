@@ -1,6 +1,10 @@
 // Inglés de Astra: la clave es el texto original en español (ver lib/i18n.ts).
 // Las claves deben coincidir exactamente con el texto pasado a t(); lib/i18n.test.ts lo comprueba.
 export const EN: Record<string, string> = {
+  "Recomendaciones para ti": "Recommended for you",
+  "Basadas en tus {count} títulos puntuados": "Based on your {count} rated titles",
+  "Puntúa 1 título más para personalizarlas": "Rate 1 more title to personalize them",
+  "Puntúa {count} títulos más para personalizarlas": "Rate {count} more titles to personalize them",
   "Notificaciones": "Notifications",
   "{count} sin ver": "{count} unseen",
   "Invitaciones y estrenos de lo que sigues, en un solo lugar.": "Invitations and releases from what you follow, in one place.",
