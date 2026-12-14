@@ -14,7 +14,7 @@ import { NotificationBell } from "./notification-center";
 import { useDevicePreferences, useT } from "./i18n";
 import { catalogLanguageNow } from "@/lib/device-preferences";
 import { AccountProfile } from "./account-profile";
-import { PersonalCollection } from "./personal-collection";
+import { PersonalCollection, PersonalNoticeToast } from "./personal-collection";
 import { PersonalCalendar } from "./personal-calendar";
 import { CatalogRecommendations, CatalogSearch, CatalogSearchBar } from "./catalog-search";
 import { SearchBar } from "./search-bar";
@@ -126,6 +126,7 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
       <AstraTabBar active={navActive} name={state.preferences.name} onChange={navigate} />
       <DesktopSidePanel onOpenCalendar={() => navigate("calendario")} />
     </>}
+    <PersonalNoticeToast />
     {notice && <div className="toast" role="status"><Check size={16} /><span>{notice}</span><button onClick={() => setNotice("")} aria-label={t("Cerrar aviso")}><X size={15} /></button></div>}
     {modal === "views" && <Modal key="views" title={t("Vistas")} onClose={() => setModal(null)}>
       <p className="astra-sheet-sub">{t("Índice de revisión: abre cualquier pantalla implementada.")}</p>

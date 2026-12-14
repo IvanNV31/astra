@@ -10,13 +10,19 @@ export async function fillSignIn(page: Page, email: string, password: string) {
 }
 
 const PRIMARY = ["Inicio", "Listas", "Calendario", "Descubrir", "Perfil"];
-const COLLECTION = ["Favoritas", "Por ver", "Viendo"];
+const COLLECTION = ["Favoritas", "Por ver"];
 export const tabBar = (page: Page) => page.getByRole("navigation", { name: "Navegación principal", exact: true });
 
 /** Navega como una persona: barra principal o accesos de Tus listas. */
 export async function navigate(page: Page, label: string) {
   if (PRIMARY.includes(label)) {
     await tabBar(page).getByRole("button", { name: label, exact: true }).click();
+    return;
+  }
+  if (label === "Viendo") {
+    // Como en Astra original, «Viendo» se abre desde el calendario, no desde Tus listas.
+    await tabBar(page).getByRole("button", { name: "Calendario", exact: true }).click();
+    await page.getByRole("button", { name: /^Viendo ahora/ }).click();
     return;
   }
   if (!COLLECTION.includes(label)) throw new Error(`Unknown destination ${label}`);
