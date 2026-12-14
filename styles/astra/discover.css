@@ -292,3 +292,30 @@
 .astra-recommendation-reason { margin-top: 12px; font-size: 0.875rem; line-height: 1.5; overflow-wrap: anywhere; }
 .astra-recommendation-reason p { margin: 0 0 8px; }
 .astra-recommendation-reason small { color: var(--muted); font-size: 0.8rem; }
+
+/* Acceso a Recomendaciones en Descubrir: tarjeta destacada con el acento del tema activo. */
+.astra-reco-card {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; align-items: center; gap: 14px; width: 100%; margin: 4px 0 18px; padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 20px;
+  background: linear-gradient(120deg, var(--accent), color-mix(in srgb, var(--accent) 62%, #ff8a5b));
+  color: var(--on-accent, #fff); font: inherit; text-align: start; cursor: pointer;
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--accent) 28%, transparent);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.astra-reco-card::before, .astra-reco-card::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; pointer-events: none; }
+.astra-reco-card::before { width: 180px; height: 180px; right: -60px; top: -90px; background: radial-gradient(circle, rgba(255, 255, 255, .28), transparent 65%); }
+.astra-reco-card::after { width: 120px; height: 120px; left: 30%; bottom: -80px; background: radial-gradient(circle, rgba(255, 255, 255, .14), transparent 70%); }
+.astra-reco-icon { display: grid; place-items: center; flex: 0 0 auto; width: 44px; height: 44px; border-radius: 14px; background: rgba(255, 255, 255, .2); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
+.astra-reco-text { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.astra-reco-text strong { font-size: 16px; font-weight: 900; line-height: 1.2; letter-spacing: -.01em; }
+.astra-reco-text small { font-size: 12.5px; font-weight: 700; line-height: 1.35; opacity: .88; }
+.astra-reco-arrow { display: grid; place-items: center; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; background: rgba(255, 255, 255, .22); transition: transform .18s ease; }
+.astra-reco-card:hover { transform: translateY(-1px); box-shadow: 0 16px 34px color-mix(in srgb, var(--accent) 36%, transparent); }
+.astra-reco-card:hover .astra-reco-arrow { transform: translateX(3px); }
+.astra-reco-card:active { transform: scale(.99); }
+.astra-reco-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+@media (min-width: 1024px) { .astra-reco-card { max-width: 560px; } }
+@media (prefers-reduced-motion: reduce) { .astra-reco-card, .astra-reco-arrow { transition: none; } .astra-reco-card:hover, .astra-reco-card:hover .astra-reco-arrow { transform: none; } }
+:root[data-astra-reduce-motion="true"] .astra-reco-card, :root[data-astra-reduce-motion="true"] .astra-reco-arrow { transition: none; }
+[data-astra-high-contrast="true"] .astra-reco-card { border-color: currentColor; }
