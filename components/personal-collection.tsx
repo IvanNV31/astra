@@ -7,7 +7,7 @@ import { PersonalCollectionController, titleAverage, listValues, selectPersonalT
 import { CatalogInformation } from "./catalog-search";
 import { ListDetail, ListsHub } from "./lists-screen";
 import { TitleCardScreen } from "./title-card-grid";
-import { EmptyState, LoadingState, Modal } from "./ui";
+import { BackButton, EmptyState, LoadingState, Modal } from "./ui";
 import { Check, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { HomeDashboard } from "./home-dashboard";
@@ -134,9 +134,7 @@ function ListForm({ list, initialName = "", onClose, onSaved }: {
   }
   return <Modal title={t(selecting ? "Seleccionar títulos al crear lista" : list ? "Editar lista" : "Nueva lista")} onClose={onClose} wide={selecting}>
     {selecting ? <>
-      <button type="button" className="astra-pressable astra-back-pill" onClick={() => setSelecting(false)}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-        {t("Volver al formulario")}</button>
+      <BackButton label={t("Volver al formulario")} onClick={() => setSelecting(false)} />
       <ListTitleSearch draft={draft} onDraft={setDraft} />
     </> : <form onSubmit={submit}>
       <label className="astra-sheet-field">{t("Nombre")}<input aria-label={t("Nombre de la lista")} required maxLength={50} value={name} onChange={event => setName(event.target.value)} /></label>

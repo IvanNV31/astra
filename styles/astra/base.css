@@ -841,3 +841,10 @@ select.astra-select:focus-visible {
    anuncie dónde está. No son controles: sin contorno, como en Astra original. Los botones y campos
    conservan su anillo de foco con teclado. */
 html :is(h1, h2, h3, main)[tabindex="-1"]:is(:focus, :focus-visible) { outline: none !important; box-shadow: none; }
+
+/* Botón Volver de icono, compartido por cabeceras y hojas. */
+.astra-back-btn { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 auto; margin: 0 0 14px; padding: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); cursor: pointer; box-shadow: 0 2px 12px rgba(36, 19, 16, .05); transition: background .15s ease, transform .15s ease; }
+.astra-back-btn:hover { background: var(--accent-soft); }
+.astra-back-btn:active { transform: scale(.96); }
+.astra-back-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+:root[data-astra-reduce-motion="true"] .astra-back-btn { transition: none; }

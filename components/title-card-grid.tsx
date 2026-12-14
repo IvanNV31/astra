@@ -1,7 +1,7 @@
 "use client";
 
 import type { PersonalTitle } from "@/lib/personal-collection";
-import { EmptyState, PosterFill } from "./ui";
+import { BackButton, EmptyState, PosterFill } from "./ui";
 import { StarRow } from "./star-row";
 import { useT } from "./i18n";
 
@@ -26,10 +26,7 @@ export function TitleCardScreen({ screen, titles, filtered, kind, onKind, onRese
   return <section aria-label={t(copy.title)}>
     <div className="astra-screen-head">
       <div>
-        <button type="button" onClick={onBack} className="astra-pressable astra-back-pill">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-          {t("Volver")}
-        </button>
+        <BackButton label={t("Volver")} onClick={onBack} />
         <h1 className="astra-screen-title" tabIndex={-1}>{t(copy.title)}</h1>
         <p className="astra-screen-sub">{t(copy.sub)}</p>
       </div>

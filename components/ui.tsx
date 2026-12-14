@@ -78,3 +78,10 @@ export function PosterFill({ url, title, eager = false }: { url: string | null; 
 export function Avatar({ name, size }: { name: string; size: number }) {
   return <span className="astra-avatar" aria-hidden="true" style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }}>{(name.trim() || "?").slice(0, 1).toUpperCase()}</span>;
 }
+
+/** Volver: botón de icono como en Tus listas del original. El destino queda en el nombre accesible y el tooltip. */
+export function BackButton({ label, onClick, className = "" }: { label: string; onClick(): void; className?: string }) {
+  return <button type="button" className={`astra-pressable astra-back-btn ${className}`} onClick={onClick} aria-label={label} title={label}>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+  </button>;
+}

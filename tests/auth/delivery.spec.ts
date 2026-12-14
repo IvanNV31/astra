@@ -103,7 +103,6 @@ test("register → search → rate → save → share → compare → recommenda
       await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() });
     });
     await navigate(page, "Descubrir"); await page.getByRole("button", { name: /^Recomendaciones para ti/ }).click();
-    await page.getByRole("button", { name: "Generar recomendaciones", exact: true }).click();
     await expect(page.getByText("Comparte el drama de las historias que puntuaste mejor.", { exact: true })).toBeVisible(); expect(calls).toBe(1);
     await page.getByRole("button", { name: "Ver información de " + titles[3].item.name, exact: true }).click();
     await expect(page.getByRole("dialog").getByRole("heading", { name: titles[3].item.name, exact: true })).toBeVisible();
