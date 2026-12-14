@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ArrowRight, CalendarDays, Check, Compass, Grid2X2, Home, List, UserRound, X } from "lucide-react";
+import { CalendarDays, Check, Compass, Home, List, UserRound, X } from "lucide-react";
 import { dispatch, getSnapshot, serverState, subscribe } from "@/lib/demo-store";
 import { type Action } from "@/lib/wireframe-state";
-import { Modal } from "./ui";
 import { AuthShell } from "./auth-shell";
 import loginStyles from "./login.module.css";
 import { DesktopSidePanel } from "./desktop-side-panel";
@@ -30,7 +29,6 @@ const NAV = [
   { id: "perfil", label: "Perfil", icon: UserRound },
 ];
 const EXTRA_VIEWS = ["configuracion", ...SETTINGS_SCREENS.map(screen => `configuracion/${screen}`), "por-ver", "favoritas", "viendo", "recomendaciones", "login"];
-const VIEW_LABELS: Record<string, string> = { inicio: "Inicio", listas: "Listas", calendario: "Calendario", descubrir: "Descubrir", perfil: "Perfil", configuracion: "Configuración", "por-ver": "Por ver", favoritas: "Favoritas", viendo: "Viendo", recomendaciones: "Recomendaciones", login: "Acceso" };
 function readView() {
   let hash: string;
   try { hash = decodeURIComponent(window.location.hash.slice(1)); } catch { return "inicio"; }
@@ -40,13 +38,11 @@ function subscribeView(notify: () => void) {
   window.addEventListener("hashchange", notify); window.addEventListener("popstate", notify);
   return () => { window.removeEventListener("hashchange", notify); window.removeEventListener("popstate", notify); };
 }
-type ModalName = "views" | null;
 
 export default function AstraWireframe({ onSignOut }: { onSignOut: () => void }) {
   const state = useSyncExternalStore(subscribe, getSnapshot, () => serverState);
   const view = useSyncExternalStore(subscribeView, readView, () => "inicio");
   const { t } = useT();
-  const [modal, setModal] = useState<ModalName>(null);
   const [notice, setNotice] = useState("");
   const [catalog] = useState(() => new CatalogSearchController((request, signal) => {
     const client = getSupabaseClient();
@@ -67,13 +63,13 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
     return () => cancelAnimationFrame(frame);
   }, [view]);
   useEffect(() => {
-    const closeOverlays = () => { setModal(null); setNotice(""); };
+    const closeOverlays = () => setNotice("");
     window.addEventListener("popstate", closeOverlays); window.addEventListener("hashchange", closeOverlays);
     return () => { window.removeEventListener("popstate", closeOverlays); window.removeEventListener("hashchange", closeOverlays); };
   }, []);
 
   function navigate(next: string) {
-    setModal(null); setNotice("");
+    setNotice("");
     window.history.pushState(null, "", `#${next}`);
     window.dispatchEvent(new PopStateEvent("popstate"));
     window.scrollTo(0, 0);
@@ -105,7 +101,6 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
         </a>
         <span className="astra-shell-spacer" />
         <NotificationBell navigate={navigate} />
-        <button type="button" className="astra-pressable astra-icon-btn" aria-label={t("Vistas")} title={t("Vistas")} onClick={() => setModal("views")}><Grid2X2 size={17} /></button>
       </header>}
       {searchHeader && <header className="astra-shell-header">
         {view === "descubrir" ? <CatalogSearchBar controller={catalog} />
@@ -118,7 +113,7 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
           {view === "descubrir" && <CatalogSearch controller={catalog} onRecommendations={() => navigate("recomendaciones")} />}
           {view === "recomendaciones" && <CatalogRecommendations onBack={() => navigate("descubrir")} />}
           {view === "calendario" && <PersonalCalendar navigate={navigate} />}
-          {view === "perfil" && <AccountProfile name={state.preferences.name} username={state.preferences.username} onSettings={() => navigate("configuracion")} onViews={() => setModal("views")} onOpenFavorites={() => navigate("favoritas")} onOpenTitle={() => navigate("inicio")} />}
+          {view === "perfil" && <AccountProfile name={state.preferences.name} username={state.preferences.username} onSettings={() => navigate("configuracion")} onOpenFavorites={() => navigate("favoritas")} onOpenTitle={() => navigate("inicio")} />}
           {view.startsWith("configuracion") && <Configuration screen={view === "configuracion" ? null : view.slice("configuracion/".length) as SettingsScreen} state={state}
             navigate={navigate} onSave={value => update({ type: "preferences", value }, "Configuración guardada")} onSignOut={onSignOut} />}
         </div>
@@ -128,14 +123,6 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
     </>}
     <PersonalNoticeToast />
     {notice && <div className="toast" role="status"><Check size={16} /><span>{notice}</span><button onClick={() => setNotice("")} aria-label={t("Cerrar aviso")}><X size={15} /></button></div>}
-    {modal === "views" && <Modal key="views" title={t("Vistas")} onClose={() => setModal(null)}>
-      <p className="astra-sheet-sub">{t("Índice de revisión: abre cualquier pantalla implementada.")}</p>
-      <div className="astra-sheet-rows">{[...NAV.map(n => n.id), "por-ver", "favoritas", "viendo", "recomendaciones", "configuracion", "login"].map(id =>
-        <button key={id} type="button" className="astra-sheet-row" onClick={() => navigate(id)}>
-          <span className="astra-sheet-row-info"><strong>{t(VIEW_LABELS[id])}</strong></span><ArrowRight size={16} aria-hidden="true" />
-        </button>)}</div>
-      <p className="astra-sheet-sub">{t("Las fichas se abren al tocar un título. Desde ellas puedes puntuar y guardar en listas.")}</p>
-    </Modal>}
   </div>;
 }
 

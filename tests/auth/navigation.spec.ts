@@ -8,12 +8,13 @@ async function login(page: Page) {
   // Al montar la vista, la app lleva el foco a su h1 en el siguiente fotograma.
   await expect(page.locator("#main-content h1")).toBeFocused();
 }
-test("review index traps keyboard, closes with Escape and restores its trigger", async ({ page }) => {
+test("dialogs trap keyboard, close with Escape and restore their trigger", async ({ page }) => {
   await login(page);
-  const trigger = page.getByRole("button", { name: "Vistas", exact: true });
+  await expect(page.getByRole("button", { name: "Vistas", exact: true })).toHaveCount(0);
+  const trigger = page.getByRole("button", { name: "Editar perfil", exact: true });
   await trigger.focus(); await page.keyboard.press("Enter");
-  const dialog = page.getByRole("dialog", { name: "Vistas" });
-  await expect(dialog.getByRole("heading", { name: "Vistas" })).toBeFocused();
+  const dialog = page.getByRole("dialog", { name: "Editar perfil básico" });
+  await expect(dialog.getByRole("heading", { name: "Editar perfil básico" })).toBeFocused();
   for (let index = 0; index < 16; index++) {
     await page.keyboard.press(index < 8 ? "Tab" : "Shift+Tab");
     expect(await dialog.evaluate(element => element.contains(document.activeElement))).toBe(true);
@@ -22,8 +23,7 @@ test("review index traps keyboard, closes with Escape and restores its trigger",
 });
 test("navigation, browser history and overlay dismissal keep destination focus", async ({ page }) => {
   await login(page);
-  await page.getByRole("button", { name: "Vistas", exact: true }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Listas", exact: true }).click();
+  await tabBar(page).getByRole("button", { name: "Listas", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Tus listas", exact: true })).toBeFocused();
   await page.goBack();
   await expect(page.getByRole("region", { name: "Mi perfil" }).getByRole("heading", { name: "Ana QA", exact: true })).toBeFocused();
