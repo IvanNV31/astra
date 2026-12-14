@@ -85,6 +85,73 @@ export type Database = {
                     }
                 ];
             };
+            "episode_ratings": {
+                Row: {
+                    "created_at": string;
+                    "episode_number": number;
+                    "score": number;
+                    "season_id": string;
+                    "title_id": string;
+                    "updated_at": string;
+                    "user_id": string;
+                };
+                ComputedFields: never;
+                Insert: {
+                    "created_at"?: string;
+                    "episode_number": number;
+                    "score": number;
+                    "season_id": string;
+                    "title_id": string;
+                    "updated_at"?: string;
+                    "user_id": string;
+                };
+                Update: {
+                    "created_at"?: string;
+                    "episode_number"?: number;
+                    "score"?: number;
+                    "season_id"?: string;
+                    "title_id"?: string;
+                    "updated_at"?: string;
+                    "user_id"?: string;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: "episode_ratings_title_id_fkey";
+                        columns: [
+                            "title_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "titles";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    },
+                    {
+                        foreignKeyName: "episode_ratings_title_id_season_id_fkey";
+                        columns: [
+                            "title_id",
+                            "season_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "title_seasons";
+                        referencedColumns: [
+                            "title_id",
+                            "id"
+                        ];
+                    },
+                    {
+                        foreignKeyName: "episode_ratings_user_id_fkey";
+                        columns: [
+                            "user_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "profiles";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    }
+                ];
+            };
             "favorites": {
                 Row: {
                     "created_at": string;
@@ -315,6 +382,95 @@ export type Database = {
                     "username"?: string;
                 };
                 Relationships: [
+                ];
+            };
+            "push_deliveries": {
+                Row: {
+                    "event_key": string;
+                    "sent_at": string;
+                    "user_id": string;
+                };
+                ComputedFields: never;
+                Insert: {
+                    "event_key": string;
+                    "sent_at"?: string;
+                    "user_id": string;
+                };
+                Update: {
+                    "event_key"?: string;
+                    "sent_at"?: string;
+                    "user_id"?: string;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: "push_deliveries_user_id_fkey";
+                        columns: [
+                            "user_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "profiles";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    }
+                ];
+            };
+            "push_subscriptions": {
+                Row: {
+                    "auth": string;
+                    "created_at": string;
+                    "endpoint": string;
+                    "episodes": boolean;
+                    "id": string;
+                    "language": string;
+                    "lists": boolean;
+                    "p256dh": string;
+                    "premieres": boolean;
+                    "time_zone": string;
+                    "updated_at": string;
+                    "user_id": string;
+                };
+                ComputedFields: never;
+                Insert: {
+                    "auth": string;
+                    "created_at"?: string;
+                    "endpoint": string;
+                    "episodes"?: boolean;
+                    "id"?: string;
+                    "language"?: string;
+                    "lists"?: boolean;
+                    "p256dh": string;
+                    "premieres"?: boolean;
+                    "time_zone"?: string;
+                    "updated_at"?: string;
+                    "user_id": string;
+                };
+                Update: {
+                    "auth"?: string;
+                    "created_at"?: string;
+                    "endpoint"?: string;
+                    "episodes"?: boolean;
+                    "id"?: string;
+                    "language"?: string;
+                    "lists"?: boolean;
+                    "p256dh"?: string;
+                    "premieres"?: boolean;
+                    "time_zone"?: string;
+                    "updated_at"?: string;
+                    "user_id"?: string;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: "push_subscriptions_user_id_fkey";
+                        columns: [
+                            "user_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "profiles";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    }
                 ];
             };
             "ratings": {
@@ -550,6 +706,10 @@ export type Database = {
                 };
                 Returns: undefined;
             };
+            "push_candidates": {
+                Args: Record<PropertyKey, never>;
+                Returns: Json;
+            };
             "recommendations_take_budget": {
                 Args: {
                     "p_user": string;
@@ -561,6 +721,28 @@ export type Database = {
                     "p_item": Json;
                 };
                 Returns: Json;
+            };
+            "save_push_subscription": {
+                Args: {
+                    "p_auth": string;
+                    "p_endpoint": string;
+                    "p_episodes": boolean;
+                    "p_language": string;
+                    "p_lists": boolean;
+                    "p_p256dh": string;
+                    "p_premieres": boolean;
+                    "p_time_zone": string;
+                };
+                Returns: undefined;
+            };
+            "set_episode_rating": {
+                Args: {
+                    "p_episode": number;
+                    "p_score"?: number;
+                    "p_season": string;
+                    "p_title": string;
+                };
+                Returns: undefined;
             };
             "set_list_item": {
                 Args: {

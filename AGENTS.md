@@ -12,7 +12,7 @@
 ## Flujo
 
 - Trabajar desde un issue con criterios de aceptación y conservar su ID de backlog (`AST-…`).
-- Crear ramas `codex/<numero>-descripcion`. Enlazar el issue en el PR con `Closes #numero`.
+- Crear ramas `<numero>-descripcion`, sin el prefijo `codex/`. Enlazar el issue en el PR con `Closes #numero`.
 - No fusionar PRs por cuenta propia; Iván revisa la integración.
 - Usar Conventional Commits y el sufijo `Agent: <rol>` para trabajo del agente. No atribuir al humano cambios o decisiones que no haya realizado.
 - Cada PR debe describir el comportamiento, las pantallas cubiertas y la validación realmente ejecutada. No afirmar que se probaron funcionalidades simuladas contra servicios reales.

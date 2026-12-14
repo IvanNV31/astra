@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "styles/astra/desktop-layout.css"
+        ],
+        "createdAt": "2026-12-08T02:49:41.682Z",
+        "reason": "Claude: file copied verbatim from the guide (/Users/ivan/astra/components/desktop-layout.css, same line 224); 1px neutral divider between rail and ficha, not an accent tab; user asked the design to be identical to the guide"
+      }
+    ]
+  }
+}

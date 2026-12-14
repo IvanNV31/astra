@@ -262,3 +262,21 @@ El CI de `ce3220c` pasó código, SQL y concurrencia, pero detectó una interfer
 - **Implementación:** «Olvidé mi contraseña», correo condicional, código de ocho dígitos, nueva contraseña y repetición; verificación de tipo recovery y actualización desde cliente público con sesión separada solo en memoria. La nueva contraseña la elige la persona. El controlador habitual no monta datos privados por verificar la recuperación.
 - **Validación:** lint, tipos, build y 113 unitarias; 38/38 E2E de recuperación/registro/sesiones y 12/12 finales de recuperación/accesibilidad. Auth, Mailpit y DB locales reales; el correo recibido permite cambiar una contraseña ficticia, la anterior se rechaza, la nueva funciona y el código consumido se rechaza. Auditorías automáticas sin violaciones; capturas vacías inspeccionadas. Proveedores del catálogo controlados durante la auditoría de pantallas privadas.
 - **Aislamiento y límites:** pila nueva astra-recovery-20261213 con puertos propios; se conserva astra. No se ha cambiado la contraseña de Iván ni enviado recuperación de producción. Pendientes revisión/integración, publicación y cambio únicamente de asunto/cuerpo de Reset password, conservando SMTP, confirmación, longitud, límites y URLs. No se declara acreditada recepción externa.
+
+
+### 2026-12-13 · AST-058 · Adaptación de la UI original, episodios, avisos e idiomas
+
+- **Petición humana real:** Iván pidió acercar Astra entrega al código original (`/Users/ivan/astra`, solo lectura): listas sin botón de recarga, botones del login, calendario, Opciones ordenadas con temas de color y Accesibilidad, notificaciones, quitar «Ver en TMDB/AniList», puntuación por episodios, guardado más rápido y separar español e inglés. Eligió selector ES/EN, migración de episodios, push con centro de avisos y rama nueva desde main.
+- **Implementación:** Opciones en subpantallas (Notificaciones, Apariencia con seis temas y modo oscuro, Idioma, Accesibilidad con tamaño de texto, contraste, daltonismo, movimiento, transparencia y nombres de pestaña, Instalar). Diccionario inglés completo con prueba que exige traducción para cada texto de la interfaz. Puntuación por episodio con media por temporada. Escrituras optimistas en notas, favoritas, colección y listas. Push con service worker, suscripción por cuenta, función programada y centro de avisos en Inicio.
+- **Validación:** lint, TypeScript, build y 122 unitarias. Login comprobado en el navegador en ambos idiomas. Las pruebas E2E se adaptaron a la nueva estructura pero no se ejecutaron: no había Docker para la pila local de Supabase. Tampoco se ejecutaron las migraciones, pgTAP ni la regeneración de tipos.
+- **Límites:** no se ha enviado ningún push real ni configurado VAPID/cron. Las sinopsis de AniList solo existen en inglés y las explicaciones de recomendaciones con IA siguen en español. Sin subagentes. No se fusiona sin revisión de Iván.
+
+
+
+### 2026-12-13 · AST-058 · Corrección y validación de la integración
+
+- **Petición humana real:** Iván pidió «haz la integracion y publicacion» del PR #83 y preguntó si el agente podía aplicar las nuevas migraciones; se continúa con la publicación autorizada sin solicitar otra aprobación.
+- **Problema material:** el CI inicial falló por selectores de la UI anterior, accesibilidad, ausencia de actualización automática de listas y carreras del guardado optimista. El proceso agotó quince minutos; no se integró esa revisión.
+- **Correcciones:** lecturas obsoletas invalidadas, aviso de guardado después de la última escritura y error/reintento persistentes; listas en vivo con RLS; foco, contraste y subpantallas corregidos. Backend de episodios con permisos explícitos y media serializada; push restringido a servicios de navegador y recuperable ante fallos.
+- **Validación real local:** 126 unitarias, lint/tipos/build, 315 aserciones SQL, diez casos concurrentes y 44/44 E2E finales móvil/escritorio. Auth/Mailpit/DB/RLS/Storage/Realtime reales locales, proveedores de catálogo y LLM controlados. Tipos regenerados sin diferencias. Detalles en docs/qa/ast-058-integracion.md.
+- **Límites:** las migraciones alojadas, funciones y configuración de avisos se aplicarán después del CI y la integración. No se ha probado recepción de push en un dispositivo físico ni se presenta una prueba local como entrega externa. Sin subagentes.

@@ -10,14 +10,14 @@ test("personal average excludes pending units and rounds only at presentation", 
   assert.equal(mean, 4.25); assert.equal(personalScore(mean), "4,3 / 5");
 });
 
-function transport(getSession: () => Promise<unknown>) {
+function transport(getSession: () => Promise<unknown>, write: () => Promise<{ error: unknown }> = async () => ({ error: null })) {
   const writes: string[] = [];
   const read = {
     select() { return this; }, eq() { return this; }, order() { return this; }, range() { return this; }, setHeader() { return this; },
     abortSignal() { return Promise.resolve({ data: [], error: null }); },
   };
   const client = { auth: { getSession }, from: () => read,
-    rpc: (name: string) => name === "get_list_access" ? { setHeader() { return this; }, abortSignal() { return Promise.resolve({ data: { invitations: [], members: [] }, error: null }); } } : ({ setHeader(_name: string, value: string) { writes.push(value); return Promise.resolve({ error: null }); } }),
+    rpc: (name: string) => name === "get_list_access" ? { setHeader() { return this; }, abortSignal() { return Promise.resolve({ data: { invitations: [], members: [] }, error: null }); } } : ({ setHeader(_name: string, value: string) { writes.push(value); return write(); } }),
   } as unknown as SupabaseClient<Database>;
   return { client, writes };
 }
@@ -58,4 +58,61 @@ test("collection combines accents, types and stable ordering without dropping eq
   assert.deepEqual(select(), ["b","c","a"]); assert.deepEqual(select("arbol"), ["c","a"]);
   assert.deepEqual(select("arbol", "movie"), ["a"]); assert.deepEqual(select("", "all", "year"), ["c","a","b"]);
   assert.deepEqual(select("", "all", "rating"), ["a","b","c"]); assert.deepEqual(select("", "all", "title"), ["a","c","b"]);
+});
+
+test("a late read cannot replace an optimistic rating and failed writes keep retry visible", async () => {
+  let ratings: unknown[] = [], hold = false, fail = false;
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const client = {
+    auth: { getSession: async () => ({ data: { session: { user: { id: "account-a" }, access_token: "fixture" } }, error: null }) },
+    from(table: string) {
+      const captured = table === "ratings" ? [...ratings] : [];
+      return { select() { return this; }, eq() { return this; }, in() { return this; }, order() { return this; }, range() { return this; }, setHeader() { return this; },
+        async abortSignal() { if (hold && table === "ratings") await gate; return { data: captured, error: null }; } };
+    },
+    rpc(name: string) {
+      return name === "get_list_access"
+        ? { setHeader() { return this; }, abortSignal: async () => ({ data: { invitations: [], members: [] }, error: null }) }
+        : { setHeader: async () => ({ error: fail ? { message: "private diagnostic" } : null }) };
+    },
+  } as unknown as SupabaseClient<Database>;
+  const controller = new PersonalCollectionController("account-a", client);
+  await controller.refresh();
+  hold = true;
+  const stale = controller.refresh();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  await controller.rate("title", null, 4.5);
+  release(); await stale;
+  assert.equal(controller.getSnapshot().ratings[0]?.score, 4.5);
+  hold = false;
+  ratings = [{ id: "saved", user_id: "account-a", title_id: "title", season_id: null, score: 3.5 }];
+  await controller.refresh();
+  fail = true;
+  await controller.rate("title", null, 5);
+  assert.equal(controller.getSnapshot().ratings[0]?.score, 3.5);
+  assert.equal(controller.getSnapshot().status, "error");
+  assert.match(controller.getSnapshot().error, /No pudimos confirmar/);
+  assert.doesNotMatch(controller.getSnapshot().error, /private diagnostic/);
+  fail = false;
+  await controller.refresh();
+  assert.equal(controller.getSnapshot().status, "ready");
+  assert.equal(controller.getSnapshot().error, "");
+  controller.dispose();
+});
+
+test("a saved notice waits for the last queued rating to reach the server", async () => {
+  const releases: ((value: { error: null }) => void)[] = [];
+  const h = transport(async () => ({ data: { session: { user: { id: "account-a" }, access_token: "fixture" } }, error: null }),
+    () => new Promise(resolve => { releases.push(resolve); }));
+  const controller = new PersonalCollectionController("account-a", h.client); await controller.refresh();
+  const first = controller.rate("title", null, 4), last = controller.rate("title", null, 5);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  releases[0]({ error: null }); await first;
+  assert.equal(controller.getSnapshot().notice, "");
+  assert.equal(controller.getSnapshot().ratings[0]?.score, 5);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  releases[1]({ error: null }); await last;
+  assert.equal(controller.getSnapshot().notice, "Nota guardada");
+  controller.dispose();
 });

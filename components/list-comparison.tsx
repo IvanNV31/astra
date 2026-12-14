@@ -1,54 +1,123 @@
 "use client";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { ListComparisonController, type ComparedTitle } from "@/lib/list-comparison";
-import { personalScore } from "@/lib/personal-collection";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { ListComparisonController, type ComparedTitle, type ListDetail as ComparedList } from "@/lib/list-comparison";
 import { getSupabaseClient } from "@/lib/supabase-client";
 import { usePersonalCollection } from "./personal-collection";
-import { Modal, LoadingState, PosterFill } from "./ui";
-import type { CatalogTitle } from "@/lib/catalog-client";
-function CatalogPoster({ item }: { item: CatalogTitle; decorative?: boolean }) { return <div className="catalog-poster" aria-hidden="true"><PosterFill url={item.posterUrl} title={item.name} /></div>; }
-export function ListComparison({ listId, showComparison }: { listId: string; showComparison: boolean }) {
-  const { controller: collection,state: personal } = usePersonalCollection();
-  const [controller] = useState(()=>new ListComparisonController(listId,collection.userId,getSupabaseClient()!,()=>void collection.refreshIfReady()));
-  const state = useSyncExternalStore(controller.subscribe,controller.getSnapshot,controller.getSnapshot);
-  const [opened,setOpened] = useState<ComparedTitle | null>(null);
-  const [layout,setLayout] = useState<"posters" | "rows">("posters");
-  const [query,setQuery] = useState("");
-  const [kind,setKind] = useState("all");
-  const [sort,setSort] = useState("title");
-  useEffect(()=>controller.start(),[controller]);
-  useEffect(()=>{ if (!personal.busy) void controller.refresh(); },[controller,personal.ratings,personal.busy]);
-  const detail = state.detail;
-  const title = opened && detail?.titles.find(row=>row.id===opened.id);
-  const normalized = (text: string)=>text.normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("es");
-  const titles = detail?.titles.filter(row=>normalized(row.item.name).includes(normalized(query)) && (kind==="all" || row.item.mediaType===kind))
-    .sort((a,b)=>(sort==="average" ? (b.average ?? -1)-(a.average ?? -1) : sort==="difference" ? (b.difference ?? -1)-(a.difference ?? -1) : 0) || a.item.name.localeCompare(b.item.name,"es")) ?? [];
-  return <section className="list-comparison" aria-label="Detalle y comparación de la lista">
-    {state.status === "loading" && <LoadingState label="Cargando participantes y comparación…" cards={3} />}
-    {state.error && <div><p role="alert">{state.error}</p><button className="button" onClick={()=>void controller.refresh()}>Reintentar comparación</button></div>}
-    {detail && <>
-      <div className="list-detail-cover" aria-hidden="true">{detail.titles.slice(0,3).map(title=><CatalogPoster key={title.id} item={title.item} decorative />)}</div>
-      <p>Propietario: <strong>@{detail.participants.find(person=>person.role==="owner")?.username}</strong> · Tu acceso: {detail.role==="owner" ? "Propietario" : detail.role==="editor" ? "Edición" : "Lectura"}</p>
-      <div className="list-participants" role="group" aria-label="Participantes activos">{detail.participants.map(person=><span key={person.id}>{person.name} <small>@{person.username}</small></span>)}</div>
-      <p role="status" className="form-hint">{state.live==="connected" ? "Comparación actualizada en vivo" : state.live==="connecting" ? "Conectando actualizaciones…" : "Las actualizaciones en vivo no están disponibles. Puedes actualizar manualmente."}</p>
-      {showComparison && <>
-      <h2>Opiniones de la lista</h2>
-      <div className="detail-actions"><button className="button" onClick={()=>void controller.refresh()}>Actualizar comparación</button>
-        <div role="group" aria-label="Vista de comparación"><button className="button" aria-pressed={layout==="posters"} onClick={()=>setLayout("posters")}>Pósters</button><button className="button" aria-pressed={layout==="rows"} onClick={()=>setLayout("rows")}>Filas</button></div></div>
-      <label className="field">Buscar en comparación<input value={query} onChange={event=>setQuery(event.target.value)} /></label>
-      <div className="comparison-controls"><label>Tipo de comparación<select value={kind} onChange={event=>setKind(event.target.value)}><option value="all">Todos</option><option value="movie">Películas</option><option value="series">Series</option><option value="anime">Anime</option></select></label>
-        <label>Ordenar comparación<select value={sort} onChange={event=>setSort(event.target.value)}><option value="title">Título</option><option value="average">Promedio</option><option value="difference">Mayor diferencia</option></select></label></div>
-      {!detail.titles.length ? <p>Esta lista aún no tiene títulos para comparar.</p> : !titles.length ? <p>No hay títulos con estos filtros.</p> : <div className={layout==="posters" ? "title-grid" : "comparison-rows"}>{titles.map(row=><article className="comparison-title" key={row.id}>
-        <CatalogPoster item={row.item} decorative /><div><h3>{row.item.name}</h3><p>Promedio: {personalScore(row.average)}</p>
-          <p>{row.rated_count===0 ? "Nadie ha puntuado" : row.rated_count===1 ? "Falta otra opinión para comparar" : `Diferencia: ${row.difference!.toLocaleString("es",{minimumFractionDigits:1,maximumFractionDigits:1})}${row.difference===0 ? " · Unanimidad" : ""}`}</p>
-          <button className="button" onClick={()=>setOpened(row)}>Comparar {row.item.name}</button></div>
-      </article>)}</div>}
-      </>}
-    </>}
-    {title && detail && <Modal title={`Comparar ${title.item.name}`} onClose={()=>setOpened(null)}>
-      <p>Promedio: {personalScore(title.average)}</p><p>{title.rated_count<2 ? title.rated_count===0 ? "Nadie ha puntuado" : "Falta otra opinión para comparar" : `Diferencia: ${title.difference!.toLocaleString("es",{minimumFractionDigits:1,maximumFractionDigits:1})}${title.difference===0 ? " · Unanimidad" : ""}`}</p>
-      <ul className="list-members">{detail.participants.map(person=><li key={person.id}><strong>{person.name} (@{person.username})</strong><span>{personalScore(title.opinions.find(opinion=>opinion.user_id===person.id)?.score ?? null)}</span></li>)}</ul>
-      <p className="form-hint">Cada participante aporta una opinión. En series y anime se promedian primero sus temporadas puntuadas.</p>
-    </Modal>}
-  </section>;
+import { StarRow } from "./star-row";
+import { useT } from "./i18n";
+import styles from "./lists-overlay.module.css";
+
+// Listas compartidas: notas de cada participante bajo el póster y hoja de comparación,
+// como en Astra original. Se actualiza en vivo; no hace falta ningún botón de recarga.
+const PERSON_COLORS = ["#ff8a5b", "#8b6bff", "#2fbf8f", "#ffb100", "#5b8def", "#e15cc0"];
+type Person = { id: string; name: string; username: string; color: string; score: number | null };
+
+export function useListComparison(listId: string) {
+  const { controller: collection, state: personal } = usePersonalCollection();
+  const [controller] = useState(() => new ListComparisonController(listId, collection.userId, getSupabaseClient()!, () => void collection.refreshIfReady()));
+  const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+  useEffect(() => controller.start(), [controller]);
+  // Una nota propia nueva se refleja en la comparación sin esperar al canal en vivo.
+  const ratingsKey = personal.ratings.map(row => `${row.title_id}:${row.season_id}:${row.score}`).join("|");
+  const first = useRef(true);
+  useEffect(() => { if (first.current) { first.current = false; return; } void controller.refresh(); }, [controller, ratingsKey]);
+  return { state, controller };
+}
+
+export function peopleFor(detail: ComparedList, title: ComparedTitle): Person[] {
+  return detail.participants.map((person, index) => ({ id: person.id, name: person.name, username: person.username,
+    color: PERSON_COLORS[index % PERSON_COLORS.length], score: title.opinions.find(opinion => opinion.user_id === person.id)?.score ?? null }));
+}
+const format = (value: number, locale: string) => value.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+function summary(people: Person[]) {
+  const scores = people.flatMap(person => person.score == null ? [] : [person.score]);
+  return { rated: scores.length, average: scores.length ? scores.reduce((sum, value) => sum + value, 0) / scores.length : null,
+    low: scores.length ? Math.min(...scores) : 0, high: scores.length ? Math.max(...scores) : 0 };
+}
+function RatingAvatar({ person, own, pending = false }: { person: Person; own: boolean; pending?: boolean }) {
+  return <span className={styles.ratingAvatar} data-own={own} data-pending={pending} style={{ "--rating-color": person.color } as CSSProperties} aria-hidden="true">
+    {pending ? "+" : (person.name.trim() || person.username).slice(0, 1).toLocaleUpperCase()}
+  </span>;
+}
+
+export function PosterRatings({ title, people, viewerId, onOpen }: { title: ComparedTitle; people: Person[]; viewerId: string; onOpen(): void }) {
+  const { t, locale } = useT();
+  const { rated, average, low, high } = summary(people);
+  const own = people.find(person => person.id === viewerId);
+  const others = people.filter(person => person.id !== viewerId && (rated ? person.score != null : true));
+  const visible = [...(own ? [own] : []), ...others].slice(0, 3);
+  const extra = others.length + Number(!!own) - visible.length;
+  const lanes = new Map<number, number>();
+  return <button type="button" className={styles.posterRatings} onClick={onOpen}
+    data-mood={rated > 1 ? (high - low <= 0.5 ? "agree" : high - low >= 2 ? "split" : undefined) : undefined}
+    aria-label={`${t("Notas de la lista: {name}", { name: title.item.name })} · ${average == null ? t("Sin puntuar") : `${format(average, locale)}/5 · ${t("{rated} de {total} puntuaron", { rated, total: people.length })}`}`}>
+    <span className={styles.posterRatingsTop} aria-hidden="true">
+      <span className={styles.ratingStack} data-empty={average == null}>
+        {visible.map(person => <RatingAvatar key={person.id} person={person} own={person.id === viewerId} pending={person.id === viewerId && person.score == null} />)}
+        {extra > 0 && <span className={styles.ratingExtra}>+{extra}</span>}
+      </span>
+      {average != null && rated < people.length && <span className={styles.ratingCount}>{rated}/{people.length}</span>}
+      <span className={styles.ratingAverage}>{average == null ? t("Sin puntuar") : `★ ${format(average, locale)}`}</span>
+    </span>
+    {average != null && <span className={styles.ratingScale} aria-hidden="true">
+      {rated >= 4 && <span className={styles.ratingRange} style={{ left: `${low * 20}%`, width: `${(high - low) * 20}%` }} />}
+      {people.filter(person => person.score != null).map(person => {
+        const bucket = Math.round(person.score! * 10), lane = lanes.get(bucket) ?? 0;
+        lanes.set(bucket, lane + 1);
+        return <span key={person.id} className={styles.ratingDot} style={{ left: `calc(${person.score! * 20}% + ${Math.floor(lane / 3) * (person.score! >= 4.9 ? -3 : 3)}px)`, background: person.color, top: (lane % 3 - 1) * 3 }} />;
+      })}
+    </span>}
+  </button>;
+}
+
+export function ComparisonSheet({ title, people, viewerId, onClose }: { title: ComparedTitle; people: Person[]; viewerId: string; onClose(): void }) {
+  const { t, locale } = useT();
+  const { controller, state } = usePersonalCollection();
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => { const node = dialog.current; node?.showModal(); return () => node?.close(); }, []);
+  const { rated, average, low, high } = summary(people);
+  const own = people.find(person => person.id === viewerId);
+  const personal = state.titles.find(row => row.id === title.id);
+  const granular = personal ? personal.ratingMode === "season" : title.item.mediaType !== "movie";
+  let caption = t("Sin puntuar");
+  if (average != null) {
+    caption = t("{rated} de {total} puntuaron", { rated, total: people.length });
+    if (rated > 1) caption = `${high - low === 0 ? t("Todos coinciden") : high - low >= 2 ? t("Opiniones divididas: {low}–{high}", { low: format(low, locale), high: format(high, locale) })
+      : t("Entre {low} y {high}", { low: format(low, locale), high: format(high, locale) })} · ${caption}`;
+  }
+  return <dialog ref={dialog} className={`astra-season-progress ${styles.comparisonSheet}`} aria-labelledby="comparison-title"
+    onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="astra-season-progress-body">
+      <header>
+        <div className="astra-season-progress-title"><h2 id="comparison-title">{title.item.name}</h2></div>
+        <button className="astra-season-progress-close" type="button" onClick={onClose} aria-label={t("Cerrar")} autoFocus>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+      </header>
+      <div className={styles.comparisonSummary} aria-live="polite">
+        {average != null && <strong>★ {format(average, locale)}</strong>}
+        <span>{caption}</span>
+      </div>
+      <ul className={styles.sharedRatingsPeople}>
+        {[...people].sort((a, b) => (b.score ?? -1) - (a.score ?? -1)).map(person => <li key={person.id} data-unrated={person.score == null}>
+          <RatingAvatar person={person} own={person.id === viewerId} pending={person.id === viewerId && person.score == null} />
+          <strong className={styles.ratingPersonName}>{person.name || `@${person.username}`}{person.id === viewerId && <span className={styles.ratingSelf}> ({t("tú")})</span>}</strong>
+          <span className={styles.ratingPersonScore}>{person.score != null ? `${format(person.score, locale)} / 5` : t("Sin puntuar")}</span>
+          {person.score != null && <span className={styles.ratingBar} aria-hidden="true" style={{ "--rating-color": person.color, "--rating-fill": `${person.score * 20}%` } as CSSProperties} />}
+        </li>)}
+      </ul>
+      <div className={styles.ratingEditor}>
+        <strong>{t("Tu nota")}</strong>
+        {granular ? <p>{t("En series y anime tu nota es la media de tus temporadas. Puntúalas desde la ficha.")}</p>
+          : <div className={styles.ratingEditorControl} aria-busy={state.busy}>
+            <strong>{own?.score != null ? format(own.score, locale) : "—"}</strong>
+            <div>
+              <StarRow value={own?.score ?? 0} size={32} label={t("Tu nota")} disabled={state.status !== "ready"}
+                onPick={value => void controller.rate(title.id, null, value === own?.score ? null : value)} />
+              <small>{t("Toca la mitad izquierda de una estrella para media nota.")}</small>
+            </div>
+          </div>}
+      </div>
+    </div>
+  </dialog>;
 }

@@ -9,6 +9,8 @@ import "../styles/astra/profile.css";
 import "../styles/astra/search-bar.css";
 import "../styles/astra/desktop-layout.css";
 import "../styles/astra/pwa.css";
+import "../styles/astra/settings.css";
+import { DEVICE_PREFERENCES_BOOT } from "@/lib/device-preferences";
 
 // Fuente del sistema con Inter de respaldo y la serif solo para el logotipo.
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -34,5 +36,9 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="es" data-theme="light" className={`${inter.variable} ${brandSerif.variable}`} suppressHydrationWarning><body>{children}</body></html>;
+  return <html lang="es" data-theme="light" className={`${inter.variable} ${brandSerif.variable}`} suppressHydrationWarning>
+    {/* Idioma, tema de color y accesibilidad del dispositivo antes de pintar, sin destellos. */}
+    <head><script dangerouslySetInnerHTML={{ __html: DEVICE_PREFERENCES_BOOT }} /></head>
+    <body>{children}</body>
+  </html>;
 }

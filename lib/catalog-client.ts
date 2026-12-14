@@ -48,7 +48,11 @@ export async function requestCatalog(client: Pick<SupabaseClient, "functions">, 
   }
   const value = result.data;
   if (!value || value.meta?.provider !== request.provider || value.meta?.language !== request.language || value.data?.action !== request.action) throw new CatalogRequestError();
-  if (value.data.action === "schedule") {
+  if (value.data.action === "season") {
+    if (request.action !== "season" || value.data.id !== request.id || value.data.season !== request.season || !Array.isArray(value.data.episodes)
+      || !value.data.episodes.every(episode => Number.isSafeInteger(episode?.number) && (episode.name === null || typeof episode.name === "string")
+        && (episode.airDate === null || /^\d{4}-\d{2}-\d{2}$/.test(episode.airDate)) && (episode.overview === null || typeof episode.overview === "string"))) throw new CatalogRequestError();
+  } else if (value.data.action === "schedule") {
     if (request.action !== "schedule" || value.data.id !== request.id || !Array.isArray(value.data.events) || !value.data.events.every(validEvent)) throw new CatalogRequestError();
   } else if (value.data.action !== "detail") {
     if ((request.action !== "search" && request.action !== "discover") || value.data.page !== request.page || typeof value.data.hasNextPage !== "boolean"

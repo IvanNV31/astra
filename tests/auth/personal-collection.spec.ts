@@ -14,7 +14,7 @@ test.beforeAll(async () => {
   for (const [index, mediaType] of (["movie", "series", "anime"] as const).entries()) {
     const item: CatalogTitle = { provider: mediaType === "anime" ? "anilist" : "tmdb", externalId: String(external + index), mediaType, name: ["Árbol de prueba", "Serie de prueba", "Anime de prueba"][index],
       format: mediaType === "anime" ? "TV" : null, originalName: null, overview: "Sinopsis de proveedor de prueba.", posterUrl: null, backdropUrl: null, releaseDate: mediaType === "series" ? upcoming : "2025-01-01", year: 2025 - index, genres: ["Drama"], providerScore: null, providerVoteCount: null, status: null, episodeCount: 12, seasonCount: mediaType === "series" ? 2 : null, runtimeMinutes: 24,
-      seasons: mediaType === "series" ? [{ externalId: String(external + 10), number: 1, name: "Temporada uno", episodeCount: 8 }, { externalId: String(external + 11), number: 2, name: "Temporada dos", episodeCount: null }] : [], sourceUrl: "https://www.themoviedb.org/movie/1" };
+      seasons: mediaType === "series" ? [{ externalId: String(external + 10), number: 1, name: "Temporada 1", episodeCount: 8 }, { externalId: String(external + 11), number: 2, name: "Temporada 2", episodeCount: null }] : [], sourceUrl: "https://www.themoviedb.org/movie/1" };
     const result = await admin.rpc("register_catalog_title", { p_item: item }); expect(result.error).toBeNull();
     fixtures.push({ item, registration: result.data });
   }
@@ -130,7 +130,7 @@ test("movie rating, Favorite, watchlist and real lists survive reload; removal u
   await tile(page, "Árbol de prueba").click();
   await ratings(page);
   await expect(page.getByRole("slider", { name: "Nota: Mi puntuación", exact: true })).toHaveAttribute("aria-valuenow", "4.5");
-  await rate(page, "Mi puntuación", 5); await expect(average(page)).toHaveText("5");
+  await rate(page, "Mi puntuación", 5); await expect(average(page)).toHaveText("5,0");
   await rate(page, "Mi puntuación", 5);
   await expect(average(page)).toHaveText("-");
   await expect(page.getByRole("button", { name: "Quitar de Favoritas", exact: true })).toBeVisible();
@@ -143,19 +143,19 @@ test("movie rating, Favorite, watchlist and real lists survive reload; removal u
 });
 test("TV seasons average only saved notes; anime uses its real entry without a fabricated number", async ({ page }) => {
   await catalog(page); await login(page); await open(page, 1);
-  await rate(page, "Temporada uno", 3.5); await expect(average(page)).toHaveText("3,5");
-  await rate(page, "Temporada dos", 5); await expect(average(page)).toHaveText("4,3");
+  await rate(page, "Temporada 1", 3.5); await expect(average(page)).toHaveText("3,5");
+  await rate(page, "Temporada 2", 5); await expect(average(page)).toHaveText("4,3");
   const watching = page.getByRole("button", { name: "Viendo", exact: true });
   await watching.click();
   await expect(watching).toHaveAttribute("aria-pressed", "true");
   await page.screenshot({ path: test.info().outputPath("season-ratings.png"), fullPage: true });
-  await rate(page, "Temporada dos", 5);
+  await rate(page, "Temporada 2", 5);
   await expect(average(page)).toHaveText("3,5");
   await close(page); await open(page, 2);
   await ratings(page);
   await expect(detail(page).getByText(/Valoras esta entrega tal como aparece en AniList/)).toBeVisible();
   await expect(detail(page).getByText(/Temporada [0-9]/)).toHaveCount(0);
-  await rate(page, "Anime de prueba", 4); await expect(average(page)).toHaveText("4");
+  await rate(page, "Anime de prueba", 4); await expect(average(page)).toHaveText("4,0");
   await close(page); await navigate(page, "Inicio");
   await expect(page.getByRole("button", { name: /^Ver ficha de/ })).toHaveCount(2);
   await page.reload(); await expect(page.getByRole("button", { name: /^Ver ficha de/ })).toHaveCount(2);
@@ -171,7 +171,7 @@ test("collection filtering, ordering, loading failure and retry use real private
   await page.reload();
   await expect(page.getByRole("status").filter({ hasText: "Cargando tu colección" })).toBeVisible();
   release();
-  const region = page.getByRole("region", { name: "Mi colección real", exact: true });
+  const region = page.getByRole("region", { name: "Mi colección", exact: true });
   await expect(region.getByRole("alert")).toContainText("No pudimos actualizar");
   await expect(page.getByText("private SQL trace")).toHaveCount(0);
   broken = false; await page.getByRole("button", { name: "Reintentar colección", exact: true }).click();
@@ -205,7 +205,7 @@ test("a failed write preserves the saved score and requires refreshing before an
   broken = false; await detail(page).getByRole("button", { name: "Reintentar colección", exact: true }).click();
   await expect(slider).not.toHaveAttribute("aria-disabled", "true");
   await rate(page, "Mi puntuación", 5);
-  await expect(average(page)).toHaveText("5");
+  await expect(average(page)).toHaveText("5,0");
 });
 
 test("removing a first rating resets the stars and keeps keyboard focus", async ({ page }) => {
@@ -219,7 +219,7 @@ test("removing a first rating resets the stars and keeps keyboard focus", async 
     await expect(slider).toBeFocused();
   }
   await slider.press("End");
-  await expect(average(page)).toHaveText("5");
+  await expect(average(page)).toHaveText("5,0");
   await rate(page, "Mi puntuación", 5, true);
   const rows = await admin.from("ratings").select("id").eq("title_id", fixtures[0].registration.id);
   expect(rows.error).toBeNull(); expect(rows.data).toEqual([]);
@@ -273,7 +273,7 @@ test("Viendo and calendar share real following independently of Por ver and rati
   const watching = page.getByRole("button", { name: "Viendo", exact: true });
   await watching.click();
   await expect(watching).toHaveAttribute("aria-pressed", "true");
-  await rate(page, "Temporada uno", 4.5);
+  await rate(page, "Temporada 1", 4.5);
   await watchlistDisabled(page);
   await close(page); await navigate(page, "Viendo");
   await page.reload();
@@ -366,7 +366,7 @@ test("Tus listas shows only active sharing and owner edits survive reload and re
       const readerClient = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
       expect((await readerClient.auth.signInWithPassword({ email: process.env.ASTRA_AUTH_B_EMAIL!, password: process.env.ASTRA_AUTH_B_PASSWORD! })).error).toBeNull();
       expect((await readerClient.from("list_members").update({ status: "active" }).eq("list_id", listId).eq("user_id", reader)).error).toBeNull();
-      await readerPage.getByRole("button", { name: "Actualizar listas", exact: true }).click();
+      await expect(readerPage.getByRole("button", { name: "Actualizar listas", exact: true })).toHaveCount(0);
       await expect(card(oldName)).toBeVisible();
       await expect(card(oldName)).toContainText("Edición");
       await expect(sharedRegion.getByText(hiddenName, { exact: true })).toHaveCount(0);
@@ -556,7 +556,7 @@ test("accepting a full list reports capacity and keeps the invitation pending", 
     ])).error).toBeNull();
     await login(page); await navigate(page, "Listas");
     await page.getByRole("button", { name: `Aceptar ${name}`, exact: true }).click();
-    await expect(page.getByRole("region", { name: "Mi colección real", exact: true }).getByRole("alert")).toContainText("5 participantes activos");
+    await expect(page.getByRole("region", { name: "Mi colección", exact: true }).getByRole("alert")).toContainText("5 participantes activos");
     await page.getByRole("button", { name: "Reintentar colección", exact: true }).click();
     await expect(page.getByRole("button", { name: `Aceptar ${name}`, exact: true })).toBeEnabled();
     expect((await admin.from("list_members").select("status").eq("list_id", listId).eq("user_id", process.env.ASTRA_AUTH_A_ID!)).data).toEqual([{ status: "invited" }]);

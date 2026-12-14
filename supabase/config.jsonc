@@ -71,6 +71,9 @@
     },
     "recommendations": {
       "verify_jwt": true
+    },
+    "notifications": {
+      "verify_jwt": false
     }
   }
 }

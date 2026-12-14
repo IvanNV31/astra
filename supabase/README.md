@@ -61,6 +61,29 @@ AST-004 conecta el cliente a Auth con URL y clave publicable. AST-005 añade reg
 
 AST-007 añade `20261203000200_catalog_limits.sql` y la función `catalog`, aplicados/publicados el mismo día con destino explícito al proyecto indicado. Se verificaron Auth, respuestas de ambos proveedores y caché alojada; la clave fue guardada por Iván sin lectura del agente. No se amplían permisos de cliente. Documentación de la función, comandos locales, pruebas, condición de uso del proveedor y mantenimiento de filas vencidas: [Catálogo](../docs/catalog.md). La UI de búsqueda continúa en #13 y la clave LLM en #26.
 
+### AST-058 · Episodios y notificaciones push
+
+AST-058 añade dos migraciones y la función `notifications`. No están aplicadas al proyecto alojado; Iván las revisa y publica:
+
+- `20261213000100_episode_ratings.sql`: tabla `episode_ratings` con RLS propia y RPC `set_episode_rating`. La nota de la temporada en `ratings` pasa a ser la media de sus episodios redondeada a media estrella; al quitar el último episodio se borra la nota de esa temporada.
+- `20261213000200_push_notifications.sql`: `push_subscriptions`, `push_deliveries` (deduplicación), `save_push_subscription` y `push_candidates()`, ejecutable solo por `service_role`.
+
+Los tipos añadidos inicialmente a mano se regeneraron desde la pila local aislada y coincidieron con `lib/database.types.ts`. Las migraciones corregidas pasaron 315 aserciones SQL y diez casos de concurrencia, además de los recorridos reales locales de episodios. [Correcciones y evidencia de integración](../docs/qa/ast-058-integracion.md).
+
+| Variable | Dónde | Uso |
+|---|---|---|
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Vercel / entorno local | Clave pública VAPID (base64url). Sin ella, Opciones muestra que las notificaciones push no están configuradas. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Secretos de Edge Functions | Firma de los envíos. `VAPID_SUBJECT` es `mailto:` o una URL HTTPS. |
+| `NOTIFICATIONS_CRON_SECRET` | Secretos de Edge Functions y del programador | Secreto compartido con la tarea programada. |
+
+```sh
+npx web-push generate-vapid-keys            # generar una vez; no pegar la privada en chats ni PRs
+npx supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:… NOTIFICATIONS_CRON_SECRET=…
+npx supabase functions deploy notifications --no-verify-jwt
+```
+
+Programar una llamada `POST https://<proyecto>.supabase.co/functions/v1/notifications` con la cabecera `x-astra-cron: <NOTIFICATIONS_CRON_SECRET>`, por ejemplo cada hora con `pg_cron` + `pg_net` o un programador externo. Cada ejecución envía solo los estrenos y episodios del día en la zona horaria de cada suscripción (los de hora exacta, una vez emitidos) y las invitaciones pendientes; `push_deliveries` evita duplicados. Las fechas salen de la caché de calendario (`catalog_cache`), que se llena cuando el usuario abre su calendario.
+
 ## Decisiones de seguridad
 
 - Perfiles, notas, colección y favoritos son privados por usuario, con claves de propietario inmutables para el cliente. El catálogo es legible, pero solo el backend puede escribirlo o acceder a su caché.

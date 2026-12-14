@@ -156,3 +156,39 @@ for (const isolation of ["read committed", "repeatable read"]) {
     assert.equal(cleanup.code, 0, cleanup.stderr);
   }
 }
+
+// AST-058: competing episodes must derive the mean after serializing both changes.
+for (const isolation of ["read committed", "repeatable read"]) {
+  const user = randomUUID(), title = randomUUID(), season = randomUUID();
+  const external = String(1500000000 + Math.floor(Math.random() * 10000000));
+  try {
+    const setup = await sql(`begin;
+      insert into auth.users(id) values('${user}');
+      insert into public.titles(id,provider,external_id,media_type,rating_mode,name)
+        values('${title}','tmdb','${external}','series','season','Episode concurrency fixture');
+      insert into public.title_seasons(id,title_id,provider,external_id,season_number,name)
+        values('${season}','${title}','tmdb','${external}',1,'Season 1');
+      commit;`);
+    assert.equal(setup.code, 0, setup.stderr);
+    const transaction = (episode, score, pause = "") => `begin isolation level ${isolation};
+      set local request.jwt.claim.sub='${user}'; set local role authenticated;
+      select public.set_episode_rating('${title}','${season}',${episode},${score});
+      ${pause} commit;`;
+    let competing;
+    const first = await sql(transaction(1, 4, "select 'astra-episode-held'; select pg_sleep(1);"), {
+      marker: "astra-episode-held", onMarker() { competing = sql(transaction(2, 5)); },
+    });
+    assert.equal(first.code, 0, first.stderr); assert.ok(competing);
+    const second = await competing;
+    if (second.code !== 0) {
+      assert.match(second.stderr, /could not serialize access/);
+      const retry = await sql(transaction(2, 5)); assert.equal(retry.code, 0, retry.stderr);
+    }
+    const result = await sql(`select score from public.ratings where user_id='${user}' and title_id='${title}' and season_id='${season}';`);
+    assert.equal(Number(result.stdout.trim()), 4.5);
+    console.log("PASS: concurrent episode means under " + isolation);
+  } finally {
+    const cleanup = await sql(`delete from auth.users where id='${user}'; delete from public.titles where id='${title}';`);
+    assert.equal(cleanup.code, 0, cleanup.stderr);
+  }
+}

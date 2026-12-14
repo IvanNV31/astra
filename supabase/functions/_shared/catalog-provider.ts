@@ -232,9 +232,26 @@ async function fetchSchedule(request: CatalogRequest & { action: "schedule" }, o
   if (!events.length && premiere) events.push({ kind: "release", date: premiere, airingAt: null, season: null, episode: null, name: null });
   return { action: "schedule", id: request.id, status: text(media.status), events: scheduleEvents(events) };
 }
+async function fetchSeason(request: CatalogRequest & { action: "season" }, options: { fetcher: Fetcher; tmdbKey?: string; timeoutMs: number }): Promise<CatalogData> {
+  if (!options.tmdbKey) throw new CatalogError(503, "provider_not_configured", "El catálogo de películas y series aún no está configurado.");
+  const url = new URL(`https://api.themoviedb.org/3/tv/${request.id}/season/${request.season}`);
+  url.searchParams.set("api_key", options.tmdbKey);
+  url.searchParams.set("language", request.language);
+  const body = object(await providerJson(options.fetcher, url, { headers: { accept: "application/json" } }, options.timeoutMs));
+  const seen = new Set<number>();
+  const episodes = array(body.episodes).map(value => {
+    const episode = object(value);
+    const number = count(episode.episode_number);
+    if (number === null || number < 1 || number > 10000 || seen.has(number)) return null;
+    seen.add(number);
+    return { number, name: text(episode.name), airDate: date(episode.air_date), overview: text(episode.overview) };
+  }).filter((value): value is NonNullable<typeof value> => value !== null).sort((a, b) => a.number - b.number).slice(0, 2000);
+  return { action: "season", id: request.id, season: request.season, episodes };
+}
 export async function fetchCatalog(request: CatalogRequest, options: { fetcher?: Fetcher; tmdbKey?: string; timeoutMs?: number; now?: () => number } = {}): Promise<CatalogData> {
   const fetcher = options.fetcher ?? fetch;
   const timeoutMs = options.timeoutMs ?? 8000;
+  if (request.action === "season") return fetchSeason(request, { fetcher, tmdbKey: options.tmdbKey, timeoutMs });
   if (request.action === "schedule") return fetchSchedule(request, { fetcher, tmdbKey: options.tmdbKey, timeoutMs, now: (options.now ?? Date.now)() });
   if (request.provider === "tmdb") {
     if (!options.tmdbKey) throw new CatalogError(503, "provider_not_configured", "El catálogo de películas y series aún no está configurado.");

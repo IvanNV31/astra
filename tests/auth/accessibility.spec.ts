@@ -54,17 +54,18 @@ test("private screens and dialogs meet automated AA checks at phone, tablet and 
   const widths = test.info().project.name === "desktop" ? [768, 1440] : [320, 393];
   const issues = [];
   for (const theme of ["light", "dark"]) {
-    await page.goto("/#configuracion");
+    await page.goto("/#configuracion/apariencia");
     const dark = page.getByRole("switch", { name: "Modo oscuro", exact: true });
     if (await dark.isChecked() !== (theme === "dark")) await dark.click();
     await expect(page.locator(".astra")).toHaveAttribute("data-theme", theme);
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
-      for (const view of ["inicio", "listas", "lista/" + listId, "calendario", "descubrir", "perfil", "configuracion", "recomendaciones"]) {
+      for (const view of ["inicio", "listas", "lista/" + listId, "calendario", "descubrir", "perfil", "configuracion", "configuracion/apariencia", "configuracion/accesibilidad", "configuracion/notificaciones", "recomendaciones"]) {
         await page.goto("/#" + view);
+        await expect(page.locator(".astra-page-content")).toHaveAttribute("data-view", view);
         await expect(page.locator("#main-content h1").first()).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), view + " overflows at " + width).toBe(true);
-        issues.push(...await audit(page, theme + "-" + width + "-" + view.split("/")[0]));
+        issues.push(...await audit(page, theme + "-" + width + "-" + view.replaceAll("/", "-")));
       }
       await page.goto("/#perfil"); await page.getByRole("button", { name: "Editar perfil", exact: true }).click();
       issues.push(...await audit(page, theme + "-" + width + "-profile-dialog"));
@@ -96,6 +97,7 @@ test("keyboard focus, dialog dismissal and motion preferences remain usable afte
   }
   await page.keyboard.press("Escape"); await expect(trigger).toBeFocused();
   await page.getByRole("button", { name: "Opciones", exact: true }).click();
+  await page.getByRole("button", { name: "Accesibilidad", exact: true }).click();
   await page.getByRole("switch", { name: "Reducir movimiento", exact: true }).check();
   await page.reload(); await expect(page.getByRole("switch", { name: "Reducir movimiento", exact: true })).toBeChecked();
   await page.emulateMedia({ reducedMotion: "no-preference" }); await navigate(page, "Inicio");

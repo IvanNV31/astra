@@ -268,3 +268,19 @@ test("schedule requests are validated, cached under their own key and never regi
   assert.equal((await (await h.send(schedule)).json()).meta.cache, "hit");
   assert.equal(h.stats().calls, 1); assert.equal(registered, false);
 });
+test("season: TMDB episodes are validated, deduplicated and only allowed for series", async () => {
+  const request = { action: "season", provider: "tmdb", mediaType: "series", id: "77", season: 2, language: "en-US" } as const;
+  assert.deepEqual(parseCatalogRequest(request), request);
+  for (const invalid of [{ ...request, mediaType: "movie" }, { ...request, provider: "anilist", mediaType: "anime" }, { ...request, season: -1 }, { ...request, season: 1.5 }, { ...request, extra: 1 }])
+    assert.throws(() => parseCatalogRequest(invalid), CatalogError);
+  assert.notEqual(catalogCacheKey(request), catalogCacheKey({ ...request, season: 3 }));
+  let path = "", language = "";
+  const result = await fetchCatalog(request, { tmdbKey: "k", fetcher: async input => {
+    const url = new URL(String(input)); path = url.pathname; language = url.searchParams.get("language") ?? "";
+    return Response.json({ episodes: [{ episode_number: 2, name: "Two", air_date: "2026-12-20", overview: "" },
+      { episode_number: 1, name: "One", air_date: "2026-12-13", overview: "First" }, { episode_number: 1, name: "Dup" }, { episode_number: 0 }] });
+  } });
+  assert.equal(path, "/3/tv/77/season/2"); assert.equal(language, "en-US");
+  assert.deepEqual(result.action === "season" && result.episodes, [
+    { number: 1, name: "One", airDate: "2026-12-13", overview: "First" }, { number: 2, name: "Two", airDate: "2026-12-20", overview: null }]);
+});

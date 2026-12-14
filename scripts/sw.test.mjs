@@ -67,3 +67,17 @@ test("hashed static assets are served from cache and new ones are stored after a
   await sw.dispatch("fetch", { request: sw.request("https://astra.example/_next/static/chunk-2.js") });
   assert.equal(sw.network.length, 1);
 });
+
+test("push shows a bounded notification and only opens same-origin Astra paths", async () => {
+  const sw = load("v1");
+  const shown = [], opened = [];
+  sw.self.registration = { showNotification: async (title, options) => { shown.push({ title, ...options }); } };
+  sw.self.clients.matchAll = async () => [];
+  sw.self.clients.openWindow = async url => { opened.push(url); };
+  await sw.dispatch("push", { data: { json: () => ({ title: "Serie", body: "Nuevo episodio hoy", url: "//evil.example/x", tag: "k" }) } });
+  assert.equal(shown[0].title, "Serie"); assert.equal(shown[0].data.url, "/#inicio");
+  await sw.dispatch("push", { data: { json: () => { throw new SyntaxError("bad"); } } });
+  assert.equal(shown[1].title, "Astra");
+  await sw.dispatch("notificationclick", { notification: { close() {}, data: { url: "/#calendario" } } });
+  assert.deepEqual(opened, ["https://astra.example/#calendario"]);
+});
