@@ -79,18 +79,24 @@ export function PersonalFeedback() {
   const { t } = useT();
   return state.error ? <div className="catalog-errors"><p role="alert">{t(state.error)}</p>{state.status === "error" && <button type="button" disabled={state.busy} onClick={() => void controller.refresh()}>{t("Reintentar colección")}</button>}</div> : null;
 }
+// Un formulario puede cerrarse al guardar o abrir otra hoja mientras el aviso sigue activo.
+// Seguir el diálogo actual evita dejar el aviso dentro de un nodo cerrado o desmontado.
+function noticeHost() {
+  const dialogs = document.querySelectorAll<HTMLDialogElement>("dialog[open]");
+  return dialogs[dialogs.length - 1] ?? document.body;
+}
+function subscribeNoticeHost(notify: () => void) {
+  const observer = new MutationObserver(notify);
+  observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["open"] });
+  return () => observer.disconnect();
+}
+const serverNoticeHost = () => null;
 /** Aviso de éxito único para toda la app; desaparece a los 3 s, como el toast de Astra original. */
 export function PersonalNoticeToast() {
   const { controller, state } = usePersonalCollection();
   const { t } = useT();
   const notice = state.notice;
-  // Las fichas y hojas son <dialog> modales: el aviso se monta en el último abierto para quedar visible encima.
-  // Solo se consulta el DOM con un aviso activo, que nunca existe durante el prerender.
-  const host = useMemo(() => {
-    if (!notice) return null;
-    const dialogs = document.querySelectorAll<HTMLDialogElement>("dialog[open]");
-    return dialogs[dialogs.length - 1] ?? document.body;
-  }, [notice]);
+  const host = useSyncExternalStore(subscribeNoticeHost, noticeHost, serverNoticeHost);
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => controller.dismissNotice(notice), 3000);

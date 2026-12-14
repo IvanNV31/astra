@@ -112,6 +112,10 @@ test("movie rating, Favorite, watchlist and real lists survive reload; removal u
   await page.getByLabel("Nombre de la lista", { exact: true }).fill(listName);
   await page.getByRole("button", { name: "Crear lista", exact: true }).click();
   await expect(page.getByRole("heading", { name: listName, exact: true })).toBeVisible();
+  const toast = page.locator(".astra-notice-toast");
+  await expect(toast).toBeVisible();
+  await toast.getByRole("button", { name: "Cerrar aviso", exact: true }).click();
+  await expect(toast).toHaveCount(0);
   await open(page, 0);
   await page.getByRole("button", { name: "Añadir a Favoritas", exact: true }).click();
   await expect(page.getByRole("button", { name: "Quitar de Favoritas", exact: true })).toBeEnabled();
@@ -121,7 +125,10 @@ test("movie rating, Favorite, watchlist and real lists survive reload; removal u
   await page.getByRole("checkbox", { name: listName, exact: true }).click();
   await expect(page.getByRole("checkbox", { name: listName, exact: true })).toHaveAttribute("aria-checked", "true");
   await page.getByRole("button", { name: "Cerrar", exact: true }).click();
-  await rate(page, "Mi puntuación", 4.5);
+  await rate(page, "Mi puntuación", 4.5, true);
+  await expect(toast).toBeVisible();
+  await expect(toast).toHaveCount(0, { timeout: 4500 });
+  await closeRatings(page);
   await expect(average(page)).toHaveText("4,5");
   await watchlistDisabled(page);
   await close(page); await navigate(page, "Inicio");

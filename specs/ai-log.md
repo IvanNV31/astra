@@ -280,3 +280,10 @@ El CI de `ce3220c` pasó código, SQL y concurrencia, pero detectó una interfer
 - **Correcciones:** lecturas obsoletas invalidadas, aviso de guardado después de la última escritura y error/reintento persistentes; listas en vivo con RLS; foco, contraste y subpantallas corregidos. Backend de episodios con permisos explícitos y media serializada; push restringido a servicios de navegador y recuperable ante fallos.
 - **Validación real local:** 126 unitarias, lint/tipos/build, 315 aserciones SQL, diez casos concurrentes y 44/44 E2E finales móvil/escritorio. Auth/Mailpit/DB/RLS/Storage/Realtime reales locales, proveedores de catálogo y LLM controlados. Tipos regenerados sin diferencias. Detalles en docs/qa/ast-058-integracion.md.
 - **Límites:** las migraciones alojadas, funciones y configuración de avisos se aplicarán después del CI y la integración. No se ha probado recepción de push en un dispositivo físico ni se presenta una prueba local como entrega externa. Sin subagentes.
+
+
+### 2026-12-13 · AST-058 · Publicación de listas y avisos temporales
+
+- **Petición humana real:** Iván pidió subir los cambios nuevos para verlos en Vercel. Se conservó su commit y se preparó una rama desde main para evitar repetir la integración anterior.
+- **Corrección material:** el aviso de lista creada quedaba dentro de un diálogo desmontado. El aviso ahora sigue el diálogo abierto o vuelve al documento al cerrarse el formulario.
+- **Validación:** el caso dirigido falló en móvil/escritorio antes de la corrección y pasó en ambos después: aviso visible tras crear lista, cierre manual y desaparición automática tras guardar una nota. Lint, tipos y build aprobados. La primera batería local tuvo 35 aciertos y un fallo de navegación; ese caso pasó en seis repeticiones posteriores. El CI completo y la publicación se documentarán en el PR con sus resultados reales. Sin nuevas migraciones ni subagentes.
