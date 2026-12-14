@@ -72,7 +72,7 @@ dialog .astra-notice-toast { bottom: 24px; }
 @media (prefers-reduced-motion: reduce) { .astra-notice-toast { animation: none; } }
 
 /* Centro de notificaciones (pantalla completa, como NotificationsCenter del original). */
-.astra-notify-screen { position: fixed; inset: 0; z-index: 120; overflow-y: auto; background: var(--bg); color: var(--text); animation: astra-toast-in .18s ease-out; }
+.astra-notify-screen { width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; position: fixed; inset: 0; z-index: 120; overflow-y: auto; background: var(--bg); color: var(--text); animation: astra-toast-in .18s ease-out; }
 .astra-notify-content { width: min(640px, 100%); min-height: 100%; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 22px calc(26px + env(safe-area-inset-bottom)); }
 .astra-notify-header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding-bottom: 17px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
 .astra-notify-header > div { min-width: 0; flex: 1; }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { eventLabel } from "@/lib/release-calendar";
 import { useT } from "./i18n";
@@ -59,7 +59,7 @@ export function NotificationBell({ navigate }: { navigate: (view: string) => voi
 
   // Las invitaciones ya llegan en vivo (Realtime) y al volver a la app; al abrir el centro se comprueba otra vez.
   const show = () => { setOpen(true); void controller.refreshIfReady(); };
-  const close = () => { setOpen(false); bell.current?.focus(); };
+  const close = () => setOpen(false);
   const go = (view: string) => { setOpen(false); navigate(view); };
 
   return <>
@@ -77,18 +77,23 @@ function NotificationScreen({ onClose, onNavigate, releases, pending }: { onClos
   const { t } = useT();
   const { controller, state } = usePersonalCollection();
   const back = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
   const [answering, setAnswering] = useState<string | null>(null);
   const releaseCount = releases.reduce((total, group) => total + group.entries.length, 0);
   const closeRef = useRef(onClose);
   useEffect(() => { closeRef.current = onClose; });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const modal = dialog.current;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    modal?.showModal();
     back.current?.focus();
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") { event.preventDefault(); closeRef.current(); } };
-    document.addEventListener("keydown", onKey);
-    return () => { document.body.style.overflow = previous; document.removeEventListener("keydown", onKey); };
+    return () => {
+      modal?.close(); document.body.style.overflow = previous;
+      queueMicrotask(() => { if (opener?.isConnected) opener.focus(); });
+    };
   }, []);
 
   const respond = async (listId: string, accept: boolean) => {
@@ -97,8 +102,21 @@ function NotificationScreen({ onClose, onNavigate, releases, pending }: { onClos
     setAnswering(null);
   };
 
-  return <div className="astra-notify-screen" role="presentation">
-    <section role="dialog" aria-modal="true" aria-labelledby="notifications-title" className="astra-notify-content">
+  return <dialog ref={dialog} className="astra-notify-screen" aria-labelledby="notifications-title"
+    onCancel={event => { event.preventDefault(); closeRef.current(); }}
+    onKeyDown={event => {
+      if (event.key !== "Tab") return;
+      const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("button,a[href],input,select,textarea,[tabindex]"))
+        .filter(node => node.tabIndex >= 0 && !node.matches(":disabled") && node.getClientRects().length > 0);
+      const active = document.activeElement;
+      if (!controls.length) { event.preventDefault(); event.currentTarget.focus(); }
+      else if (event.shiftKey && (active === controls[0] || !controls.includes(active as HTMLElement))) {
+        event.preventDefault(); controls.at(-1)?.focus();
+      } else if (!event.shiftKey && active === controls.at(-1)) {
+        event.preventDefault(); controls[0].focus();
+      }
+    }}>
+    <section className="astra-notify-content">
       <header className="astra-notify-header">
         <button ref={back} type="button" className="astra-notify-back astra-pressable" onClick={onClose} aria-label={t("Volver")}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
@@ -149,7 +167,7 @@ function NotificationScreen({ onClose, onNavigate, releases, pending }: { onClos
         <button type="button" className="astra-sheet-secondary astra-pressable" onClick={() => onNavigate("configuracion/notificaciones")}>{t("Configurar notificaciones")}</button>
       </div>
     </section>
-  </div>;
+  </dialog>;
 }
 
 function NotifyLoading() {

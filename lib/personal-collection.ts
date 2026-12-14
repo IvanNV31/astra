@@ -102,7 +102,7 @@ export class PersonalCollectionController {
     if (this.cacheTimer) return;
     this.cacheTimer = unref(setTimeout(() => {
       this.cacheTimer = null;
-      if (this.state.status !== "ready") return;
+      if (this.state.status !== "ready" || this.pending) return;
       const value: Record<string, unknown> = { userId: this.userId };
       for (const field of CACHE_FIELDS) value[field] = this.state[field];
       try { storage()?.setItem(CACHE_PREFIX + this.userId, JSON.stringify(value)); } catch { /* sin espacio: la próxima apertura carga de la red */ }
