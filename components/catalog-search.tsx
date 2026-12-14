@@ -158,7 +158,7 @@ export function CatalogSearch({ controller, onRecommendations, selection }: {
         <p className="astra-screen-sub">{t("Busca cualquier título y añádelo a tu lista o puntúalo al momento.")}</p>
       </div>
     </div>}
-    {onRecommendations && !selection && browsing && <button type="button" className="astra-pressable astra-reco-card" onClick={onRecommendations}>
+    {onRecommendations && !selection && <button type="button" className="astra-pressable astra-reco-card" onClick={onRecommendations}>
       <span className="astra-reco-icon" aria-hidden="true">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5Z" /><path d="M19 14.5c.25 1.9 1.1 2.75 3 3-1.9.25-2.75 1.1-3 3-.25-1.9-1.1-2.75-3-3 1.9-.25 2.75-1.1 3-3Z" opacity=".7" /></svg>
       </span>
