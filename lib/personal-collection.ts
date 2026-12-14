@@ -73,6 +73,8 @@ export class PersonalCollectionController {
     } catch { /* Storage is optional; private collection data is never persisted here. */ }
   }
   getSnapshot = () => this.state;
+  /** Los avisos de éxito son temporales: la interfaz los retira tras unos segundos o al cerrarlos. */
+  dismissNotice(notice?: string) { if (this.state.notice && (notice === undefined || this.state.notice === notice)) this.emit({ notice: "" }); }
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => this.listeners.delete(listener); };
   private emit(value: Partial<PersonalSnapshot>) { this.state = { ...this.state, ...value }; this.listeners.forEach(listener => listener()); }
   dispose() {

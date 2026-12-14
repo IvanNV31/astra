@@ -78,9 +78,6 @@ export function ListsHub({ state, userId, titlesFor, counts, disabled, invitatio
         <button type="button" onClick={() => onOpenSystem("por-ver")}>
           <span className={styles.watchlistShortcut}><ListIcon name="bookmark" /></span><strong>{t("Por ver")}</strong><small>{counts["por-ver"]}</small>
         </button>
-        <button type="button" onClick={() => onOpenSystem("viendo")}>
-          <span className={styles.watchlistShortcut}><ListIcon name="tv" /></span><strong>{t("Viendo")}</strong><small>{counts.viendo}</small>
-        </button>
       </nav>
       {invitations}
       {[{ id: "mine", title: t("Mis listas"), entries: own }, { id: "shared", title: t("Compartidas conmigo"), entries: shared }]
