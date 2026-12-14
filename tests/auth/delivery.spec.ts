@@ -120,9 +120,11 @@ test("register → search → rate → save → share → compare → recommenda
     await page.getByRole("button", { name: new RegExp("^Ver ficha de " + titles[4].item.name + " ·") }).click();
     await expect(page.getByRole("dialog").getByRole("heading", { name: titles[4].item.name, exact: true })).toBeVisible();
     await page.keyboard.press("Escape"); await navigate(page, "Perfil"); await page.getByRole("button", { name: "Opciones", exact: true }).click();
+    await page.getByRole("button", { name: "Instalar la app", exact: true }).click();
     await expect(page.getByRole("tab", { name: "Android", exact: true })).toBeVisible();
     expect((await (await page.request.get("/manifest.webmanifest")).json()).display).toBe("standalone");
-    await page.reload(); await expect(page.getByLabel("Nombre", { exact: true })).toHaveValue("Entrega QA");
+    await page.getByRole("button", { name: "Volver a opciones", exact: true }).click();
+    await expect(page.getByLabel("Nombre", { exact: true })).toBeVisible(); await page.reload(); await expect(page.getByLabel("Nombre", { exact: true })).toHaveValue("Entrega QA");
     expect((await admin.from("collection_states").select("in_watchlist").eq("user_id", ownerId!).eq("title_id", titles[3].registration.id).single()).data?.in_watchlist).toBe(true);
     await logout(page);
   });

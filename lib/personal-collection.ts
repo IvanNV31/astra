@@ -90,9 +90,11 @@ export class PersonalCollectionController {
   }
   private scheduleReconcile() {
     if (this.reconcileTimer) clearTimeout(this.reconcileTimer);
-    this.reconcileTimer = unref(setTimeout(() => { this.reconcileTimer = null; if (!this.pending) void this.refresh(); else this.scheduleReconcile(); }, RECONCILE_MS));
+    this.reconcileTimer = unref(setTimeout(() => { this.reconcileTimer = null; if (this.state.status !== "ready") return; if (!this.pending) void this.refresh(); else this.scheduleReconcile(); }, RECONCILE_MS));
   }
-  async refresh(): Promise<boolean> {
+  async refresh(preserveFailure = false): Promise<boolean> {
+    if (this.pending) { this.scheduleReconcile(); return true; }
+    const failure = preserveFailure ? this.state.error : "";
     const generation = ++this.generation, epoch = this.epoch;
     this.abort?.abort(); const abort = this.abort = new AbortController();
     const current = () => generation === this.generation && epoch === this.epoch && !abort.signal.aborted;
@@ -145,7 +147,7 @@ export class PersonalCollectionController {
       if (!current()) return false;
       // Un cambio optimista empezó durante la lectura: se publica después, al confirmarse.
       if (this.pending) { this.scheduleReconcile(); return true; }
-      this.emit({ status: "ready", error: "", ratings, episodes, states, favorites, lists: accessibleLists, memberships, items, titles, ...listAccess }); return true;
+      this.emit({ status: failure ? "error" : "ready", error: failure, ratings, episodes, states, favorites, lists: accessibleLists, memberships, items, titles, ...listAccess }); return true;
     } catch {
       if (current()) this.emit({ status: "error", error: "No pudimos actualizar tu colección. Reintenta para ver su estado guardado." });
       return false;
@@ -157,6 +159,8 @@ export class PersonalCollectionController {
     this.emit({ busy: true, error: "", notice: "" });
     const epoch = this.epoch;
     try {
+      await Promise.all([...this.queues.values()]);
+      if (epoch !== this.epoch || this.state.status !== "ready") return false;
       // Pin this write to the originating account, even if the shared Auth client switches
       // sessions while an async request is being dispatched. Never persist or log this token.
       const session = await this.client.auth.getSession();
@@ -176,31 +180,36 @@ export class PersonalCollectionController {
    * se envían en orden por fila y se reconcilian con el servidor en segundo plano.
    */
   private optimistic(key: string, patch: (state: PersonalSnapshot) => Partial<PersonalSnapshot>, operation: (token: string) => PromiseLike<{ error: unknown }>, notice: string) {
-    if (this.state.status !== "ready") return Promise.resolve(false);
+    if (this.state.status !== "ready" || this.state.busy) return Promise.resolve(false);
     const epoch = this.epoch;
+    ++this.generation; this.abort?.abort();
+    if (this.reconcileTimer) { clearTimeout(this.reconcileTimer); this.reconcileTimer = null; }
     this.pending++;
     this.emit({ ...patch(this.state), error: "", notice: "" });
     const run = async () => {
       if (epoch !== this.epoch) return false;
-      let failed = false;
+      let failed = false, saved = false;
       try {
+        if (this.state.status !== "ready") throw new Error("previous_write_failed");
         const session = await this.client.auth.getSession();
         if (epoch !== this.epoch) return false;
         if (session.error || session.data.session?.user.id !== this.userId) throw new Error("account_changed");
         const result = await operation(session.data.session.access_token);
         if (epoch !== this.epoch) return false;
         if (result.error) throw result.error;
-        this.emit({ notice });
+        saved = true;
         return true;
       } catch (error) {
         failed = true;
-        if (epoch === this.epoch) this.emit({ status: "error", error: mutationMessage(error) });
+        if (epoch === this.epoch) this.emit({ status: "error", error: this.state.error || mutationMessage(error), notice: "" });
         return false;
       } finally {
         if (epoch === this.epoch) {
           this.pending = Math.max(0, this.pending - 1);
+          if (saved && !this.pending && this.state.status === "ready") this.emit({ notice });
           // Un fallo deshace la vista optimista releyendo el estado guardado.
-          if (failed && !this.pending) void this.refresh(); else this.scheduleReconcile();
+          if (!this.pending && (failed || this.state.status === "error")) await this.refresh(true);
+          else if (this.state.status === "ready") this.scheduleReconcile();
         }
       }
     };
@@ -313,5 +322,5 @@ function mutationMessage(error: unknown): string {
     list_forbidden: "Ya no tienes permiso para modificar esta lista.",
     "List allows at most five active participants including owner": "La lista ya tiene 5 participantes activos. Pide al propietario que libere un lugar antes de aceptar.",
   };
-  return Object.hasOwn(specific, message) ? specific[message] : "No pudimos guardar el cambio. Lo hemos deshecho; inténtalo de nuevo.";
+  return Object.hasOwn(specific, message) ? specific[message] : "No pudimos confirmar el cambio. Reintenta para ver su estado guardado.";
 }

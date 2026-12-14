@@ -43,6 +43,9 @@ language plpgsql security definer set search_path = '' as $$
 declare actor uuid := (select auth.uid());
 begin
   if actor is null then raise exception 'Authentication required' using errcode = '42501'; end if;
+  if p_endpoint !~ '^https://(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|([a-z0-9-]+\.)+push\.apple\.com|([a-z0-9-]+\.)+notify\.windows\.com)(:443)?/[^[:space:]#]+$' then
+    raise exception 'Unsupported push endpoint' using errcode = '23514';
+  end if;
   insert into public.push_subscriptions(user_id, endpoint, p256dh, auth, language, time_zone, premieres, episodes, lists)
     values(actor, p_endpoint, p_p256dh, p_auth, p_language, p_time_zone, p_premieres, p_episodes, p_lists)
     on conflict(endpoint) do update set user_id = actor, p256dh = excluded.p256dh, auth = excluded.auth,

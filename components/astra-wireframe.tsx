@@ -112,7 +112,7 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
           : <SearchBar value={cardQuery} onChange={value => setListQuery({ view, value })} placeholder={t("Buscar en tu lista…")} />}
       </header>}
       <main id="main-content" ref={mainRef} className={`astra-main${home ? " astra-home" : view === "calendario" ? " astra-calendar-main" : ""}`} tabIndex={-1}>
-        <div className="astra-page-content" key={view}>
+        <div className="astra-page-content" key={view} data-view={view}>
           {(home || view === "listas" || view.startsWith("lista/") || ["por-ver", "favoritas", "viendo"].includes(view)) && <PersonalCollection view={view} name={state.preferences.name} query={cardQuery}
             onQuery={value => setListQuery({ view, value })} navigate={navigate} />}
           {view === "descubrir" && <CatalogSearch controller={catalog} onRecommendations={() => navigate("recomendaciones")} />}

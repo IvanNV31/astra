@@ -72,6 +72,16 @@ function sameSecret(a: string, b: string) {
   return diff === 0;
 }
 
+// Only browser push services may receive outgoing requests from the scheduled sender.
+export function validPushEndpoint(value: string): boolean {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password || url.port || url.hash) return false;
+    return url.hostname === "fcm.googleapis.com" || url.hostname === "updates.push.services.mozilla.com"
+      || url.hostname.endsWith(".push.apple.com") || url.hostname.endsWith(".notify.windows.com");
+  } catch { return false; }
+}
+
 export function createPushHandler(options: { backend: PushBackend; send: PushSender; secret?: string; now?: () => Date }) {
   return async (request: Request): Promise<Response> => {
     if (request.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405, headers });
@@ -82,11 +92,13 @@ export function createPushHandler(options: { backend: PushBackend; send: PushSen
     const result = { subscriptions: 0, sent: 0, skipped: 0, failed: 0, removed: 0 };
     for (const candidate of await options.backend.candidates()) {
       result.subscriptions++;
+      if (!validPushEndpoint(candidate.subscription.endpoint)) { await options.backend.remove(candidate.subscription.id); result.removed++; continue; }
       for (const message of planNotifications(candidate, now)) {
         // One claim per device subscription: every device gets each notice exactly once.
         const key = `${candidate.subscription.id}:${message.key}`;
         if (!await options.backend.claim(candidate.subscription.userId, key)) { result.skipped++; continue; }
-        const outcome = await options.send(candidate.subscription, message);
+        let outcome: "sent" | "gone" | "failed";
+        try { outcome = await options.send(candidate.subscription, message); } catch { outcome = "failed"; }
         if (outcome === "sent") result.sent++;
         else {
           await options.backend.release(candidate.subscription.userId, key);

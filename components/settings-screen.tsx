@@ -156,7 +156,7 @@ function ThemePicker({ value, onChange }: { value: ColorTheme; onChange: (value:
     <div className="astra-settings-toggle-label">{t("Tema de color")}</div>
     <div className="astra-settings-toggle-hint">{t("Elige la paleta de tu universo. Cada estrella incluye una versión clara y oscura.")}</div>
     <div role="group" aria-label={t("Tema de color")} className="astra-theme-picker">
-      {THEMES.map(option => <button key={option.value} type="button" aria-pressed={value === option.value} aria-label={`${option.name}, ${t(option.tag)}`}
+      {THEMES.map(option => <button key={option.value} type="button" aria-pressed={value === option.value}
         className="astra-pressable" onClick={() => onChange(option.value)}>
         <span className="astra-theme-orb" aria-hidden="true" style={{ background: COLOR_THEME_PREVIEWS[option.value].glow }} />
         <strong>{option.name}</strong><small>{t(option.tag)}</small>

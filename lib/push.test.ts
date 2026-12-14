@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPushHandler, dayIn, planNotifications, type PushCandidate } from "../supabase/functions/_shared/push-handler.ts";
+import { createPushHandler, dayIn, planNotifications, validPushEndpoint, type PushCandidate } from "../supabase/functions/_shared/push-handler.ts";
 
-const subscription = { id: "s1", userId: "u1", endpoint: "https://push.example/1", p256dh: "p".repeat(20), auth: "a".repeat(10),
+const subscription = { id: "s1", userId: "u1", endpoint: "https://fcm.googleapis.com/fcm/send/fixture", p256dh: "p".repeat(20), auth: "a".repeat(10),
   language: "es" as const, timeZone: "America/Mexico_City", premieres: true, episodes: true, lists: true };
 const candidate = (overrides: Partial<PushCandidate> = {}): PushCandidate => ({ subscription, invitations: [], titles: [{ id: "t1", name: "Serie", mediaType: "series", events: [
   { kind: "episode", date: "2026-12-13", airingAt: null, season: 2, episode: 4, name: null },
@@ -37,4 +37,19 @@ test("push handler requires the cron secret, sends once per device and drops exp
   assert.deepEqual(await (await call("cron-secret")).json(), { subscriptions: 1, sent: 0, skipped: 0, failed: 0, removed: 1 });
   assert.deepEqual(removed, ["s1"]); assert.equal(claimed.size, 0);
   assert.equal(sent.length, 2);
+});
+
+test("push endpoints cannot target local networks or arbitrary HTTPS servers", () => {
+  for (const endpoint of ["https://fcm.googleapis.com/fcm/send/device", "https://updates.push.services.mozilla.com/wpush/v2/device", "https://web.push.apple.com/device", "https://cloud.notify.windows.com/device"]) assert.equal(validPushEndpoint(endpoint), true);
+  for (const endpoint of ["https://127.0.0.1/private", "https://localhost/private", "https://fcm.googleapis.com.attacker.test/a", "https://attacker.test/a", "https://user@fcm.googleapis.com/a", "https://fcm.googleapis.com:8443/a", "http://fcm.googleapis.com/a"]) assert.equal(validPushEndpoint(endpoint), false);
+});
+test("an unexpected push transport exception releases its claim and allows retry", async () => {
+  let released = 0;
+  const handler = createPushHandler({ secret: "fixture", now: () => now,
+    backend: { candidates: async () => [candidate()], claim: async () => true, release: async () => { released++; }, remove: async () => {} },
+    send: async () => { throw new Error("transport failed"); } });
+  const response = await handler(new Request("https://example.test", { method: "POST", headers: { "x-astra-cron": "fixture" } }));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).failed, 2);
+  assert.equal(released, 2);
 });

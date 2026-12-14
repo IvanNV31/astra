@@ -20,6 +20,7 @@ revoke all on public.episode_ratings from public, anon;
 grant select, delete on public.episode_ratings to authenticated;
 grant insert (user_id, title_id, season_id, episode_number, score), update (score)
   on public.episode_ratings to authenticated;
+grant all on public.episode_ratings to service_role;
 create policy episode_ratings_own on public.episode_ratings for all to authenticated
 using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
@@ -31,6 +32,8 @@ declare
   mean numeric;
 begin
   if actor is null then raise exception 'Authentication required' using errcode = '42501'; end if;
+  -- Serialize concurrent episode changes before deriving this account's season mean.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(actor::text || ':' || p_title::text || ':' || p_season::text, 0));
   if p_score is null then
     delete from public.episode_ratings where user_id = actor and title_id = p_title
       and season_id = p_season and episode_number = p_episode;

@@ -58,3 +58,8 @@
 .astra-inbox-art { flex: 0 0 38px; width: 38px; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 6px; background: var(--poster-a); }
 .astra-inbox-item strong { display: block; font-size: 14px; }
 .astra-inbox-item small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+
+/* Keep the final action above the fixed navigation when focused or scrolled into view. */
+.astra-settings-menu .px-slogout { scroll-margin-bottom: calc(var(--astra-tab-height) + var(--astra-tab-bottom) + 28px); }
+
+.astra-settings-menu .px-slogout { color: var(--accent); font-size: .9375rem; font-weight: 800; line-height: 1; }

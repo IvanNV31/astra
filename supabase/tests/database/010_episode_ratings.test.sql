@@ -7,6 +7,7 @@ insert into auth.users(id, raw_user_meta_data) values
  ('00000000-0000-0000-0000-000000000582', '{"username":"episode_b"}');
 select lives_ok($$select register_catalog_title('{"provider":"tmdb","externalId":"58001","mediaType":"series","name":"Series","genres":[],"seasons":[{"externalId":"58101","number":1,"name":"Season 1","episodeCount":3}]}'::jsonb)$$, 'Series registered');
 select ok(not has_function_privilege('anon','public.set_episode_rating(uuid,uuid,integer,numeric)','execute'),'Anonymous episode RPC is forbidden');
+select ok(has_table_privilege('service_role','public.episode_ratings','select,insert,update,delete'),'Backend can administer episode ratings');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000581',true);
 select lives_ok($$select set_episode_rating((select id from titles where external_id='58001'),(select id from title_seasons where external_id='58101'),1,4)$$,'Episode can be rated');

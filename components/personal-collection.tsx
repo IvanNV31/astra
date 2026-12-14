@@ -24,6 +24,32 @@ export function PersonalCollectionProvider({ userId, children }: { userId: strin
   }, 3, catalogLanguageNow));
   useEffect(() => { void controller.refresh(); return () => controller.dispose(); }, [controller]);
   useEffect(() => () => schedules.dispose(), [schedules]);
+  useEffect(() => {
+    const client = getSupabaseClient();
+    if (!client) return;
+    let active = true, timer: ReturnType<typeof setTimeout> | null = null;
+    const changed = () => {
+      if (!active) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => { if (active) void controller.refreshIfReady(); }, 150);
+    };
+    const channel = client.channel("collection:" + userId + ":" + crypto.randomUUID(), { config: { postgres_changes_options: { wait: true } } })
+      .on("postgres_changes", { event: "*", schema: "public", table: "list_updates" }, changed)
+      .subscribe(status => { if (status === "SUBSCRIBED") changed(); });
+    const visible = () => { if (document.visibilityState === "visible") changed(); };
+    // Revoked access and new invitations may suppress an RLS-filtered invalidation.
+    const poll = setInterval(() => {
+      if (document.visibilityState === "visible" && /^#lista(?:s|\/)/.test(window.location.hash)) changed();
+    }, 5000);
+    window.addEventListener("online", changed); window.addEventListener("focus", changed);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      active = false; if (timer) clearTimeout(timer); clearInterval(poll);
+      void client.removeChannel(channel);
+      window.removeEventListener("online", changed); window.removeEventListener("focus", changed);
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, [controller, userId]);
   return <PersonalContext.Provider value={controller}><ScheduleContext.Provider value={schedules}>{children}</ScheduleContext.Provider></PersonalContext.Provider>;
 }
 /** Agenda de episodios y estrenos reales de los títulos que sigue esta cuenta (AST-044). */

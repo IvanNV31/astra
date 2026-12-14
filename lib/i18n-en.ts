@@ -366,7 +366,7 @@ export const EN: Record<string, string> = {
   "No pudimos consultar las recomendaciones.": "We couldn't get recommendations.",
   "No pudimos crear la cuenta. Comprueba tu conexión e inténtalo de nuevo.": "We couldn't create the account. Check your connection and try again.",
   "No pudimos generar recomendaciones. Comprueba tu conexión y vuelve a intentarlo.": "We couldn't generate recommendations. Check your connection and try again.",
-  "No pudimos guardar el cambio. Lo hemos deshecho; inténtalo de nuevo.": "We couldn't save the change. We undid it; try again.",
+  "No pudimos confirmar el cambio. Reintenta para ver su estado guardado.": "We couldn't confirm the change. Retry to see its saved state.",
   "No pudimos guardar tus preferencias de notificaciones. Inténtalo de nuevo.": "We couldn't save your notification preferences. Try again.",
   "No pudimos iniciar la sesión.": "We couldn't sign you in.",
   "No pudimos seleccionar este título. Comprueba tu conexión e inténtalo de nuevo.": "We couldn't select this title. Check your connection and try again.",

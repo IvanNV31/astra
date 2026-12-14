@@ -68,7 +68,7 @@ AST-058 añade dos migraciones y la función `notifications`. No están aplicada
 - `20261213000100_episode_ratings.sql`: tabla `episode_ratings` con RLS propia y RPC `set_episode_rating`. La nota de la temporada en `ratings` pasa a ser la media de sus episodios redondeada a media estrella; al quitar el último episodio se borra la nota de esa temporada.
 - `20261213000200_push_notifications.sql`: `push_subscriptions`, `push_deliveries` (deduplicación), `save_push_subscription` y `push_candidates()`, ejecutable solo por `service_role`.
 
-`lib/database.types.ts` se editó a mano para estas tablas y funciones porque no había Docker en la máquina del agente. Regenerarlo con la pila local (`npm run db:types`) antes de integrar.
+Los tipos añadidos inicialmente a mano se regeneraron desde la pila local aislada y coincidieron con `lib/database.types.ts`. Las migraciones corregidas pasaron 315 aserciones SQL y diez casos de concurrencia, además de los recorridos reales locales de episodios. [Correcciones y evidencia de integración](../docs/qa/ast-058-integracion.md).
 
 | Variable | Dónde | Uso |
 |---|---|---|

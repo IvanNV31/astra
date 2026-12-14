@@ -29,6 +29,7 @@ export async function qualityCatalog(page: Page, titles: QualityTitle[]) {
     expect(route.request().headers().authorization).toMatch(/^Bearer /);
     const match = titles.find(row => row.item.externalId === request.id && row.item.mediaType === request.mediaType);
     const data = request.action === "detail" ? { action: "detail", ...match }
+      : request.action === "season" ? { action: "season", id: request.id, season: request.season, episodes: [1, 2, 3].map(number => ({ number, name: "Episodio QA " + number, airDate: "2026-01-01", overview: "Episodio de prueba del proveedor controlado." })) }
       : request.action === "schedule" ? { action: "schedule", id: request.id, status: null,
         events: match?.item.mediaType === "series" ? [{ kind: "episode", date: futureDay(), airingAt: null, season: 2, episode: 1, name: "Capítulo de aceptación" }] : [] }
       : { action: request.action, page: request.page, hasNextPage: false, items: titles.filter(row => row.item.mediaType === request.mediaType
