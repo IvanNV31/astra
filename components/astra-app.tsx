@@ -7,6 +7,8 @@ import { activateAccount, clearPrivateState } from "@/lib/demo-store";
 import { getSupabaseClient } from "@/lib/supabase-client";
 import { register } from "@/lib/registration";
 import { PersonalCollectionProvider } from "./personal-collection";
+import { forgetCollectionCache } from "@/lib/personal-collection";
+import { clearCatalogCache } from "@/lib/catalog-client";
 import { OwnProfileProvider } from "./profile-editor";
 import AstraWireframe from "./astra-wireframe";
 import { ProfileError } from "./account-profile";
@@ -38,6 +40,8 @@ export default function AstraApp() {
     } }));
   const auth = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getServerSnapshot);
   useEffect(() => controller.start(), [controller]);
+  // La colección guardada en el dispositivo solo vive mientras hay sesión.
+  useEffect(() => { if (auth.status === "signed-out") { forgetCollectionCache(); clearCatalogCache(); } }, [auth.status]);
   useEffect(() => {
     const hash = new URLSearchParams(window.location.hash.slice(1));
     if (hash.has("error") || hash.has("error_description")) {

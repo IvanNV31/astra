@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useT } from "./i18n";
 
 export function Modal({ title, children, onClose, wide = false }: { title: string; children: ReactNode; onClose: () => void; wide?: boolean }) {
@@ -47,8 +47,11 @@ export function Modal({ title, children, onClose, wide = false }: { title: strin
 export function LoadingState({ label, cards = 0, className = "" }: { label?: string; cards?: number; className?: string }) {
   const { t } = useT();
   label ??= t("Cargando…");
-  return <div className={`loading-state ${className}`} role="status" aria-live="polite">
-    <span className={cards > 0 ? "sr-only" : "loading-label"}>{cards === 0 && <span className="astra-spinner" aria-hidden="true" />}{label}</span>
+  // Como Astra original: sin texto visible. El spinner (o el esqueleto de tarjetas) ocupa el espacio
+  // de lo que llega, y la etiqueta solo la anuncian los lectores de pantalla.
+  return <div className={`loading-state ${className}`} role="status" aria-live="polite" aria-busy="true">
+    <span className="sr-only">{label}</span>
+    {cards === 0 && <span className="astra-loading-block"><span className="astra-spinner" style={{ "--spinner-size": "22px" } as CSSProperties} aria-hidden="true" /></span>}
     {cards > 0 && <section className="astra-grid astra-skeleton-grid" aria-hidden="true">{Array.from({ length: cards }, (_, index) => <div key={index} className="astra-skeleton-card">
       <div className="astra-skeleton" style={{ borderRadius: 12, aspectRatio: "2 / 3", width: "100%" }} />
       <div className="astra-skeleton" style={{ borderRadius: 12, height: 14, marginTop: 12, width: "80%" }} />

@@ -116,3 +116,61 @@ test("a saved notice waits for the last queued rating to reach the server", asyn
   assert.equal(controller.getSnapshot().notice, "Nota guardada");
   controller.dispose();
 });
+
+test("the last confirmed collection opens instantly from this device and is forgotten on sign-out", async () => {
+  const { PersonalCollectionController, forgetCollectionCache } = await import("./personal-collection.ts");
+  const store = new Map<string, string>();
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
+    getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, value); },
+    removeItem: (key: string) => { store.delete(key); }, key: (index: number) => [...store.keys()][index] ?? null, get length() { return store.size; } } });
+  try {
+    const rows = { titles: [], ratings: [{ title_id: "t1", season_id: null, score: 4, user_id: "u1", id: "r1", updated_at: "2026-12-13T00:00:00Z" }], episodes: [], states: [], favorites: [], memberships: [], lists: [], items: [], invitations: [], members: [] };
+    store.set("astra-collection-cache-v1:u1", JSON.stringify({ userId: "u1", ...rows }));
+    store.set("astra-collection-cache-v1:u2", JSON.stringify({ userId: "someone-else", ...rows }));
+    const client = {} as never;
+    const own = new PersonalCollectionController("u1", client).getSnapshot();
+    assert.equal(own.status, "ready");
+    assert.equal(own.ratings.length, 1);
+    // A cache whose content belongs to another account is ignored.
+    assert.equal(new PersonalCollectionController("u2", client).getSnapshot().status, "loading");
+    store.set("astra-collection-cache-v1:u3", "{broken");
+    assert.equal(new PersonalCollectionController("u3", client).getSnapshot().status, "loading");
+    store.set("unrelated", "keep");
+    forgetCollectionCache();
+    assert.deepEqual([...store.keys()], ["unrelated"]);
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "localStorage", previous); else delete (globalThis as { localStorage?: unknown }).localStorage;
+  }
+});
+
+
+test("device cache never stores a rating that is still waiting for the server", async () => {
+  const store = new Map<string, string>();
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => { store.set(key, value); },
+  } });
+  let release!: (value: { error: unknown }) => void;
+  const h = transport(async () => ({ data: { session: { user: { id: "account-a" }, access_token: "fixture" } }, error: null }),
+    () => new Promise(resolve => { release = resolve; }));
+  const controller = new PersonalCollectionController("account-a", h.client);
+  let pending: Promise<boolean> | undefined;
+  try {
+    await controller.refresh();
+    await new Promise(resolve => setTimeout(resolve, 450));
+    const confirmed = store.get("astra-collection-cache-v1:account-a");
+    assert.ok(confirmed);
+    pending = controller.rate("title", null, 5);
+    await new Promise(resolve => setTimeout(resolve, 450));
+    assert.equal(controller.getSnapshot().ratings[0]?.score, 5);
+    assert.equal(store.get("astra-collection-cache-v1:account-a"), confirmed);
+  } finally {
+    release?.({ error: { message: "write rejected" } });
+    await pending;
+    controller.dispose();
+    if (previous) Object.defineProperty(globalThis, "localStorage", previous);
+    else delete (globalThis as { localStorage?: unknown }).localStorage;
+  }
+});

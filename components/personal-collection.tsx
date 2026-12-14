@@ -8,6 +8,8 @@ import { CatalogInformation } from "./catalog-search";
 import { ListDetail, ListsHub } from "./lists-screen";
 import { TitleCardScreen } from "./title-card-grid";
 import { EmptyState, LoadingState, Modal } from "./ui";
+import { Check, X } from "lucide-react";
+import { createPortal } from "react-dom";
 import { HomeDashboard } from "./home-dashboard";
 import { ListAccessDialog, ListTitleSearch, PendingInvitations, type DraftTitle } from "./list-tools";
 import { useT } from "./i18n";
@@ -75,8 +77,34 @@ export function usePersonalCollection() {
 export function PersonalFeedback() {
   const { controller, state } = usePersonalCollection();
   const { t } = useT();
-  return <>{state.error && <div className="catalog-errors"><p role="alert">{t(state.error)}</p>{state.status === "error" && <button type="button" disabled={state.busy} onClick={() => void controller.refresh()}>{t("Reintentar colección")}</button>}</div>}
-    {state.notice && <p className="personal-notice" role="status">{t(state.notice)}</p>}</>;
+  return state.error ? <div className="catalog-errors"><p role="alert">{t(state.error)}</p>{state.status === "error" && <button type="button" disabled={state.busy} onClick={() => void controller.refresh()}>{t("Reintentar colección")}</button>}</div> : null;
+}
+// Un formulario puede cerrarse al guardar o abrir otra hoja mientras el aviso sigue activo.
+// Seguir el diálogo actual evita dejar el aviso dentro de un nodo cerrado o desmontado.
+function noticeHost() {
+  const dialogs = document.querySelectorAll<HTMLDialogElement>("dialog[open]");
+  return dialogs[dialogs.length - 1] ?? document.body;
+}
+function subscribeNoticeHost(notify: () => void) {
+  const observer = new MutationObserver(notify);
+  observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["open"] });
+  return () => observer.disconnect();
+}
+const serverNoticeHost = () => null;
+/** Aviso de éxito único para toda la app; desaparece a los 3 s, como el toast de Astra original. */
+export function PersonalNoticeToast() {
+  const { controller, state } = usePersonalCollection();
+  const { t } = useT();
+  const notice = state.notice;
+  const host = useSyncExternalStore(subscribeNoticeHost, noticeHost, serverNoticeHost);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => controller.dismissNotice(notice), 3000);
+    return () => clearTimeout(timer);
+  }, [controller, notice]);
+  if (!notice || !host) return null;
+  return createPortal(<div className="toast astra-notice-toast" role="status"><Check size={16} aria-hidden="true" /><span>{t(notice)}</span>
+    <button type="button" onClick={() => controller.dismissNotice()} aria-label={t("Cerrar aviso")}><X size={15} aria-hidden="true" /></button></div>, host);
 }
 export const followedTitles = (state: ReturnType<PersonalCollectionController["getSnapshot"]>) =>
   new Set(state.states.filter(row => row.is_following).map(row => row.title_id));

@@ -836,3 +836,8 @@ select.astra-select:focus-visible {
     gap: 13px !important;
   }
 }
+
+/* Títulos y <main> reciben el foco por programa al cambiar de pantalla, para que el lector de pantalla
+   anuncie dónde está. No son controles: sin contorno, como en Astra original. Los botones y campos
+   conservan su anillo de foco con teclado. */
+html :is(h1, h2, h3, main)[tabindex="-1"]:is(:focus, :focus-visible) { outline: none !important; box-shadow: none; }
