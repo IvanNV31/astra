@@ -29,7 +29,7 @@ async function login(page: Page, account = "A") {
   await fillSignIn(page, process.env[`ASTRA_AUTH_${account}_EMAIL`]!, process.env[`ASTRA_AUTH_${account}_PASSWORD`]!);
   await expect(tabBar(page)).toBeVisible();
   await navigate(page, "Descubrir");
-  await page.getByRole("button", { name: "Recomendaciones", exact: true }).click();
+  await page.getByRole("button", { name: /^Recomendaciones para ti/ }).click();
   await expect(page.getByRole("heading", { name: "Recomendaciones", exact: true })).toBeVisible();
 }
 function payload(index = 3) {
