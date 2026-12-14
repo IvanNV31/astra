@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { CatalogSearchController } from "@/lib/catalog-search";
 import { CatalogRequestError, catalogTitleKey, requestCatalog, type CatalogTitle } from "@/lib/catalog-client";
 import { RecommendationError, requestRecommendations, type RecommendationResponse } from "@/lib/recommendations";
 import { getSupabaseClient } from "@/lib/supabase-client";
-import { EmptyState, LoadingState, PosterFill } from "./ui";
+import { BackButton, EmptyState, LoadingState, PosterFill } from "./ui";
 import { SearchBar } from "./search-bar";
 import { PersonalFeedback, usePersonalCollection } from "./personal-collection";
 import { useT } from "./i18n";
@@ -208,7 +208,7 @@ export function CatalogSearch({ controller, onRecommendations, selection }: {
   </section>;
 }
 
-/** AST-015: explicit generation; no fabricated fallback when the LLM fails. */
+/** AST-015/058: se genera al abrir; sin recomendaciones inventadas si falla el LLM. */
 export function CatalogRecommendations({ onBack }: { onBack: () => void }) {
   const { state: collection } = usePersonalCollection();
   const { t } = useT();
@@ -249,31 +249,56 @@ export function CatalogRecommendations({ onBack }: { onBack: () => void }) {
       }
     } finally { if (!abort.signal.aborted) { pending.current = null; setBusy(false); } }
   }
-  return <section aria-label={t("Recomendaciones")}>
-    <div className="astra-screen-head"><div>
-      <button type="button" onClick={onBack} className="astra-pressable astra-back-pill">{t("Volver a Descubrir")}</button>
-      <h1 className="astra-screen-title" tabIndex={-1}>{t("Recomendaciones")}</h1>
-      <p className="astra-screen-sub">{t(basic ? "Títulos seleccionados por afinidad de tipo y género con tus notas." : "Una selección basada en tus notas, con IA mientras haya cuota gratuita disponible.")}</p>
-    </div></div>
+  // Al abrir la pantalla se genera la primera selección: no hace falta pulsar nada.
+  const ready = collection.status === "ready" && !insufficient;
+  const started = useRef(false);
+  useEffect(() => {
+    if (!ready || started.current) return;
+    // La marca se pone al disparar, así un montaje doble de desarrollo no deja la pantalla sin generar.
+    const frame = requestAnimationFrame(() => { started.current = true; void generate(); });
+    return () => cancelAnimationFrame(frame);
+  }, [ready]);
+  const retryLabel = seconds > 0 ? t("Reintentar en {seconds} s", { seconds }) : t("Reintentar recomendaciones");
+  return <section aria-label={t("Recomendaciones")} className="astra-reco">
+    <BackButton label={t("Volver a Descubrir")} onClick={onBack} />
+    <header className="astra-reco-head">
+      <div>
+        <h1 className="astra-screen-title" tabIndex={-1}>{t("Recomendaciones para ti")}</h1>
+        <p className="astra-screen-sub">{rated.size >= 3 ? t("Basadas en tus {count} títulos puntuados", { count: rated.size }) : t("Puntúa al menos 3 títulos para recibir recomendaciones personales.")}</p>
+      </div>
+      {ready && !error && <button type="button" className="astra-pressable astra-reco-again" disabled={busy || !result}
+        aria-busy={busy} onClick={() => void generate(true)}>
+        {busy ? <span className="astra-spinner" style={{ "--spinner-size": "15px" } as CSSProperties} aria-hidden="true" />
+          : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 5v6h-6" /></svg>}
+        {t("Otra selección")}</button>}
+    </header>
     <PersonalFeedback />
-    {collection.status === "loading" && <LoadingState label={t("Cargando tus notas…")} />}
+    {collection.status === "loading" && <LoadingState label={t("Cargando tus notas…")} cards={6} />}
     {insufficient && <EmptyState title={t("Aún faltan notas")} text={t("Puntúa al menos 3 títulos para recibir recomendaciones personales.")}
       action={<button type="button" className="astra-pressable astra-back-pill" onClick={onBack}>{t("Explorar el catálogo")}</button>} />}
-    {collection.status === "ready" && !insufficient && <>
-      <p className="catalog-attribution">{t("Con IA se envían títulos, géneros y notas a Google Gemini, sin tu nombre, correo ni @usuario. En su plan gratuito, Google puede usarlos para mejorar sus productos.")}</p>
-      <button type="button" className="astra-pressable astra-back-pill" disabled={busy || seconds > 0 || error?.code === "unauthorized"}
-        onClick={() => void generate(!!result && !error)}>
-        {busy ? t("Generando recomendaciones…") : error ? seconds > 0 ? t("Reintentar en {seconds} s", { seconds }) : t("Reintentar recomendaciones") : t(result ? "Otra selección" : "Generar recomendaciones")}</button>
+    {ready && <>
+      {/* Un único aviso sobre cómo se hizo la selección. */}
+      {result && !busy && (basic
+        ? <p role="status" className="astra-ai-note" data-mode="basic">{t(result.data.fallbackReason === "quota_exhausted"
+          ? "Se agotó la cuota gratuita de IA. Mostramos recomendaciones normales, sin IA."
+          : "La IA no está disponible. Mostramos recomendaciones normales, sin IA.")}</p>
+        : !!candidates.length && <details className="astra-ai-note">
+          <summary><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5Z" /></svg>
+            {t("Hecho con IA a partir de tus notas · puede contener errores")}</summary>
+          <p>{t("Con IA se envían títulos, géneros y notas a Google Gemini, sin tu nombre, correo ni @usuario. En su plan gratuito, Google puede usarlos para mejorar sus productos.")}</p>
+        </details>)}
       {busy && <LoadingState label={t("Buscando y explicando recomendaciones…")} cards={6} />}
-      {error && <div className="catalog-errors"><p role="alert">{t(error.message)}</p></div>}
-      {basic && <p role="status" className="personal-notice">{t(result?.data.fallbackReason === "quota_exhausted"
-        ? "Se agotó la cuota gratuita de IA. Mostramos recomendaciones normales, sin IA."
-        : "La IA no está disponible. Mostramos recomendaciones normales, sin IA.")}</p>}
-      {!!candidates.length && <><p role="status">{t(candidates.length === 1 ? "1 recomendación personal" : "{count} recomendaciones personales", { count: candidates.length })}</p>
+      {error && <div className="astra-reco-error" role="alert">
+        <p>{t(error.message)}</p>
+        <button type="button" className="astra-pressable astra-reco-again" disabled={busy || seconds > 0 || error.code === "unauthorized"}
+          onClick={() => void generate(!!result)}>{retryLabel}</button>
+      </div>}
+      {!!candidates.length && !busy && <>
+        <p role="status" className="sr-only">{t(candidates.length === 1 ? "1 recomendación personal" : "{count} recomendaciones personales", { count: candidates.length })}</p>
         <CatalogGrid items={candidates.map(row => row.item)} explanations={new Map(candidates.map(row => [catalogTitleKey(row.item), row]))}
           onOpen={setSelected} label={t(basic ? "Recomendaciones normales" : "Recomendaciones personales")} />
-        <p className="catalog-attribution">{t(basic ? "Esta selección usa reglas de tipo y género, sin generar explicaciones con IA." : "Las explicaciones de IA pueden contener errores.")} {t("Las notas de referencia son tus notas reales.")}</p></>}
-      {result && result.data.status !== "insufficient_history" && !candidates.length && <EmptyState title={t("Sin candidatos nuevos en esta selección")} text={t("Solicita otra selección o explora el catálogo.")} />}
+      </>}
+      {result && !busy && result.data.status !== "insufficient_history" && !candidates.length && <EmptyState title={t("Sin candidatos nuevos en esta selección")} text={t("Solicita otra selección o explora el catálogo.")} />}
     </>}
     <p className="catalog-attribution">{t(ATTRIBUTION)}</p>
     {selected && <CatalogInformation key={catalogTitleKey(selected)} item={selected} onClose={() => setSelected(null)} />}

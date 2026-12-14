@@ -30,7 +30,7 @@ async function login(page: Page, account = "A") {
   await expect(tabBar(page)).toBeVisible();
   await navigate(page, "Descubrir");
   await page.getByRole("button", { name: /^Recomendaciones para ti/ }).click();
-  await expect(page.getByRole("heading", { name: "Recomendaciones", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Recomendaciones para ti", exact: true })).toBeVisible();
 }
 function payload(index = 3) {
   return { data: { status: "ready", mode: "ai", items: [{ item: fixtures[index].item, explanation: "Comparte el drama de las historias que más te gustaron.", basedOn: [{ name: fixtures[2].item.name, score: 5 }] }] } };
@@ -52,8 +52,9 @@ test("personal recommendations explain real references, open details, save, rege
     await route.fulfill({ json: { data: { action: "detail", ...match }, meta: { provider: "tmdb", language: "es-ES", cache: "hit", expiresAt: "2026-12-10T00:00:00Z" } } });
   });
   await login(page);
-  expect(calls).toEqual([]);
-  await page.getByRole("button", { name: "Generar recomendaciones", exact: true }).click();
+  // Abrir la pantalla genera la primera selección sin pulsar nada; solo una vez.
+  await expect.poll(() => calls).toEqual([1]);
+  await expect(page.getByRole("button", { name: "Generar recomendaciones", exact: true })).toHaveCount(0);
   await expect(page.getByText("Comparte el drama de las historias que más te gustaron.", { exact: true })).toBeVisible();
   await expect(page.getByText(/Basada en «Recomendación QA 2» \(5\/5\)/)).toBeVisible();
   const open = page.getByRole("button", { name: "Ver información de Recomendación QA 3", exact: true });
@@ -83,7 +84,7 @@ test("timeout, unavailable, invalid results, quota and empty states offer explic
     return route.fulfill({ status: mode === "request_rate_limited" ? 429 : 503,
       json: { error: { code: mode, message: "private diagnostic must not be shown", retryAfter: mode === "request_rate_limited" ? 2 : 0 } } });
   });
-  await login(page); await page.getByRole("button", { name: "Generar recomendaciones", exact: true }).click();
+  await login(page);
   await expect(page.getByRole("region", { name: "Recomendaciones", exact: true }).getByRole("alert")).toContainText("tardaron demasiado");
   for (const [next, text] of [["llm_not_configured", "no están disponibles"], ["invalid", "validar"], ["request_rate_limited", "muchas recomendaciones"]]) {
     mode = next; await page.getByRole("button", { name: "Reintentar recomendaciones", exact: true }).click();
@@ -109,7 +110,7 @@ test("exhausted free quota switches to normal recommendations with details, savi
     const match = fixtures.find(row => row.item.externalId === request.id)!;
     await route.fulfill({ json: { data: { action: "detail", ...match }, meta: { provider: "tmdb", language: "es-ES", cache: "hit", expiresAt: "2026-12-10T00:00:00Z" } } });
   });
-  await login(page); await page.getByRole("button", { name: "Generar recomendaciones", exact: true }).click();
+  await login(page);
   const section = page.getByRole("region", { name: "Recomendaciones", exact: true });
   await expect(section.getByText("Se agotó la cuota gratuita de IA. Mostramos recomendaciones normales, sin IA.", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Recomendaciones normales", exact: true })).toBeVisible();

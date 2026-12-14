@@ -10,6 +10,7 @@ import { runThemeWipe, type ThemePoint } from "@/lib/theme-wipe";
 import { LanguageToggle, useDevicePreferences, useT } from "./i18n";
 import { InstallGuide } from "./install-guide";
 import { ProfileForm } from "./profile-editor";
+import { BackButton } from "./ui";
 
 // Opciones con la estructura del Astra original: grupos de filas que abren subpantallas
 // (notificaciones, apariencia, idioma, accesibilidad, instalación) y el cierre de sesión al final.
@@ -50,12 +51,7 @@ const Divider = () => <div className="astra-option-divider" />;
 function Card({ label, children }: { label?: string; children: ReactNode }) {
   return <section className="astra-option-card">{label && <div className="px-optlabel astra-option-label">{label}</div>}{children}</section>;
 }
-function BackPill({ label, onClick }: { label: string; onClick: () => void }) {
-  return <button type="button" className="astra-pressable astra-back-pill" onClick={onClick}>
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-    {label}
-  </button>;
-}
+const BackPill = BackButton;
 
 // Preferencias de notificaciones del dispositivo (localStorage), como estado externo.
 const notificationListeners = new Set<() => void>();
