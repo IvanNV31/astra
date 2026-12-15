@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { requestCatalog, type CatalogTitle } from "@/lib/catalog-client";
+import { peekCatalog, requestCatalog, type CatalogTitle } from "@/lib/catalog-client";
 import type { CatalogEpisode, CatalogRegistration } from "@/supabase/functions/_shared/catalog-contract";
 import { seasonAverage, titleAverage } from "@/lib/personal-collection";
 import { getSupabaseClient } from "@/lib/supabase-client";
@@ -16,7 +16,7 @@ type Season = CatalogRegistration["seasons"][number];
 type EpisodesState = { status: "loading" } | { status: "ready"; episodes: CatalogEpisode[] } | { status: "error" };
 const episodeCache = new Map<string, Promise<CatalogEpisode[]>>();
 
-function loadEpisodes(title: CatalogTitle, season: Season, language: "es-ES" | "en-US"): Promise<CatalogEpisode[]> {
+export function loadEpisodes(title: CatalogTitle, season: Season, language: "es-ES" | "en-US"): Promise<CatalogEpisode[]> {
   // AniList no publica episodios por temporada: se numeran a partir del total de la entrega.
   if (title.provider !== "tmdb" || season.number == null) {
     const count = Math.min(season.episodeCount ?? title.episodeCount ?? 0, 2000);
@@ -34,8 +34,15 @@ function loadEpisodes(title: CatalogTitle, season: Season, language: "es-ES" | "
   return promise;
 }
 
+/** Episodios ya guardados en el dispositivo, para abrir la temporada sin esqueleto. */
+export function knownEpisodes(title: CatalogTitle, season: Season, language: "es-ES" | "en-US"): CatalogEpisode[] | null {
+  if (title.provider !== "tmdb" || season.number == null) return null;
+  const value = peekCatalog({ action: "season", provider: "tmdb", mediaType: "series", id: title.externalId, season: season.number, language });
+  return value?.data.action === "season" ? value.data.episodes : null;
+}
+
 const todayIso = () => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`; };
-const daysUntil = (iso: string) => Math.round((Date.parse(`${iso}T00:00:00`) - Date.parse(`${todayIso()}T00:00:00`)) / 86400000);
+export const daysUntil = (iso: string) => Math.round((Date.parse(`${iso}T00:00:00`) - Date.parse(`${todayIso()}T00:00:00`)) / 86400000);
 
 export function RatingCard({ value, caption, label, disabled, onPick }: { value: number | null; caption: string; label?: string; disabled?: boolean; onPick?: (value: number) => void }) {
   const { locale } = useT();
@@ -116,7 +123,13 @@ export function SeriesRatingsPanel({ title, registration, disabled }: { title: C
               <StarRow value={value ?? 0} size={24} label={t("Nota: {name}", { name: seasonName(season) })} disabled={disabled}
                 onPick={ratedEpisodes.length ? undefined : next => rateSeason(season, next)} />
             </div>
-            <button type="button" className="astra-episode-toggle astra-pressable" aria-expanded={open} onClick={() => setExpanded(open ? null : season.id)}>
+            <button type="button" className="astra-episode-toggle astra-pressable" aria-expanded={open} onClick={() => {
+              if (!open && episodes[season.id]?.status !== "ready") {
+                const known = knownEpisodes(title, season, catalogLanguage);
+                if (known) setEpisodes(previous => ({ ...previous, [season.id]: { status: "ready", episodes: known } }));
+              }
+              setExpanded(open ? null : season.id);
+            }}>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
               {t(open ? "Ocultar episodios" : "Mostrar episodios")}
             </button>

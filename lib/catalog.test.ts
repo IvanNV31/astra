@@ -306,3 +306,34 @@ test("catalog responses are reused in memory and identical requests share one ca
   await assert.rejects(requestCatalog(client as never, request, controller.signal), { name: "AbortError" });
   clearCatalogCache();
 });
+
+test("public catalog answers survive a reload on this device and sign-out forgets them", async () => {
+  const data = new Map<string, string>();
+  const storage = { get length() { return data.size; }, key: (index: number) => [...data.keys()][index] ?? null, getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => { data.set(key, value); }, removeItem: (key: string) => { data.delete(key); } };
+  Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true });
+  try {
+    const item = { provider: "tmdb", mediaType: "movie", externalId: "88", name: "Persistida", originalName: null, overview: null, posterUrl: null, backdropUrl: null, releaseDate: null, year: null,
+      genres: [], providerScore: null, providerVoteCount: null, status: null, episodeCount: null, seasonCount: null, runtimeMinutes: null, seasons: [], sourceUrl: "https://www.themoviedb.org/movie/88" };
+    let calls = 0;
+    const client = { functions: { invoke: async () => { calls++;
+      return { data: { data: { action: "detail", item }, meta: { provider: "tmdb", language: "es-ES", cache: "miss", expiresAt: "2026-12-14T00:00:00Z" } }, error: null }; } } };
+    const detail = { action: "detail", provider: "tmdb", mediaType: "movie", id: "88", language: "es-ES" } satisfies CatalogRequest;
+    const search = { action: "search", provider: "tmdb", mediaType: "movie", query: "privada", page: 1, language: "es-ES" } satisfies CatalogRequest;
+    // Each query string loads a fresh module, like a new page load.
+    type Client = typeof import("./catalog-client.ts");
+    const fresh = (tag: string) => import(`./catalog-client.ts?${tag}`) as Promise<Client>;
+    const first = await fresh("first");
+    await first.requestCatalog(client as never, detail);
+    await first.requestCatalog(client as never, search).catch(() => undefined);
+    await new Promise(resolve => setTimeout(resolve, 900));
+    const saved = data.get("astra-catalog-cache-v1") ?? "";
+    assert.match(saved, /Persistida/); assert.doesNotMatch(saved, /privada/);
+    // A new page load paints the known title at once and does not ask the provider again.
+    const reloaded = await fresh("reloaded");
+    assert.equal(reloaded.peekCatalog(detail)?.data.action, "detail");
+    calls = 0; await reloaded.requestCatalog(client as never, detail); assert.equal(calls, 0);
+    reloaded.clearCatalogCache();
+    assert.equal(data.has("astra-catalog-cache-v1"), false);
+  } finally { Reflect.deleteProperty(globalThis, "localStorage"); }
+});

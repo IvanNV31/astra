@@ -57,11 +57,11 @@ async function open(page: Page, type: number) {
 }
 // En móvil la valoración vive en su propia hoja sobre la ficha.
 const rateButton = (page: Page) => detail(page).getByRole("button", { name: /^Tu valoración:/ });
-const rateSheet = (page: Page) => page.locator("dialog.astra-sheet").filter({ has: page.locator(".astra-rate-sheet") });
+const rateSheet = (page: Page) => page.locator("dialog.astra-rs-dialog");
 async function ratings(page: Page) {
   if (desktopRail(page) || await rateSheet(page).isVisible()) return;
   await rateButton(page).click();
-  await expect(rateSheet(page).getByRole("region", { name: "Tu valoración" })).toBeVisible();
+  await expect(rateSheet(page).getByRole("heading", { level: 2 })).toBeVisible();
 }
 async function closeRatings(page: Page) {
   if (!await rateSheet(page).isVisible()) return;
@@ -76,6 +76,9 @@ async function close(page: Page) {
 }
 async function rate(page: Page, label: string, value: number, keepOpen = false) {
   await ratings(page);
+  // En la hoja móvil cada temporada se elige con su chip antes de puntuarla.
+  const chip = rateSheet(page).getByRole("group", { name: "Temporadas" }).getByRole("button", { name: label, exact: true });
+  if (!desktopRail(page) && await chip.count()) await chip.click();
   await pickStars(page.getByRole("slider", { name: `Nota: ${label}`, exact: true }), value);
   await expect(detail(page).getByRole("status").filter({ hasText: /Nota (guardada|quitada)/ })).toBeVisible();
   if (!keepOpen) await closeRatings(page);

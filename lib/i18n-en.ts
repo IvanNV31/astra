@@ -1,6 +1,13 @@
 // Inglés de Astra: la clave es el texto original en español (ver lib/i18n.ts).
 // Las claves deben coincidir exactamente con el texto pasado a t(); lib/i18n.test.ts lo comprueba.
 export const EN: Record<string, string> = {
+  "Nota de la serie": "Series rating",
+  "Media de tus episodios": "Averaged from your episodes",
+  "Puntúa la serie entera, o abajo episodio por episodio.": "Rate the whole series, or episode by episode below.",
+  "Puntúa abajo temporada por temporada.": "Rate it season by season below.",
+  "Media": "Average",
+  "Siguiente episodio": "Next episode",
+  "Hecho": "Done",
   "Hecho con IA a partir de tus notas · puede contener errores": "Made with AI from your ratings · may contain mistakes",
   "Recomendaciones para ti": "Recommended for you",
   "Basadas en tus {count} títulos puntuados": "Based on your {count} rated titles",
