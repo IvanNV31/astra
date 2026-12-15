@@ -33,14 +33,57 @@ function validEvent(value: unknown): value is CatalogScheduleEvent {
 // Como clientRequestCache del original: el catálogo es público, así que una ficha, temporada o búsqueda
 // ya consultada en esta pestaña se reutiliza al volver a ella, y dos pantallas que piden lo mismo a la
 // vez comparten la petición. Solo en memoria; nunca guarda datos personales ni errores.
-const CATALOG_TTL_MS: Record<CatalogRequest["action"], number> = { detail: 30 * 60_000, season: 30 * 60_000, schedule: 15 * 60_000, discover: 10 * 60_000, search: 5 * 60_000 };
-const catalogCache = new Map<string, { value: CatalogResponse; expiresAt: number }>();
+const CATALOG_TTL_MS: Record<CatalogRequest["action"], number> = { detail: 6 * 3_600_000, season: 6 * 3_600_000, schedule: 30 * 60_000, discover: 30 * 60_000, search: 5 * 60_000 };
+type CatalogEntry = { value: CatalogResponse; expiresAt: number };
+const catalogCache = new Map<string, CatalogEntry>();
 const catalogPending = new Map<string, Promise<CatalogResponse>>();
 const MAX_CATALOG_ENTRIES = 300;
-export function clearCatalogCache() { catalogCache.clear(); catalogPending.clear(); }
+// Las fichas, temporadas, horarios y Descubrir se guardan también en el dispositivo, para que
+// volver a abrir Astra no espere al catálogo. Las búsquedas libres quedan solo en memoria.
+const PERSISTED: ReadonlySet<CatalogRequest["action"]> = new Set(["detail", "season", "schedule", "discover"]);
+const STORAGE_KEY = "astra-catalog-cache-v1";
+const MAX_PERSISTED = 150;
+const MAX_STALE_MS = 7 * 86_400_000;
+const persistentStore = () => { try { return typeof localStorage === "undefined" ? null : localStorage; } catch { return null; } };
+let hydrated = false;
+let persistTimer: ReturnType<typeof setTimeout> | null = null;
+function hydrate() {
+  if (hydrated) return;
+  hydrated = true;
+  try {
+    const raw = persistentStore()?.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const now = Date.now();
+    for (const [key, entry] of JSON.parse(raw) as [string, CatalogEntry][]) {
+      if (typeof key === "string" && entry?.value?.data && typeof entry.expiresAt === "number" && entry.expiresAt + MAX_STALE_MS > now && !catalogCache.has(key)) catalogCache.set(key, entry);
+    }
+  } catch { /* Una caché dañada solo obliga a consultar de nuevo. */ }
+}
+function schedulePersist() {
+  if (persistTimer || !persistentStore()) return;
+  persistTimer = setTimeout(() => {
+    persistTimer = null;
+    const store = persistentStore(); if (!store) return;
+    const entries = [...catalogCache].filter(([key]) => PERSISTED.has((JSON.parse(key) as CatalogRequest).action)).slice(-MAX_PERSISTED);
+    try { store.setItem(STORAGE_KEY, JSON.stringify(entries)); }
+    catch { try { store.setItem(STORAGE_KEY, JSON.stringify(entries.slice(-Math.floor(MAX_PERSISTED / 3)))); } catch { /* Sin espacio: queda en memoria. */ } }
+  }, 800);
+  (persistTimer as unknown as { unref?: () => void }).unref?.();
+}
+export function clearCatalogCache() {
+  catalogCache.clear(); catalogPending.clear();
+  if (persistTimer) clearTimeout(persistTimer); persistTimer = null;
+  try { persistentStore()?.removeItem(STORAGE_KEY); } catch { /* nada que borrar */ }
+}
+/** Última respuesta conocida, aunque haya caducado: permite pintar al instante y actualizar después. */
+export function peekCatalog(request: CatalogRequest): CatalogResponse | null {
+  hydrate();
+  return catalogCache.get(JSON.stringify(request))?.value ?? null;
+}
 
 export async function requestCatalog(client: Pick<SupabaseClient, "functions">, request: CatalogRequest, signal?: AbortSignal): Promise<CatalogResponse> {
   if (signal?.aborted) throw new DOMException("Query cancelled", "AbortError");
+  hydrate();
   const key = JSON.stringify(request);
   const cached = catalogCache.get(key);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
@@ -49,6 +92,7 @@ export async function requestCatalog(client: Pick<SupabaseClient, "functions">, 
     shared = fetchCatalog(client, request).then(value => {
       catalogCache.delete(key); catalogCache.set(key, { value, expiresAt: Date.now() + CATALOG_TTL_MS[request.action] });
       if (catalogCache.size > MAX_CATALOG_ENTRIES) catalogCache.delete(catalogCache.keys().next().value!);
+      if (PERSISTED.has(request.action)) schedulePersist();
       return value;
     }).finally(() => catalogPending.delete(key));
     catalogPending.set(key, shared);

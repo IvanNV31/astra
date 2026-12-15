@@ -50,6 +50,12 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
     return requestCatalog(client, { ...request, language: catalogLanguageNow() }, signal);
   }));
   useEffect(() => () => catalog.dispose(), [catalog]);
+  // Descubrir se prepara en segundo plano al entrar, para que la pestaña abra ya con títulos.
+  useEffect(() => {
+    const warm = () => catalog.browseIfIdle();
+    if (typeof requestIdleCallback === "function") { const handle = requestIdleCallback(warm, { timeout: 2500 }); return () => cancelIdleCallback(handle); }
+    const timer = setTimeout(warm, 1200); return () => clearTimeout(timer);
+  }, [catalog]);
   const [listQuery, setListQuery] = useState({ view: "", value: "" });
   const cardQuery = listQuery.view === view ? listQuery.value : "";
   const searchHeader = view === "descubrir" || ["favoritas", "por-ver", "viendo"].includes(view);

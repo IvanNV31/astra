@@ -222,12 +222,6 @@ dialog.astra-sheet-wide { width: min(760px, 100%); }
 .astra-sheet-primary:disabled { opacity: .55; cursor: default; }
 .astra-sheet-watchlist { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 58%, #ffb06a)); color: var(--on-accent); }
 
-/* Hoja de valoración móvil: reutiliza los paneles de la ficha. */
-@media (max-width: 1023px) {
-  .astra-detail-ratings.astra-rate-sheet { display: block; }
-}
-.astra-rate-sheet > section:first-child { margin-top: 4px !important; }
-.astra-rate-sheet .astra-rating-panel { background: var(--bg); border: 0; }
 
 /* ── Descubrir: encabezado de resultados, fuente y marcador de Por ver ── */
 .astra-section-heading { margin: 4px 0 14px; font-size: 17px; font-weight: 750; letter-spacing: -0.01em; color: var(--text); outline: none; }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CatalogRequestError, requestCatalog, type CatalogTitle } from "@/lib/catalog-client";
+import { CatalogRequestError, peekCatalog, requestCatalog, type CatalogRequest, type CatalogTitle } from "@/lib/catalog-client";
 import type { CatalogRegistration } from "@/supabase/functions/_shared/catalog-contract";
 import { titleAverage } from "@/lib/personal-collection";
 import { genreLabel } from "@/lib/i18n";
@@ -11,6 +11,7 @@ import { Modal } from "./ui";
 import { StarRow } from "./star-row";
 import { useT } from "./i18n";
 import { RatingCard, SeriesRatingsPanel } from "./series-ratings";
+import { RatingSheet } from "./rating-sheet";
 
 // Ficha a pantalla completa: barra superior, fondo, identidad,
 // estado de visionado, panel de puntuación, historia y barra inferior en móvil.
@@ -47,8 +48,11 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
   const { controller, state } = usePersonalCollection();
   const { t, lang, locale, catalogLanguage } = useT();
   const fmt = (value: number) => value.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const [registration, setRegistration] = useState<CatalogRegistration | null>(null);
-  const [detail, setDetail] = useState<CatalogTitle | null>(null);
+  // La última ficha conocida pinta al instante; la consulta la actualiza sin volver al esqueleto.
+  const detailRequest = (): CatalogRequest => ({ action: "detail", provider: item.provider, mediaType: item.mediaType, id: item.externalId, language: catalogLanguage });
+  const [known] = useState(() => { const value = peekCatalog(detailRequest()); return value?.data.action === "detail" ? value.data : null; });
+  const [registration, setRegistration] = useState<CatalogRegistration | null>(known?.registration ?? null);
+  const [detail, setDetail] = useState<CatalogTitle | null>(known?.item ?? null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [compact, setCompact] = useState(false);
@@ -60,15 +64,16 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
   useEffect(() => {
     const abort = new AbortController();
     const client = getSupabaseClient();
-    if (client) void requestCatalog(client, { action: "detail", provider: item.provider, mediaType: item.mediaType, id: item.externalId, language: catalogLanguage }, abort.signal)
+    if (client) void requestCatalog(client, detailRequest(), abort.signal)
       .then(result => {
         if (abort.signal.aborted || result.data.action !== "detail") return;
         const found = result.data.registration ?? null;
         setDetail(result.data.item); setRegistration(found);
         if (found) controller.remember({ ...result.data.item, id: found.id, ratingMode: found.ratingMode });
       })
-      .catch(reason => { if (!abort.signal.aborted) setError(reason instanceof CatalogRequestError ? reason.message : "No pudimos abrir este título. Inténtalo de nuevo."); });
+      .catch(reason => { if (!abort.signal.aborted && !known) setError(reason instanceof CatalogRequestError ? reason.message : "No pudimos abrir este título. Inténtalo de nuevo."); });
     return () => abort.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- detailRequest/known derive from item and catalogLanguage.
   }, [item.provider, item.mediaType, item.externalId, attempt, catalogLanguage, controller]);
 
   useEffect(() => {
@@ -258,9 +263,7 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
       </button>
     </div>
 
-    {rateOpen && id && <Modal title={title.name} onClose={() => setRateOpen(false)}>
-      <div className="astra-detail-ratings astra-rate-sheet">{ratingPanels}</div>
-    </Modal>}
+    {rateOpen && registration && <RatingSheet title={title} registration={registration} disabled={disabled} onClose={() => setRateOpen(false)} />}
     {listsOpen && id && <Modal title={title.name} onClose={() => setListsOpen(false)}>
       <p className="astra-sheet-sub">{t("Elige las listas que deben incluir este título.")}</p>
       <div className="astra-sheet-label">{t("Tus listas")}</div>
