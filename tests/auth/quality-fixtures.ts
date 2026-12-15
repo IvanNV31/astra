@@ -54,7 +54,7 @@ export async function confirmationMessage(mailpit: string, email: string, previo
 }
 export async function qualityRating(page: Page, value: number) {
   const detail = page.locator("dialog.astra-detail");
-  const sheet = page.locator("dialog.astra-sheet").filter({ has: page.locator(".astra-rate-sheet") });
+  const sheet = page.locator("dialog.astra-rs-dialog");
   if ((page.viewportSize()?.width ?? 0) < 1024) await detail.getByRole("button", { name: /^Tu valoración:/ }).click();
   const slider = page.getByRole("slider", { name: "Nota: Mi puntuación", exact: true });
   await slider.focus(); await slider.press("Home");
