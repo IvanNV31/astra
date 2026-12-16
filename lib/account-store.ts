@@ -33,7 +33,8 @@ export class AccountStore {
         if (storage) {
           storage.removeItem(STORAGE_KEY);
           const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i));
-          for (const key of keys) if (key?.startsWith(ACCOUNT_CACHE_PREFIX) && key !== ACCOUNT_CACHE_PREFIX + identity.id) storage.removeItem(key);
+          const own = ACCOUNT_CACHE_PREFIX + identity.id;
+          for (const key of keys) if (key?.startsWith(ACCOUNT_CACHE_PREFIX) && key !== own && !key.startsWith(own + ":")) storage.removeItem(key);
           raw = storage.getItem(ACCOUNT_CACHE_PREFIX + identity.id);
         }
       } catch { /* Session-only preview. */ }

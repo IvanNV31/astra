@@ -214,32 +214,75 @@
 @media (prefers-reduced-motion: reduce) { .astra-desktop-skeleton i { animation: none; } }
 
 /* ── Ficha de detalle en PC ────────────────────────────────────────────
-   Deja visible el riel (se puede navegar sin cerrar la ficha) y cubre el
-   panel derecho: la columna secundaria de la ficha hace de panel lateral. */
+   Ocupa toda la ventana (es un diálogo modal), cabecera amplia y contenido a todo
+   el ancho: valoración y temporadas a la izquierda, datos en la columna lateral. */
 @media (min-width: 1024px) {
+  /* La ficha es un diálogo modal: su fondo tapa el riel, así que reservarle sitio solo dejaba
+     una franja vacía a la izquierda. En PC ocupa toda la ventana. */
   .astra-safe-shell .astra-detail {
-    left: calc(var(--astra-rail-width) + var(--astra-rail-gap) * 2) !important;
-    width: auto !important;
+    left: 0 !important;
+    width: 100% !important;
     max-width: none !important;
-    border-left: 1px solid var(--border);
-    border-radius: 26px 0 0 26px;
+    border-left: 0;
+    border-radius: 0;
   }
-  .astra-detail-backdrop { height: clamp(340px, 32vw, 500px); }
-  .astra-detail-identity { margin-top: -190px; gap: 32px; }
-  .astra-detail-poster { flex-basis: 210px; border-radius: 16px; }
+  /* Cabecera de cine: imagen amplia y la identidad (póster, título y estado) sobre su parte baja. */
+  .astra-detail-backdrop { height: clamp(440px, 40vw, 640px); }
+  .astra-detail-shade {
+    background:
+      linear-gradient(90deg, color-mix(in srgb, var(--bg) 72%, transparent) 0, transparent 55%),
+      linear-gradient(180deg, #100c1a59, transparent 30%, color-mix(in srgb, var(--bg) 55%, transparent) 66%, var(--bg) 100%);
+  }
+  .astra-detail-identity { margin-top: clamp(-300px, -17vw, -220px); gap: clamp(28px, 2.6vw, 44px); }
+  .astra-detail-poster { flex-basis: clamp(210px, 15vw, 270px); border-radius: 18px; box-shadow: 0 24px 60px #0c081659; }
+  .astra-detail-title h1 { font-size: clamp(2.75rem, 1.4rem + 2.6vw, 4.5rem); max-width: 18ch; }
+  .astra-detail-meta { font-size: .9375rem; }
+  .astra-detail-actions { max-width: 520px; margin-top: 22px; margin-left: calc(clamp(210px, 15vw, 270px) + clamp(28px, 2.6vw, 44px)); }
+
+  /* Contenido a todo el ancho con margen proporcional; la columna lateral crece con la ventana. */
+  .astra-detail-content, .astra-detail-toolbar { max-width: none; padding-inline: clamp(40px, 5vw, 112px); }
   .astra-detail-columns {
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
-    gap: 48px;
-    margin-top: 32px;
+    grid-template-columns: minmax(0, 1fr) clamp(320px, 25vw, 440px);
+    gap: clamp(40px, 3.5vw, 72px);
+    margin-top: 40px;
   }
-  /* Sin comunidad ni amigos que mostrar, no se reserva una columna vacía. */
+  /* Sin datos que mostrar, no se reserva una columna vacía. */
   .astra-detail-columns:has(> .astra-detail-secondary:empty),
   .astra-detail-columns:not(:has(> .astra-detail-secondary)) { grid-template-columns: minmax(0, 1fr); }
-  .astra-detail-columns:has(> .astra-detail-secondary:empty) .astra-detail-ratings,
-  .astra-detail-columns:not(:has(> .astra-detail-secondary)) .astra-detail-ratings { max-width: 720px; }
   .astra-detail-story { max-width: 72ch; }
-  .astra-detail-secondary { position: sticky; top: 86px; }
+  .astra-detail-secondary { position: sticky; top: 90px; }
+
+  /* Como Astra original: estado de visionado bajo el título; tu valoración y las
+     temporadas encabezan la columna principal y los datos van en la lateral fija. */
+  .astra-detail-primary .astra-detail-ratings > section:first-of-type,
+  .astra-detail-primary .astra-detail-ratings > .astra-rating-panel:first-child { margin-top: 0 !important; }
+  .astra-detail-primary .astra-rating-panel { margin-top: 14px; }
+  .astra-detail-primary .astra-rating-hint { margin: 12px 2px 0; }
+  .astra-detail-primary .astra-detail-ratings + .astra-detail-story { margin-top: 40px; }
+  .astra-detail-primary .astra-detail-story h2,
+  .astra-detail-facts h2 { margin: 0 0 14px; }
+  .astra-detail-primary .astra-detail-synopsis { font-size: 1.0625rem; }
+  .astra-detail-facts { display: block; padding: 22px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
+  .astra-detail-facts h2 { color: var(--text); font-size: var(--title-section); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1.2; }
+  .astra-detail-facts dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; margin: 0; }
+  .astra-detail-facts dt { color: var(--muted); font-size: .6875rem; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
+  .astra-detail-facts dd { margin: 6px 0 0; color: var(--text); font-size: .9375rem; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
+  .astra-detail-source {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin-top: 18px;
+    color: var(--accent); font-size: .875rem; font-weight: 750; text-decoration: none;
+  }
+  .astra-detail-source:hover { text-decoration: underline; text-underline-offset: 3px; }
   .astra-detail-related-row { grid-auto-columns: 136px; gap: 14px; }
+  /* Temporadas como lista: una fila por temporada (nombre, estrellas y botón en línea); la
+     abierta despliega debajo sus episodios repartidos en columnas. */
+  .astra-detail-seasons { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .astra-season-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 28px; padding: 14px 0; }
+  .astra-season-card .astra-season-row { gap: 24px; }
+  .astra-season-card .astra-episode-toggle { margin-top: 0; padding-inline: 16px; }
+  .astra-season-card > .astra-detail-episodes { grid-column: 1 / -1; }
+  .astra-detail-episodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); align-content: start; column-gap: 32px; }
+  .astra-detail-episodes[data-scrollable="true"] { max-height: min(56vh, 560px); }
+
 }
 
 /* ── Reproductor de Cinema en PC ───────────────────────────────────────

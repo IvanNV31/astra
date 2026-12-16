@@ -32,7 +32,7 @@ function harness() {
 test("catalog validates provider/type combinations, identifiers, bounded queries and pagination", () => {
   assert.equal(parseCatalogRequest({ ...search, query: "  Cafe\u0301   azul " }).action, "search");
   assert.deepEqual(parseCatalogRequest({ ...search, query: "  Cafe\u0301   azul " }), { ...search, query: "Café azul" });
-  for (const invalid of [null, [], {}, { ...search, provider: "https://evil.test" }, { ...search, mediaType: "anime" }, { ...search, provider: "anilist" },
+  for (const invalid of [null, [], {}, { ...search, provider: "https://evil.test" }, { ...search, mediaType: "documentary" }, { ...search, provider: "anilist" },
     { ...search, page: "2" }, { ...search, page: 501 }, { ...search, page: 1.5 }, { ...search, query: "a" }, { ...search, query: "a".repeat(101) },
     { ...search, query: "a\u0000b" }, { ...search, language: "es'" }, { ...search, api_key: "client" },
     { action: "detail", provider: "tmdb", mediaType: "series", id: "1/credits" },
@@ -215,6 +215,38 @@ test("TMDB excludes Japanese animation from both list endpoints and preserves li
     assert.equal(result.items[0].animated, true);
     assert.equal(result.hasNextPage, true);
   }
+});
+test("anime como en Astra original: series TMDB japonesas con temporadas en una sola ficha", async () => {
+  const fixture = { id: 66, name: "Anime", first_air_date: "2017-10-03", adult: false, original_language: "ja", origin_country: ["JP"] };
+  const items = [
+    { ...fixture, id: 1, name: "Black Clover", genre_ids: [16, 10759] },
+    { ...fixture, id: 3, name: "Western animation", original_language: "en", origin_country: ["US"], genre_ids: [16] },
+    { ...fixture, id: 4, name: "Live action", genre_ids: [18] },
+  ];
+  for (const action of ["search", "discover"] as const) {
+    const common = { provider: "tmdb", mediaType: "anime", language: "es-ES", page: 1 } as const;
+    const request = action === "search" ? { ...common, action, query: "Black Clover" } : { ...common, action };
+    const result = await fetchCatalog(request, { tmdbKey: "test", fetcher: async input => {
+      const url = new URL(String(input));
+      assert.equal(url.pathname, action === "search" ? "/3/search/tv" : "/3/discover/tv");
+      if (action === "discover") {
+        assert.equal(url.searchParams.get("with_genres"), "16");
+        assert.equal(url.searchParams.get("with_original_language"), "ja");
+      }
+      return Response.json({ page: 1, total_pages: 1, results: items });
+    } });
+    assert.deepEqual(result.action !== "detail" && result.action !== "schedule" && result.action !== "season" && result.items.map(item => [item.externalId, item.mediaType, item.provider]), [["1", "anime", "tmdb"]]);
+  }
+  const detail = await fetchCatalog({ action: "detail", provider: "tmdb", mediaType: "anime", id: "73223", language: "es-ES" }, { tmdbKey: "test", fetcher: async input => {
+    assert.equal(new URL(String(input)).pathname, "/3/tv/73223");
+    return Response.json({ ...fixture, id: 73223, name: "Black Clover", genres: [{ id: 16, name: "Animación" }], number_of_seasons: 4,
+      seasons: [{ id: 1, season_number: 1, name: "Temporada 1", episode_count: 51 }, { id: 2, season_number: 2, name: "Temporada 2", episode_count: 51 }] });
+  } });
+  assert.equal(detail.action, "detail"); if (detail.action !== "detail") return;
+  assert.equal(detail.item.mediaType, "anime");
+  assert.deepEqual(detail.item.seasons.map(season => season.number), [1, 2]);
+  assert.equal(detail.item.sourceUrl, "https://www.themoviedb.org/tv/73223");
+  assert.equal(parseCatalogRequest({ action: "season", provider: "tmdb", mediaType: "anime", id: "73223", season: 2, language: "es-ES" }).action, "season");
 });
 test("schedule: TMDB series reads last and next season episodes without shifting date-only air dates", async () => {
   const paths: string[] = [];

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useT } from "./i18n";
+import { posterSize, type PosterSize } from "@/lib/poster-size";
 
 export function Modal({ title, children, onClose, wide = false }: { title: string; children: ReactNode; onClose: () => void; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -67,11 +68,12 @@ export function EmptyState({ title, text, action }: { title: string; text: strin
 
 const initials = (title: string) => title.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]?.toUpperCase() ?? "").join("") || "?";
 /** Póster: imagen a sangre o franjas con iniciales. */
-export function PosterFill({ url, title, eager = false }: { url: string | null; title: string; eager?: boolean }) {
+export function PosterFill({ url: source, title, eager = false, size = "w342" }: { url: string | null; title: string; eager?: boolean; size?: PosterSize }) {
   const [failed, setFailed] = useState<string | null>(null);
+  const url = posterSize(source, size);
   if (!url || failed === url) return <div className="astra-poster-fallback"><span>{initials(title)}</span></div>;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img className="astra-poster-img" src={url} alt={title} loading={eager ? "eager" : "lazy"} onError={() => setFailed(url)} />;
+  return <img className="astra-poster-img" src={url} alt={title} loading={eager ? "eager" : "lazy"} decoding="async" onError={() => setFailed(url)} />;
 }
 
 /** Avatar sin foto: degradado de acento y la inicial. */

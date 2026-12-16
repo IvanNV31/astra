@@ -1,12 +1,12 @@
 # Catálogo · AST-007
 
-`catalog` es una Edge Function de Supabase para buscar y consultar detalles de películas/series en TMDB REST y anime en AniList GraphQL. Exige una sesión de Astra: `verify_jwt = true` y verificación adicional mediante Auth `getUser` antes de tocar la caché o usar privilegios. Una clave publicable, un JWT inventado o una sesión anónima no bastan.
+`catalog` es una Edge Function de Supabase para buscar y consultar detalles de películas/series/anime en TMDB REST y fichas/reserva de anime en AniList GraphQL. Exige una sesión de Astra: `verify_jwt = true` y verificación adicional mediante Auth `getUser` antes de tocar la caché o usar privilegios. Una clave publicable, un JWT inventado o una sesión anónima no bastan.
 
 El cliente envía su JWT mediante `supabase.functions.invoke`; el SDK coloca la clave publicable en `apikey`. Las variables privilegiadas de la plataforma y `TMDB_API_KEY` (clave v3) solo se usan en la función. AniList permite estas consultas públicas sin OAuth. No se registran tokens, URLs con claves ni cuerpos de errores de los proveedores.
 
 ## Estado de referencia · 16 de diciembre de 2026
 
-`catalog` v7 está ACTIVE con JWT en el proyecto de entrega. Las versiones y validaciones citadas más abajo son hitos históricos. La acción `season` de AST-058 recibe TMDB/series, id y número de temporada y devuelve sus episodios; búsqueda, detalle, registro y calendario conservan sus límites de servidor. El cliente añade una caché de metadatos públicos en el dispositivo, separada del service worker, que se limpia al salir. [Contrato actual](../specs/api.md), [arquitectura](../specs/architecture.md) y [aceptación](../specs/acceptance-criteria.md).
+`catalog` v9 está ACTIVE con JWT en el proyecto de entrega. Las versiones y validaciones citadas más abajo son hitos históricos. La acción `season` de AST-058 recibe TMDB/series o TMDB/anime, id y número de temporada y devuelve sus episodios; búsqueda, detalle, registro y calendario conservan sus límites de servidor. El cliente añade una caché de metadatos públicos en el dispositivo, separada del service worker, que se limpia al salir. [Contrato actual](../specs/api.md), [arquitectura](../specs/architecture.md) y [aceptación](../specs/acceptance-criteria.md).
 
 ## Contrato
 
@@ -25,8 +25,8 @@ const { data, error } = await supabase.functions.invoke("catalog", {
 
 | Campo | Valores |
 |---|---|
-| `provider` / `mediaType` | `tmdb` con `movie` o `series`; `anilist` con `anime` |
-| `action` | `search` o `detail` |
+| `provider` / `mediaType` | `tmdb` con `movie`, `series` o `anime`; `anilist` con `anime` |
+| `action` | `search`, `detail`, `discover`, `schedule` o `season` |
 | Búsqueda | `query` de 2–100 caracteres, sin controles; `page` entero 1–500, predeterminado 1 |
 | Detalle | `id` externo como cadena decimal positiva, máximo 2147483647 |
 | `language` | `es-ES` o `en-US`, predeterminado `es-ES` |
@@ -35,7 +35,7 @@ Se rechazan campos desconocidos y combinaciones incompatibles. El cliente no pue
 
 Éxito: `{ data, meta: { provider, language, cache, expiresAt } }`. Una búsqueda devuelve `{ action: "search", items, page, hasNextPage }`; un detalle devuelve `{ action: "detail", item }`. Una página vacía es HTTP 200 con `items: []`. No se inventa un total de AniList: su documentación indica usar `hasNextPage`. TMDB limita el avance a 500 páginas.
 
-Cada título conserva proveedor, ID externo, tipo, nombre, nombre original, sinopsis, imágenes HTTPS, fecha/año, géneros, puntuación externa 0–10 y datos opcionales de duración/episodios/temporadas. El detalle de series incluye los IDs y números de temporadas que aporta TMDB. Los datos ausentes permanecen `null` o vacíos. La puntuación externa no es una nota personal ni una media de Astra. AniList no proporciona traducción española: se usa su nombre inglés, romaji o nativo, sin traducirlo artificialmente. Las sinopsis se renderizan como texto, nunca mediante HTML. Esta función aún no escribe `titles` ni calificaciones; las pantallas e integración de búsqueda continúan en #13 y las fichas en su issue.
+Cada título conserva proveedor, ID externo, tipo, nombre, nombre original, sinopsis, imágenes HTTPS, fecha/año, géneros, puntuación externa 0–10 y datos opcionales de duración/episodios/temporadas. El detalle de series incluye los IDs y números de temporadas que aporta TMDB. Los datos ausentes permanecen `null` o vacíos. La puntuación externa no es una nota personal ni una media de Astra. AniList no proporciona traducción española: se usa su nombre inglés, romaji o nativo, sin traducirlo artificialmente. Las sinopsis se renderizan como texto, nunca mediante HTML. El detalle registra `titles` y sus unidades mediante RPC de servidor; las notas se escriben con la sesión personal por sus RPCs autorizadas.
 
 Errores: `{ error: { code, message, retryAfter? } }`, mensajes acotados en español. HTTP 400 parámetros/JSON inválidos, 401 sesión inválida, 404 título ausente, 413 solicitud grande, 415 formato, 429 límite, 502 proveedor caído/respuesta inválida, 503 configuración o backend no disponibles y 504 timeout. El gateway puede devolver su propio 401 antes del handler. `Retry-After` también se expone a CORS; el cliente debe respetarlo y permitir reintento manual, sin bucles automáticos.
 
@@ -107,3 +107,7 @@ La quinta migración, `20261204000100_personal_ratings.sql`, añade este RPC, la
 La acción autenticada `discover` recibe proveedor, tipo, idioma y página. Usa `/movie/popular` y `/tv/popular` en TMDB y `TRENDING_DESC` en AniList. Conserva las cuotas compartidas, el límite de páginas y la separación por proveedor e idioma. La caché usa `v1:discover` por 30 minutos si hay resultados y cinco minutos si está vacía. La búsqueda pasa a `v2:search` para evitar resultados anteriores a las reglas de anime. El detalle mantiene `v2:detail` y sus IDs guardados.
 
 Alojado en la versión 3 de `catalog`, con verificación JWT. Pruebas y política de clasificación en [Descubrir y filtros](qa/ast-012-descubrir-y-filtros.md).
+
+## Anime unificado · 16 de diciembre de 2026
+
+El anime se busca primero en TMDB, como una ficha con temporadas y episodios. Solo una primera página de búsqueda anime vacía activa la búsqueda de reserva en AniList; un error o Descubrir no activa esa reserva. Las fichas AniList existentes conservan sus identidades y notas, sin migración ni fusión automática. TMDB/anime usa recursos TV para detalle, temporada y calendario. La migración `20261216000100_tmdb_anime.sql` amplía la restricción proveedor/tipo sin transformar filas existentes. Descubrir anime filtra animación y lengua original japonesa; las películas de anime pueden aparecer en Películas.

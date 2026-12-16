@@ -27,6 +27,8 @@ Registro y confirmación permanecen activados. [Pantallas, plantilla, compatibil
 
 ## Catálogo
 
+El anime se busca primero en TMDB, como una ficha con temporadas y episodios. Solo una primera página de búsqueda anime vacía activa la búsqueda de reserva en AniList; un error o Descubrir no activa esa reserva. Las fichas AniList existentes conservan sus identidades y notas, sin migración ni fusión automática.
+
 **POST `/functions/v1/catalog`**, JSON, sesión obligatoria. Tipos en [catalog-contract.ts](../supabase/functions/_shared/catalog-contract.ts).
 
 ~~~json
@@ -42,13 +44,13 @@ Registro y confirmación permanecen activados. [Pantallas, plantilla, compatibil
 
 | Campo/acción | Restricción y datos |
 |---|---|
-| provider/mediaType | tmdb con movie/series; anilist con anime |
+| provider/mediaType | tmdb con movie/series/anime; anilist con anime |
 | language | es-ES o en-US según el selector ES/EN |
 | search | query acotada, page; devuelve items/page/hasNextPage |
 | discover | page; popularidad del proveedor con los filtros correspondientes |
 | detail | id externo; devuelve item y, al registrar, registration con UUID/unidades de puntuación |
 | schedule | id externo; devuelve id/status/events; no registra un título |
-| season | TMDB/series, id externo y season; devuelve episodios de esa temporada para la hoja de valoración |
+| season | TMDB/series o TMDB/anime, id externo y season; devuelve episodios de esa temporada para la hoja de valoración |
 
 Las respuestas usan `{ data, meta }`. `meta` contiene provider, language, cache hit/miss y expiresAt. `CatalogTitle` conserva proveedor, externalId, mediaType, nombre, aliases, formato, metadatos, póster, géneros, nota de proveedor y temporadas. La nota del proveedor no es una nota personal de Astra.
 
@@ -118,9 +120,11 @@ Errores SQL relevantes: `42501` sin acceso; `23505` conflicto de unicidad; `2202
 
 ## Storage y Realtime
 
-Bucket `avatars` privado: PNG/JPEG/WebP, 2 MiB, ruta `<uid>/<uuid>.<ext>`. Subida con `upsert: false`, lectura propia con URL firmada de 3600 s y borrado propio. `update_own_profile` guarda la ruta, no la URL temporal; p_change_avatar false conserva la referencia y true con p_avatar null la retira.
+Antes de subir, el navegador intenta reducir avatares a 512 px y portadas a 1200 px, sin ampliar, en WebP (JPEG de reserva); conserva el original si no puede reducirlo. La entrada sigue limitada a PNG/JPEG/WebP y 2 MiB. Las URLs firmadas duran 24 horas y se reutilizan por cuenta en memoria y almacenamiento local hasta una hora antes de vencer (hasta 200 firmas persistidas). Se limpia la caché al cambiar/cerrar la sesión. Una URL ya emitida puede seguir siendo válida hasta caducar después de revocar el acceso; la ruta almacenada en DB sigue siendo privada.
 
-Bucket `list-covers` privado: los mismos tipos/tamaño, ruta `<list_id>/<uuid>.<ext>`, subida sin sobrescribir. Propietario sube/borra; miembros activos leen. El cliente actualiza `lists.cover_path` con la sesión del propietario. Un trigger valida objeto existente y carpeta propia. null retira la foto; después se intenta borrar el objeto anterior. Las URLs firmadas duran 3600 s, con reutilización en memoria hasta cinco minutos antes de caducar.
+Bucket `avatars` privado: PNG/JPEG/WebP, 2 MiB, ruta `<uid>/<uuid>.<ext>`. Subida con `upsert: false`, lectura propia con URL firmada de 24 horas y borrado propio. `update_own_profile` guarda la ruta, no la URL temporal; p_change_avatar false conserva la referencia y true con p_avatar null la retira.
+
+Bucket `list-covers` privado: los mismos tipos/tamaño, ruta `<list_id>/<uuid>.<ext>`, subida sin sobrescribir. Propietario sube/borra; miembros activos leen. El cliente actualiza `lists.cover_path` con la sesión del propietario. Un trigger valida objeto existente y carpeta propia. null retira la foto; después se intenta borrar el objeto anterior. Las URLs firmadas duran 24 horas, con reutilización por cuenta en memoria/almacenamiento local hasta una hora antes de caducar. La caché se elimina al salir o cambiar de cuenta; una URL ya emitida sigue vigente hasta su caducidad.
 
 Realtime suscribe `public.list_updates` filtrando por list_id. El evento lleva un contador de invalidación y provoca `get_list_detail` autorizado. El cliente concilia al suscribir/reconectar y retira el canal al salir. ratings no está publicada.
 
@@ -157,4 +161,4 @@ Los handlers responden `{ error: { code, message, retryAfter? } }`; el gateway d
 
 Código de verificación y contraseña nunca se envían a las Edge Functions de catálogo/recomendaciones. [Modelo/roles](data-model.md) y [reglas](business-rules.md).
 
-El 16 de diciembre se verificaron trece migraciones, `catalog` v7 y `recommendations` v2 activas con JWT, y `notifications` v1 activa con autorización por secreto de servidor. La versión publicada es `44819b1`. El [despliegue](../docs/deployment.md) y la [matriz de aceptación](acceptance-criteria.md) separan esa configuración de la recepción efectiva del correo, recorrido privado, Gemini real y pruebas físicas pendientes.
+El 16 de diciembre se verificaron catorce migraciones, `catalog` v9 y `recommendations` v3 activas con JWT, y `notifications` v1 activa con autorización por secreto de servidor. La versión publicada es `b70448d`. El [despliegue](../docs/deployment.md) y la [matriz de aceptación](acceptance-criteria.md) separan esa configuración de la recepción efectiva del correo, recorrido privado, Gemini real y pruebas físicas pendientes.

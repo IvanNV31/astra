@@ -124,7 +124,7 @@ function ListForm({ list, initialName = "", onClose, onSaved }: {
   const [cover, setCover] = useState<File | "remove" | null>(null);
   const preview = useMemo(() => cover instanceof File ? URL.createObjectURL(cover) : null, [cover]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
-  const saved = useListCovers([list?.cover_path])(list?.cover_path);
+  const saved = useListCovers(controller.userId, [list?.cover_path])(list?.cover_path);
   const { t } = useT();
   const photo = cover === "remove" ? null : preview ?? saved;
   async function submit(event: FormEvent) {

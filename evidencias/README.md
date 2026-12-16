@@ -42,3 +42,5 @@ Las capturas muestran la interfaz; los resultados de pruebas y sus límites se d
 - [Matriz de aceptación y límites de evidencia](../specs/acceptance-criteria.md).
 
 - [Entrega publicada del 16 de diciembre: referencia y smoke público](15-entrega-final/README.md).
+
+- [Cierre documental del 16 de diciembre](16-cierre-documentacion/README.md): referencia publicada b70448d, CI y smoke público; sin datos privados.

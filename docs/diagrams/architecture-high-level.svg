@@ -50,10 +50,10 @@
 <text x="1570.0" y="1292.0" class="body" text-anchor="middle">Avisos autorizados de cambios en listas</text>
 <rect x="2040" y="250" width="480" height="120" rx="18" fill="#ffe8cd" stroke="#444" stroke-width="2.5"/>
 <text x="2280.0" y="304.0" class="box-title" text-anchor="middle">TMDB API (REST)</text>
-<text x="2280.0" y="342.0" class="body" text-anchor="middle">Películas, series y episodios</text>
+<text x="2280.0" y="342.0" class="body" text-anchor="middle">Películas, series, anime y episodios</text>
 <rect x="2040" y="480" width="480" height="120" rx="18" fill="#ffe8cd" stroke="#444" stroke-width="2.5"/>
 <text x="2280.0" y="534.0" class="box-title" text-anchor="middle">AniList API (GraphQL)</text>
-<text x="2280.0" y="572.0" class="body" text-anchor="middle">Anime y emisiones</text>
+<text x="2280.0" y="572.0" class="body" text-anchor="middle">Reserva y fichas anime existentes</text>
 <rect x="2040" y="710" width="480" height="145" rx="18" fill="#ffe8cd" stroke="#444" stroke-width="2.5"/>
 <text x="2280.0" y="760.5" class="box-title" text-anchor="middle">Gemini API (HTTPS)</text>
 <text x="2280.0" y="798.5" class="body" text-anchor="middle">Ordena y explica recomendaciones</text>
@@ -117,5 +117,5 @@
 <text x="1870" y="1600" class="label" text-anchor="start">aprobado</text>
 <path d="M2250 1550V1395H320V1315" fill="none" stroke="#353535" stroke-width="3" stroke-dasharray="12 9" marker-end="url(#arrow)"/>
 <text x="1120" y="1382" class="label" text-anchor="start">publica el frontend estático</text>
-<text x="40" y="1795" class="small" text-anchor="start">Referencia publicada verificada: 44819b1 · 16 de diciembre de 2026 · Trece migraciones aplicadas</text>
+<text x="40" y="1795" class="small" text-anchor="start">Referencia publicada verificada: b70448d · 16 de diciembre de 2026 · Catorce migraciones aplicadas</text>
 </svg>

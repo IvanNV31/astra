@@ -29,9 +29,9 @@ npm run db:stop
 
 ## Destino y estado alojado
 
-Proyecto [Astra-Proyecto-Final](https://supabase.com/dashboard/project/fwsbpmswvlgvqaccfisc), ref `fwsbpmswvlgvqaccfisc`, origen `https://fwsbpmswvlgvqaccfisc.supabase.co`. El **16 de diciembre de 2026** se verificaron trece migraciones alineadas, incluida `20261215000100_list_covers.sql`, sin pendientes. Funciones ACTIVE: `catalog` v7 y `recommendations` v2 con `verify_jwt: true`; `notifications` v1 con `verify_jwt: false` y autorización propia por secreto.
+Proyecto [Astra-Proyecto-Final](https://supabase.com/dashboard/project/fwsbpmswvlgvqaccfisc), ref `fwsbpmswvlgvqaccfisc`, origen `https://fwsbpmswvlgvqaccfisc.supabase.co`. El **16 de diciembre de 2026** se verificaron catorce migraciones alineadas, incluidas `20261215000100_list_covers.sql` y `20261216000100_tmdb_anime.sql`, sin pendientes. Funciones ACTIVE: `catalog` v9 y `recommendations` v3 con `verify_jwt: true`; `notifications` v1 con `verify_jwt: false` y autorización propia por secreto.
 
-El frontend [astra-entrega.vercel.app](https://astra-entrega.vercel.app) publica 44819b1. La comprobación documental no lee valores de secretos ni comandos de cron. Función activa y clave pública VAPID en el cliente no acreditan por sí solas entrega push o programación efectiva.
+El frontend [astra-entrega.vercel.app](https://astra-entrega.vercel.app) publica b70448d. La comprobación documental no lee valores de secretos ni comandos de cron. Función activa y clave pública VAPID en el cliente no acreditan por sí solas entrega push o programación efectiva.
 
 ## Variables por entorno
 

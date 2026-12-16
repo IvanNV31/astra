@@ -2,6 +2,14 @@
 
 Los hitos describen comportamiento y evidencia reales; no implican tags o versiones de producto nuevos.
 
+## 16 de diciembre de 2026 · Últimos cambios y cierre documental
+
+- **AST-058 / PR #90:** anime desde TMDB con temporadas/episodios; AniList de reserva solo tras la primera búsqueda anime vacía. Se conservan identidades y notas existentes. Migración `20261216000100_tmdb_anime.sql`, catorce migraciones alojadas; catalog v9 y recommendations v3 con JWT.
+- Fotos reducidas en navegador (avatar 512 px, portada 1200 px), firmas privadas de 24 horas reutilizables por cuenta hasta una hora antes de vencer y pósters adecuados al tamaño visible. Una firma emitida conserva su vigencia aunque cambien los permisos.
+- Ficha de escritorio a pantalla completa, banner ancho, temporadas en lista vertical y navegación que respeta el foco ya movido por la persona.
+- Referencia publicada `b70448d`, CI completo: 142 unitarias, 340 SQL y 134 E2E. Smoke público del 16 a las 16:22 Panamá correcto; no acredita recepción de correo, push ni instalación física.
+- **AST-056 / PR #81:** README, specs, contratos, arquitectura/modelo y operación actualizados a esa referencia. Iván solicita expresamente integrar el PR y cerrar #56; se conservan los hitos anteriores y los límites de evidencia.
+
 ## 16 de diciembre de 2026 · Entrega publicada
 
 - **AST-058 / PR #89:** fotos privadas de portada de listas; propietario sube/cambia/quita PNG/JPEG/WebP de hasta 2 MiB y participantes activos leen. Comparación usa la media exacta de episodios.

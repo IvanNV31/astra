@@ -1,6 +1,6 @@
 # Arquitectura final de entrega · AST-056
 
-Referencia: `44819b1d3431047aff2debd0fef4aa1f48f35f42` publicada el **16 de diciembre de 2026**. Next.js 16, React 19 y TypeScript generan un export estático. Vercel aloja el frontend; Supabase aporta Auth, Postgres/PostgREST, RLS, Storage, Realtime y funciones Deno. No hay servidor Next de aplicación ni SSR en Vercel.
+Referencia: `b70448dbb4d41e1c2c055f671920f567ad7ff8f5` publicada el **16 de diciembre de 2026**. Next.js 16, React 19 y TypeScript generan un export estático. Vercel aloja el frontend; Supabase aporta Auth, Postgres/PostgREST, RLS, Storage, Realtime y funciones Deno. No hay servidor Next de aplicación ni SSR en Vercel.
 
 ## Original y final
 
@@ -19,11 +19,11 @@ flowchart LR
   subgraph SUPABASE["Supabase: Astra-Proyecto-Final"]
     AUTH["Auth: código de correo, sesión y recovery"]
     REST["PostgREST / RPC: JWT + RLS"]
-    DB["Postgres: colección, episodios, listas y suscripciones"]
+    DB["Postgres: catálogo y datos personales"]
     STORE["Storage privado: avatars + list-covers"]
     RT["Realtime: invalidación list_updates"]
     CAT["Edge catalog: búsqueda, fichas y calendario"]
-    REC["Edge recommendations: historial y afinidad"]
+    REC["Edge IA: historial y afinidad"]
     SHARED["Handler compartido: catálogo, caché y cuotas"]
     PUSH["Edge notifications: secreto de servidor"]
     AUTH --- DB
@@ -42,8 +42,8 @@ flowchart LR
   WEB --> CAT
   WEB --> REC
   RT --> WEB
-  SHARED --> TMDB["TMDB REST"]
-  SHARED --> ANILIST["AniList GraphQL"]
+  SHARED --> TMDB["TMDB REST: películas, series y anime"]
+  SHARED --> ANILIST["AniList: reserva y fichas previas"]
   REC --> GEMINI["Gemini API: salida estructurada"]
   AUTH --> MAIL["SMTP: códigos de correo"]
   SCHEDULER["Programador autorizado"] --> PUSH
@@ -59,13 +59,19 @@ flowchart LR
 
 El catálogo público puede reutilizar metadatos locales; la última colección confirmada se guarda bajo la clave de la cuenta, sin escrituras pendientes, y se limpia al salir/caducar la sesión. Estas cachés de aplicación son distintas de la caché del service worker. Idioma, apariencia y accesibilidad son preferencias del dispositivo.
 
+Antes de subir, el navegador intenta reducir avatares a 512 px y portadas a 1200 px, sin ampliar, en WebP (JPEG de reserva); conserva el original si no puede reducirlo. La entrada sigue limitada a PNG/JPEG/WebP y 2 MiB. Las URLs firmadas duran 24 horas y se reutilizan por cuenta en memoria y almacenamiento local hasta una hora antes de vencer (hasta 200 firmas persistidas). Se limpia la caché al cambiar/cerrar la sesión. Una URL ya emitida puede seguir siendo válida hasta caducar después de revocar el acceso; la ruta almacenada en DB sigue siendo privada.
+
+La ficha de escritorio ocupa la pantalla completa, con banner a todo el ancho y temporadas en lista vertical. La navegación conserva el foco si la persona ya lo movió durante el cambio de pantalla; la hoja móvil mantiene su recorrido de valoración.
+
 ## Backend y autorización
 
 Hay quince tablas públicas con RLS y auxiliares privados fuera de la Data API. RPCs e identidades de catálogo impiden puntuar unidades ajenas o leer listas sin acceso. `get_list_detail` usa la media exacta de episodios cuando existe; recomendaciones todavía consume la proyección de notas de temporada en `ratings`.
 
-Los buckets `avatars` y `list-covers` son privados, con tipos/tamaño limitados y URLs firmadas de una hora. Avatar: carpeta de cuenta. Portada: carpeta de lista, escritura del propietario y lectura de participantes activos. Realtime publica únicamente ID/contador de invalidación; el cliente vuelve a leer bajo autorización. [Modelo](data-model.md), [API](api.md), [reglas](business-rules.md).
+Los buckets `avatars` y `list-covers` son privados, con tipos/tamaño limitados y URLs firmadas de 24 horas. Avatar: carpeta de cuenta. Portada: carpeta de lista, escritura del propietario y lectura de participantes activos. Realtime publica únicamente ID/contador de invalidación; el cliente vuelve a leer bajo autorización. [Modelo](data-model.md), [API](api.md), [reglas](business-rules.md).
 
 ## Catálogo, IA y calendario
+
+El anime se busca primero en TMDB, como una ficha con temporadas y episodios. Solo una primera página de búsqueda anime vacía activa la búsqueda de reserva en AniList; un error o Descubrir no activa esa reserva. Las fichas AniList existentes conservan sus identidades y notas, sin migración ni fusión automática.
 
 `catalog` y `recommendations` verifican JWT e identidad en servidor. El catálogo normaliza TMDB/AniList por proveedor/tipo/ID, aplica TTL y cuotas compartidas y registra las unidades reales de puntuación. Calendario combina `catalog: schedule` con seguimientos privados; convierte instantes a hora local y conserva fechas sin hora.
 
@@ -97,6 +103,6 @@ No se ejecutó un equipo de subagentes en paralelo por esta revisión. Las instr
 | Entorno | Estado de referencia |
 |---|---|
 | Local/CI | Node 24, Supabase CLI 3.5.0, Postgres 17, Docker y Mailpit; proveedores controlados según prueba |
-| Producción | Vercel astra-entrega y Supabase fwsbpmswvlgvqaccfisc; trece migraciones; catalog v7, recommendations v2, notifications v1 |
+| Producción | Vercel astra-entrega y Supabase fwsbpmswvlgvqaccfisc; catorce migraciones; catalog v9, recommendations v3, notifications v1 |
 
-Publicar exige checkout limpio, main actual y los tres checks del SHA exacto. Solo configuración Supabase publicable y VAPID pública llegan al navegador; secretos permanecen en servidor. El [CI de 44819b1](https://github.com/IvanNV31/astra/actions/runs/49727281833) y el smoke HTTPS/PWA acreditan esa publicación. Recuperar frontend no revierte DB. [Operación](../docs/deployment.md), [aceptación](acceptance-criteria.md).
+Publicar exige checkout limpio, main actual y los tres checks del SHA exacto. Solo configuración Supabase publicable y VAPID pública llegan al navegador; secretos permanecen en servidor. El [CI de b70448d](https://github.com/IvanNV31/astra/actions/runs/49904367368) y el smoke HTTPS/PWA acreditan esa publicación. Recuperar frontend no revierte DB. [Operación](../docs/deployment.md), [aceptación](acceptance-criteria.md).

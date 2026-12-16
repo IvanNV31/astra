@@ -10,6 +10,8 @@ import { useT } from "./i18n";
 import { usePrefetchDetail } from "./title-detail";
 import { getSupabaseClient } from "@/lib/supabase-client";
 import { coverTone } from "@/lib/cover-tone";
+import { cachedSignedUrl, rememberSignedUrls, SIGNED_SECONDS } from "@/lib/signed-media";
+import { posterSize } from "@/lib/poster-size";
 
 // Hub de listas y ficha de una lista.
 // Sin foto de portada se usa el degradado por defecto con el mosaico de pósters.
@@ -38,27 +40,24 @@ type T = ReturnType<typeof useT>["t"];
 const count = (value: number, t: T) => t(value === 1 ? "{count} título" : "{count} títulos", { count: value });
 const LIST_IDEAS = ["Maratón de finde", "Para ver en pareja", "Clásicos pendientes"];
 
-// Portadas privadas: URL firmadas por ruta. Las rutas son inmutables, así que se reutilizan
-// hasta poco antes de caducar y se piden todas las de la pantalla en una sola petición.
-const SIGNED_SECONDS = 3600;
-const signed = new Map<string, { url: string; until: number }>();
-const fresh = (path: string) => { const entry = signed.get(path); return entry && entry.until > Date.now() ? entry.url : null; };
-export function useListCovers(paths: (string | null | undefined)[]) {
+// Portadas privadas: URL firmadas por ruta, cacheadas por cuenta (ver signed-media) y pedidas
+// todas las de la pantalla en una sola petición.
+export function useListCovers(owner: string, paths: (string | null | undefined)[]) {
   const wanted = [...new Set(paths.filter((path): path is string => !!path))].sort();
   const key = wanted.join("|");
   const [, setVersion] = useState(0);
   useEffect(() => {
-    const missing = key ? key.split("|").filter(path => !fresh(path)) : [];
+    const missing = key ? key.split("|").filter(path => !cachedSignedUrl(owner, "list-covers", path)) : [];
     const client = getSupabaseClient();
     if (!missing.length || !client) return;
     let alive = true;
     void client.storage.from("list-covers").createSignedUrls(missing, SIGNED_SECONDS).then(({ data }) => {
-      for (const row of data ?? []) if (row.path && row.signedUrl) signed.set(row.path, { url: row.signedUrl, until: Date.now() + (SIGNED_SECONDS - 300) * 1000 });
+      rememberSignedUrls(owner, "list-covers", (data ?? []).flatMap(row => row.path && row.signedUrl ? [{ path: row.path, url: row.signedUrl }] : []));
       if (alive) setVersion(version => version + 1);
     });
     return () => { alive = false; };
-  }, [key]);
-  return (path: string | null | undefined) => path ? fresh(path) : null;
+  }, [key, owner]);
+  return (path: string | null | undefined) => path ? cachedSignedUrl(owner, "list-covers", path) : null;
 }
 
 // Color dominante de la portada para teñir la cabecera, como un álbum. Se calcula una vez
@@ -93,11 +92,11 @@ export function useCoverTone(url: string | null | undefined) {
 
 export function CoverArt({ name, posters, photo }: { name: string; posters: string[]; photo?: string | null }) {
   /* eslint-disable @next/next/no-img-element */
-  if (photo) return <span className={styles.coverArt} data-art="photo" aria-hidden="true"><img src={photo} alt="" /></span>;
+  if (photo) return <span className={styles.coverArt} data-art="photo" aria-hidden="true"><img src={photo} alt="" decoding="async" fetchPriority="high" /></span>;
   if (posters.length >= 4) return <span className={styles.coverArt} data-art="mosaic" aria-hidden="true">
-    {posters.slice(0, 4).map((url, index) => <span key={index}><img src={url} alt="" /></span>)}
+    {posters.slice(0, 4).map((url, index) => <span key={index}><img src={posterSize(url, "w185")} alt="" decoding="async" /></span>)}
   </span>;
-  if (posters.length > 0) return <span className={styles.coverArt} data-art="single" aria-hidden="true"><img src={posters[0]} alt="" /></span>;
+  if (posters.length > 0) return <span className={styles.coverArt} data-art="single" aria-hidden="true"><img src={posterSize(posters[0], "w342")} alt="" decoding="async" /></span>;
   /* eslint-enable @next/next/no-img-element */
   const initial = Array.from(name.trim())[0]?.toLocaleUpperCase() ?? "";
   return <span className={styles.coverArt} data-art="initial" aria-hidden="true">{initial ? <b>{initial}</b> : <ListIcon name="film" />}</span>;
@@ -106,7 +105,7 @@ export function CoverArt({ name, posters, photo }: { name: string; posters: stri
 function ListPoster({ title }: { title: PersonalTitle }) {
   return <span className="astra-list-poster">{title.posterUrl
     // eslint-disable-next-line @next/next/no-img-element
-    ? <img src={title.posterUrl} alt="" draggable={false} />
+    ? <img src={posterSize(title.posterUrl, "w342")} alt="" draggable={false} loading="lazy" decoding="async" />
     : <span className={styles.listPosterFallback}><ListIcon name={title.mediaType === "movie" ? "film" : "tv"} /></span>}</span>;
 }
 
@@ -121,7 +120,7 @@ export function ListsHub({ state, userId, titlesFor, counts, disabled, invitatio
   const { t } = useT();
   const own = state.lists.filter(row => row.owner_id === userId);
   const shared = state.lists.filter(row => row.owner_id !== userId);
-  const cover = useListCovers(state.lists.map(row => row.cover_path));
+  const cover = useListCovers(userId, state.lists.map(row => row.cover_path));
   return <section aria-label={t("Tus listas")} className={styles.pageEnter}>
     <header className={styles.libraryHeader}>
       <div><h1 tabIndex={-1}>{t("Tus listas")}</h1></div>
@@ -195,8 +194,8 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
   const compared = shared.detail && shared.detail.participants.length > 1 ? shared.detail : null;
   const comparedTitle = (id: string) => compared?.titles.find(row => row.id === id) ?? null;
   const opened = rating ? comparedTitle(rating) : null;
-  const photo = useListCovers([list.cover_path])(list.cover_path);
-  const tone = useCoverTone(photo ?? posters[0]);
+  const photo = useListCovers(userId, [list.cover_path])(list.cover_path);
+  const tone = useCoverTone(photo ?? posterSize(posters[0], posters.length >= 4 ? "w185" : "w342"));
 
   return <section aria-label={list.name} className={styles.pageEnter}>
     <header className={styles.listHeading} data-search={searchOpen} data-comparison={!!compared} data-tone={tone ? "" : undefined}

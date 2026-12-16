@@ -65,7 +65,15 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
     : view === "viendo" ? "inicio" : view === "recomendaciones" ? "descubrir" : view.startsWith("configuracion") ? "perfil" : view;
 
   useEffect(() => {
-    const frame = requestAnimationFrame(() => mainRef.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true }));
+    // Al cambiar de pantalla el foco va a su título, salvo que la persona ya lo haya movido
+    // dentro de la pantalla nueva antes de este fotograma: quitárselo haría que su Enter cayera
+    // en el título (p. ej. «Cerrar sesión» en un móvil lento).
+    const before = document.activeElement;
+    const frame = requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active && active !== before && active !== document.body && mainRef.current?.contains(active)) return;
+      mainRef.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
+    });
     return () => cancelAnimationFrame(frame);
   }, [view]);
   useEffect(() => {

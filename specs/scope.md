@@ -20,6 +20,8 @@ Alcance confirmado por Iván el 30 de noviembre de 2026: aplicación funcional e
 
 Episodios, portadas, idiomas, avisos y opciones actuales se incorporaron después del alcance inicial en AST-058 por feedback de Iván. Las sinopsis de AniList y explicaciones de IA no se traducen íntegramente por el selector. La selección básica se identifica como tal; la observación real de IA y sus límites se registran en [aceptación](acceptance-criteria.md).
 
+El anime se busca primero en TMDB, como una ficha con temporadas y episodios. Solo una primera página de búsqueda anime vacía activa la búsqueda de reserva en AniList; un error o Descubrir no activa esa reserva. Las fichas AniList existentes conservan sus identidades y notas, sin migración ni fusión automática. La ficha de escritorio se presenta a pantalla completa, con banner ancho y temporadas en lista; imágenes privadas optimizadas y firmas reutilizables por cuenta.
+
 ## Fuera de esta entrega
 
 - Mundial, deportes y puntuación de partidos.

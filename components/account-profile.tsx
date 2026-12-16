@@ -9,6 +9,7 @@ import { OwnAvatar, ProfileForm } from "./profile-editor";
 import { AuthShell } from "./auth-shell";
 import loginStyles from "./login.module.css";
 import { useT } from "./i18n";
+import { posterSize } from "@/lib/poster-size";
 
 // Perfil propio: versión compacta en móvil y de dos columnas en PC.
 // Lo social (amigos, seguidores, reseñas) queda fuera de la entrega.
@@ -22,7 +23,7 @@ const GearIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="non
 
 function ProfilePoster({ title }: { title: PersonalTitle }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <span className="astra-profile-poster">{title.posterUrl ? <img src={title.posterUrl} alt="" /> : <span>{title.name}</span>}</span>;
+  return <span className="astra-profile-poster">{title.posterUrl ? <img src={posterSize(title.posterUrl, "w185")} alt="" loading="lazy" decoding="async" /> : <span>{title.name}</span>}</span>;
 }
 
 export function AccountProfile({ name, username, onSettings, onOpenFavorites, onOpenTitle }: {

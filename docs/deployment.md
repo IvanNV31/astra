@@ -2,14 +2,15 @@
 
 ## Referencia publicada · 16 de diciembre de 2026
 
-- Revisión `44819b1d3431047aff2debd0fef4aa1f48f35f42`, [CI completo](https://github.com/IvanNV31/astra/actions/runs/49727281833): validate, database y quality-gate correctos; 130 unitarias, 333 SQL y 134 E2E. Proveedores controlados en esas pruebas.
-- PR #89 integrado por petición explícita de Iván. Migración `20261215000100_list_covers.sql` aplicada antes de publicar; plan posterior sin pendientes, trece migraciones remotas.
-- Vercel: `https://astra-entrega-ikn6280gj-ivanalbertonunez-1663s-projects.vercel.app`, READY y alias público https://astra-entrega.vercel.app. `/release.json` identifica el SHA y CI.
-- Smoke público del 16: HTTPS, versión, recursos 200/404, MIME/cabeceras, worker activo, login/registro móvil/escritorio y shell tras recarga sin red correctos. [Reporte público](../evidencias/15-entrega-final/public-smoke.json).
-- Supabase: catalog v7 y recommendations v2 con JWT; notifications v1 con secreto de servidor. Se conservaron URL, clave Supabase publicable y VAPID pública al compilar.
+- Revisión `b70448dbb4d41e1c2c055f671920f567ad7ff8f5`, [CI completo](https://github.com/IvanNV31/astra/actions/runs/49904367368): validate, database y quality-gate correctos; **142 unitarias, 340 SQL y 134 E2E**. Proveedores controlados en esas pruebas.
+- La referencia incluye portadas privadas y medias exactas de episodios, optimización de imágenes, anime TMDB con temporadas y ficha de escritorio a pantalla completa, banner ancho y temporadas en lista. También conserva el foco que la persona ya movió al navegar.
+- Supabase: catorce migraciones alineadas, incluida `20261216000100_tmdb_anime.sql`; catalog v9 y recommendations v3 con JWT; notifications v1 con secreto de servidor. La consulta documental revisó metadatos, sin leer secretos ni datos personales.
+- `/release.json` identifica SHA, CI y compilación. El smoke público a las **16:22 Panamá** pasó HTTPS, versión, recursos 200/404, MIME/cabeceras, worker, login/registro móvil/escritorio y recarga offline del shell. [Reporte público](../evidencias/16-cierre-documentacion/public-smoke.json).
 - La función push activa no acredita programación ni recepción física. Las observaciones privadas del 15 y los límites restantes están en [aceptación](../specs/acceptance-criteria.md).
 
-Los registros del 11/12 que siguen son históricos; sus versiones y cantidades no describen la referencia actual.
+La publicación inicial de #90 se realizó con autorización expresa de Iván antes de finalizar otro CI completo: 142 unitarias, 340 SQL y 132 E2E del CI anterior, más los dos casos de fixtures corregidos y comprobados localmente. Esa excepción histórica no modifica el requisito normal del comando de publicación; la referencia actual sí tiene CI completo aprobado.
+
+Los registros del 11/12 que siguen son históricos; sus versiones y cantidades no describen la referencia actual. La evidencia anterior de portadas se conserva en [15-entrega-final](../evidencias/15-entrega-final/README.md).
 
 ## Proyecto y configuración
 

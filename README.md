@@ -2,14 +2,14 @@
 
 Astra permite registrar películas, series y anime, puntuar títulos y episodios, organizar pendientes, compartir listas, comparar opiniones y consultar recomendaciones y estrenos de los títulos seguidos.
 
-**Aplicación:** [astra-entrega.vercel.app](https://astra-entrega.vercel.app). **Versión publicada verificada el 16 de diciembre de 2026:** `44819b1` ([metadatos públicos](https://astra-entrega.vercel.app/release.json), [CI de esa revisión](https://github.com/IvanNV31/astra/actions/runs/49727281833)). El frontend es una exportación estática de Next.js con React/TypeScript; Supabase aporta el backend.
+**Aplicación:** [astra-entrega.vercel.app](https://astra-entrega.vercel.app). **Versión publicada verificada el 16 de diciembre de 2026:** `b70448d` ([metadatos públicos](https://astra-entrega.vercel.app/release.json), [CI de esa revisión](https://github.com/IvanNV31/astra/actions/runs/49904367368)). El frontend es una exportación estática de Next.js con React/TypeScript; Supabase aporta el backend.
 
 ## Funcionalidad entregada
 
 | Área | Comportamiento implementado |
 |---|---|
 | Acceso | Registro y confirmación por código de ocho dígitos; correo/contraseña, recuperación por código, sesión y perfil verificados antes de abrir datos privados |
-| Catálogo y colección | TMDB/AniList reales mediante backend; Puntuadas, Por ver, Favoritas y títulos seguidos persistidos |
+| Catálogo y colección | TMDB para películas, series y anime; AniList como reserva y para fichas existentes; Puntuadas, Por ver, Favoritas y títulos seguidos persistidos |
 | Valoraciones | Películas por título; series por temporada y episodio; media personal exacta en colección y comparación, con presentación de un decimal |
 | Listas | Creación/edición, invitación por @usuario, propietario/editor/lector, hasta cinco participantes activos y comparación con Realtime |
 | Portadas de listas | Subir, cambiar y quitar PNG/JPEG/WebP de hasta 2 MiB; bucket privado, escritura del propietario y lectura de miembros activos |
@@ -83,9 +83,13 @@ npm run db:stop
 
 `db:reset` reconstruye únicamente la base local. Los scripts HTTP/navegador rechazan destinos alojados y crean cuentas desechables; `ASTRA_AUTH_TEST_PORT` permite elegir otro puerto web de pruebas.
 
-La versión publicada `44819b1` aprobó **130 unitarias, 333 aserciones SQL y 134 E2E**, con los tres jobs `validate`, `database`, `quality-gate` correctos. Auth, Mailpit, DB/RLS, Storage y Realtime de esas pruebas son servicios locales reales; catálogo, emisiones y Gemini usan respuestas controladas. Los artefactos de CI tienen retención de siete días.
+La versión publicada `b70448d` aprobó **142 unitarias, 340 aserciones SQL y 134 E2E**, con los tres jobs `validate`, `database`, `quality-gate` correctos. Auth, Mailpit, DB/RLS, Storage y Realtime de esas pruebas son servicios locales reales; catálogo, emisiones y Gemini usan respuestas controladas. Los artefactos de CI tienen retención de siete días.
 
 El 16 de diciembre se verificaron en producción la versión, HTTPS, recursos/manifest, worker, login/registro en móvil/escritorio y recarga del shell sin red. El 15 se observaron, con sesión autorizada, catálogo, colección, una nota por episodio, calendario y una recomendación marcada como hecha con IA. Esta observación no sustituye una regresión de escritura entre dos cuentas. Recepción externa de correo, push físico, instalación/actualización física y recorrido privado completo conservan validaciones propias. [Matriz de aceptación](specs/acceptance-criteria.md), [evidencia de entrega](docs/qa/ast-056-documentacion.md).
+
+El anime se busca primero en TMDB, como una ficha con temporadas y episodios. Solo una primera página de búsqueda anime vacía activa la búsqueda de reserva en AniList; un error o Descubrir no activa esa reserva. Las fichas AniList existentes conservan sus identidades y notas, sin migración ni fusión automática.
+
+Antes de subir, el navegador intenta reducir avatares a 512 px y portadas a 1200 px, sin ampliar, en WebP (JPEG de reserva); conserva el original si no puede reducirlo. La entrada sigue limitada a PNG/JPEG/WebP y 2 MiB. Las URLs firmadas duran 24 horas y se reutilizan por cuenta en memoria y almacenamiento local hasta una hora antes de vencer (hasta 200 firmas persistidas). Se limpia la caché al cambiar/cerrar la sesión. Una URL ya emitida puede seguir siendo válida hasta caducar después de revocar el acceso; la ruta almacenada en DB sigue siendo privada. Los pósters solicitan tamaños TMDB w185/w342 y variantes AniList según su uso.
 
 ## Publicar y recuperar
 

@@ -1,0 +1,61 @@
+{
+  "url": "https://astra-entrega.vercel.app",
+  "checkedAt": "2026-12-16T21:22:10.138Z",
+  "release": {
+    "commit": "b70448dbb4d41e1c2c055f671920f567ad7ff8f5",
+    "ciUrl": "https://github.com/IvanNV31/astra/actions/runs/49904367368",
+    "builtAt": "2026-12-16T21:18:09.817Z",
+    "supabaseProject": "fwsbpmswvlgvqaccfisc"
+  },
+  "resources": [
+    {
+      "path": "/release.json",
+      "status": 200,
+      "cacheControl": "no-store",
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "path": "/",
+      "status": 200,
+      "cacheControl": "no-cache",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "path": "/sw.js",
+      "status": 200,
+      "cacheControl": "no-store",
+      "contentType": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "/manifest.webmanifest",
+      "status": 200,
+      "cacheControl": "no-cache",
+      "contentType": "application/manifest+json; charset=utf-8"
+    },
+    {
+      "path": "/icons/icon-192.png",
+      "status": 200,
+      "cacheControl": "public, max-age=0, must-revalidate",
+      "contentType": "image/png"
+    },
+    {
+      "path": "/icons/icon-512.png",
+      "status": 200,
+      "cacheControl": "public, max-age=0, must-revalidate",
+      "contentType": "image/png"
+    },
+    {
+      "path": "/icons/maskable-512.png",
+      "status": 200,
+      "cacheControl": "public, max-age=0, must-revalidate",
+      "contentType": "image/png"
+    }
+  ],
+  "pwa": {
+    "secure": true,
+    "script": "https://astra-entrega.vercel.app/sw.js",
+    "scope": "https://astra-entrega.vercel.app/"
+  },
+  "offlineShell": true,
+  "limitations": "Sin sesión: no acredita registro/email, datos privados, Gemini real ni instalación física."
+}

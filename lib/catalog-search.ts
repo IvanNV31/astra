@@ -3,9 +3,12 @@ export type CatalogKind = "all" | "movie" | "series" | "anime";
 const SOURCES = [
   { provider: "tmdb", mediaType: "movie", label: "Películas" },
   { provider: "tmdb", mediaType: "series", label: "Series" },
-  { provider: "anilist", mediaType: "anime", label: "Animes" },
+  { provider: "tmdb", mediaType: "anime", label: "Animes" },
 ] as const;
-type Source = typeof SOURCES[number];
+// Anime: primero TMDB (una ficha con temporadas y episodios, como Astra original). Si TMDB
+// no encuentra el anime buscado, la búsqueda continúa en AniList para no perderlo.
+const ANIME_FALLBACK = { provider: "anilist", mediaType: "anime", label: "Animes" } as const;
+type Source = typeof SOURCES[number] | typeof ANIME_FALLBACK;
 interface Partition { source: Source; page: number; hasNext: boolean; items: CatalogTitle[]; error: CatalogRequestError | null; retryAt: number }
 export interface CatalogSearchState {
   query: string; kind: CatalogKind; status: "idle" | "waiting" | "loading" | "ready"; items: CatalogTitle[];
@@ -55,8 +58,14 @@ export class CatalogSearchController {
       try {
         const params = { provider: partition.source.provider, mediaType: partition.source.mediaType, page: partition.page + 1, language: "es-ES" } as const;
         const request: CatalogRequest = query ? { ...params, action: "search", query } : { ...params, action: "discover" };
-        const result = await this.transport(request, signal);
+        let result = await this.transport(request, signal);
         if (epoch !== this.epoch || signal.aborted) return;
+        if (query && partition.page === 0 && partition.source.provider === "tmdb" && partition.source.mediaType === "anime"
+          && result.data.action === "search" && result.data.items.length === 0) {
+          partition.source = ANIME_FALLBACK;
+          result = await this.transport({ ...request, provider: "anilist" }, signal);
+          if (epoch !== this.epoch || signal.aborted) return;
+        }
         if (result.data.action === "detail" || result.data.action !== request.action || result.data.page !== partition.page + 1) throw new CatalogRequestError();
         partition.items.push(...result.data.items); partition.page = result.data.page; partition.hasNext = result.data.hasNextPage && partition.page < 500;
         partition.error = null; partition.retryAt = 0;

@@ -5,6 +5,7 @@ import { titleAverage, selectPersonalTitles } from "@/lib/personal-collection";
 import { eventLabel } from "@/lib/release-calendar";
 import { useReleaseAgenda } from "./personal-collection";
 import { useT } from "./i18n";
+import { posterSize } from "@/lib/poster-size";
 
 // Panel derecho de escritorio (≥1280px): radar y próximos estrenos.
 // La actividad de amigos queda fuera de la entrega.
@@ -56,7 +57,7 @@ export function DesktopSidePanel({ onOpenCalendar }: { onOpenCalendar: () => voi
         : upcoming.length === 0 ? <p className="astra-desktop-empty">{t("Agrega series a tu calendario para ver aquí sus próximos episodios.")}</p>
           : <ul className="astra-desktop-list">{upcoming.map(({ key, title, event, day, time }) => <li key={key}><button type="button" onClick={onOpenCalendar}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <span className="astra-desktop-thumb" aria-hidden="true">{title.posterUrl && <img src={title.posterUrl} alt="" loading="lazy" />}</span>
+            <span className="astra-desktop-thumb" aria-hidden="true">{title.posterUrl && <img src={posterSize(title.posterUrl, "w185")} alt="" loading="lazy" decoding="async" />}</span>
             <span className="astra-desktop-list-copy"><strong>{title.name}</strong><small>{dayLabel(day)}{time ? ` · ${time}` : ""} · {eventLabel(event, title.mediaType, t)}</small></span>
           </button></li>)}</ul>}
     </section>

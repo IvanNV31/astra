@@ -48,4 +48,6 @@ Las notas de serie/anime incluyen episodios y media por temporada. El soporte pu
 
 ## Estado actual
 
-Referencia publicada 44819b1, 16 de diciembre. La aplicación conecta estas superficies con Auth, catálogo, datos personales, listas y perfil reales. Incluye #confirmar-correo, #recuperar-contrasena, portadas privadas, ES/EN y centro de avisos. Recomendaciones y calendario tienen observaciones alojadas del 15, además de pruebas con proveedores controlados. [Versión, pruebas y pendientes](acceptance-criteria.md).
+La ficha de escritorio usa pantalla completa, banner a todo el ancho y temporadas en lista vertical; se conserva la hoja móvil. La navegación no roba el foco que la persona ya movió.
+
+Referencia publicada b70448d, 16 de diciembre. La aplicación conecta estas superficies con Auth, catálogo, datos personales, listas y perfil reales. Incluye #confirmar-correo, #recuperar-contrasena, portadas privadas, ES/EN y centro de avisos. Recomendaciones y calendario tienen observaciones alojadas del 15, además de pruebas con proveedores controlados. [Versión, pruebas y pendientes](acceptance-criteria.md).

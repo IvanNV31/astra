@@ -14,7 +14,9 @@ El avatar es opcional: bucket privado, PNG/JPEG/WebP, hasta 2 MiB, ruta bajo el 
 
 Las notas válidas son `1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5`. Una entrada como `4.49` se rechaza; no se redondea para hacerla válida. Quitar nota elimina la fila. Ausencia de nota no equivale a cero.
 
-Películas: nota por título. Series TMDB: por temporada real. Anime AniList `MOVIE`: por título; otras entradas: una unidad con su ID real, sin inventar número de temporada. Las continuaciones de AniList conservan identidades separadas. `season`/`seasonYear` describen el estreno, no numeran temporadas.
+El anime se busca primero en TMDB, como una ficha con temporadas y episodios. Solo una primera página de búsqueda anime vacía activa la búsqueda de reserva en AniList; un error o Descubrir no activa esa reserva. Las fichas AniList existentes conservan sus identidades y notas, sin migración ni fusión automática.
+
+Películas: nota por título. Series y anime TMDB: por temporada real. Anime AniList `MOVIE`: por título; otras entradas: una unidad con su ID real, sin inventar número de temporada. Las continuaciones de AniList conservan identidades separadas. `season`/`seasonYear` describen el estreno, no numeran temporadas.
 
 `set_episode_rating` guarda/quita la nota de un episodio y serializa el cambio por cuenta/título/temporada. Su media se proyecta en `ratings` redondeada a media estrella; al borrar el último episodio se elimina esa proyección. Colección y comparación usan la media exacta de episodios cuando existe y luego promedian las temporadas puntuadas. Recomendaciones todavía lee la proyección en `ratings`. La presentación utiliza un decimal. Puntuadas se deriva de las notas. Puntuar retira el título de Por ver mediante lógica de servidor, también ante concurrencia. Favoritas y seguimiento son marcas independientes.
 
@@ -24,7 +26,7 @@ Películas: nota por título. Series TMDB: por temporada real. Anime AniList `MO
 
 Una lista tiene un propietario y títulos sin duplicados por identidad. Crear lista con selección inicial es atómico. Retirar un título de la lista conserva su nota y el catálogo.
 
-La portada es opcional: PNG/JPEG/WebP, 2 MiB, bucket privado `list-covers` y ruta `<list_id>/<uuid>.<ext>`. Solo el propietario sube, cambia o quita la foto; la leen los participantes activos. Invitados pendientes y externos no acceden. Una lista solo referencia un objeto existente de su propia carpeta. Al reemplazar/quitar se intenta borrar el objeto anterior; sin foto se usa el mosaico/degradado. La URL firmada dura una hora y no se guarda en la tabla.
+La portada es opcional: PNG/JPEG/WebP, 2 MiB, bucket privado `list-covers` y ruta `<list_id>/<uuid>.<ext>`. Solo el propietario sube, cambia o quita la foto; la leen los participantes activos. Invitados pendientes y externos no acceden. Una lista solo referencia un objeto existente de su propia carpeta. Al reemplazar/quitar se intenta borrar el objeto anterior; sin foto se usa el mosaico/degradado. La URL firmada dura 24 horas y no se guarda en la tabla. Antes de subir, el navegador intenta reducir avatares a 512 px y portadas a 1200 px, sin ampliar, en WebP (JPEG de reserva); conserva el original si no puede reducirlo. La entrada sigue limitada a PNG/JPEG/WebP y 2 MiB. Las URLs firmadas duran 24 horas y se reutilizan por cuenta en memoria y almacenamiento local hasta una hora antes de vencer (hasta 200 firmas persistidas). Se limpia la caché al cambiar/cerrar la sesión. Una URL ya emitida puede seguir siendo válida hasta caducar después de revocar el acceso; la ruta almacenada en DB sigue siendo privada.
 
 | Actor | Consulta | Cambios |
 |---|---|---|

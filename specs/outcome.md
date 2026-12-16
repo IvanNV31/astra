@@ -14,7 +14,7 @@ Astra reúne películas, series y anime en una colección propia. Permite record
 
 ## Referencia comprobada
 
-[Astra publicada](https://astra-entrega.vercel.app), revisión `44819b1d3431047aff2debd0fef4aa1f48f35f42`, verificada el **16 de diciembre de 2026**. [CI](https://github.com/IvanNV31/astra/actions/runs/49727281833): 130 unitarias, 333 aserciones SQL y 134 recorridos E2E aprobados. Trece migraciones aplicadas en Supabase, incluyendo episodios, push y portadas de listas.
+[Astra publicada](https://astra-entrega.vercel.app), revisión `b70448dbb4d41e1c2c055f671920f567ad7ff8f5`, verificada el **16 de diciembre de 2026**. [CI](https://github.com/IvanNV31/astra/actions/runs/49904367368): 142 unitarias, 340 aserciones SQL y 134 recorridos E2E aprobados. Catorce migraciones aplicadas en Supabase, incluyendo episodios, push, portadas de listas y compatibilidad TMDB/anime.
 
 La comprobación pública acredita versión/HTTPS/PWA y shell offline. La observación autorizada del 15 de diciembre acredita lectura con sesión, una nota por episodio, calendario y una recomendación identificada como IA. No acredita por sí sola una regresión privada completa, entregabilidad de correo, recepción de push o instalación física.
 

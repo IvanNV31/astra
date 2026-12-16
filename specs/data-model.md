@@ -1,6 +1,6 @@
 # Modelo de datos de entrega · AST-056
 
-Esquema versionado en trece [migraciones](../supabase/migrations/) y tipos en [lib/database.types.ts](../lib/database.types.ts). El historial remoto se verificó al día el 16 de diciembre de 2026 en `fwsbpmswvlgvqaccfisc`. Las migraciones son la fuente de verdad de restricciones, privilegios y políticas.
+Esquema versionado en catorce [migraciones](../supabase/migrations/) y tipos en [lib/database.types.ts](../lib/database.types.ts). El historial remoto se verificó al día el 16 de diciembre de 2026 en `fwsbpmswvlgvqaccfisc`. Las migraciones son la fuente de verdad de restricciones, privilegios y políticas.
 
 ## Tablas de Astra
 
@@ -62,9 +62,11 @@ Las cachés y los contadores de proveedor se mantienen separados de notas/membre
 
 TMDB separa namespaces de película y serie; la identidad incluye proveedor/tipo/ID externo. La identidad y unidad de puntuación del título son inmutables para evitar reinterpretar notas existentes.
 
+El anime se busca primero en TMDB, como una ficha con temporadas y episodios. Solo una primera página de búsqueda anime vacía activa la búsqueda de reserva en AniList; un error o Descubrir no activa esa reserva. Las fichas AniList existentes conservan sus identidades y notas, sin migración ni fusión automática. La restricción permite TMDB con movie/series/anime y AniList con anime; no se añade una tabla por proveedor.
+
 Una FK compuesta `(title_id, season_id)` impide puntuar una temporada ajena. El trigger exige o prohíbe season_id según rating_mode. El numeric sin redondeo previo admite solo 1–5 en pasos de 0,5. La ausencia de nota es ausencia de fila, no score cero.
 
-Películas se puntúan por título; series TMDB por temporada real. AniList MOVIE usa title; otras entradas se registran como una unidad de puntuación con ID real y sin temporada numerada inventada. Los promedios son derivados. `episode_ratings` usa episodio 1–10000 y RLS propia. `set_episode_rating` bloquea por cuenta/título/temporada, calcula la media y proyecta en `ratings` una nota redondeada a media estrella. Al quitar el último episodio borra esa fila derivada. Colección y `get_list_detail` calculan la media exacta de los episodios cuando existe, evitando que la comparación use el redondeo de la proyección.
+Películas se puntúan por título; series y anime TMDB por temporada real. AniList MOVIE usa title; otras entradas se registran como una unidad de puntuación con ID real y sin temporada numerada inventada. Los promedios son derivados. `episode_ratings` usa episodio 1–10000 y RLS propia. `set_episode_rating` bloquea por cuenta/título/temporada, calcula la media y proyecta en `ratings` una nota redondeada a media estrella. Al quitar el último episodio borra esa fila derivada. Colección y `get_list_detail` calculan la media exacta de los episodios cuando existe, evitando que la comparación use el redondeo de la proyección.
 
 `set_personal_rating` y los triggers retiran de Por ver al puntuar. Los bloqueos de colección impiden que escrituras concurrentes reconstruyan una combinación inválida. Favoritas y seguimiento siguen siendo independientes.
 
@@ -74,11 +76,11 @@ Un trigger crea el perfil dentro de la transacción de alta Auth. Datos inválid
 
 La confirmación por código de AST-054 utiliza los datos de Auth; no añade una tabla de códigos, una clave privilegiada de navegador ni una marca local de cuenta confirmada.
 
-`avatars` es un bucket privado de Storage, PNG/JPEG/WebP y 2 MiB. Las rutas usan `<uid>/<uuid>.<ext>` y las políticas permiten leer/subir/borrar en el prefijo propio. El perfil referencia un objeto existente. La UI firma su URL durante 3600 segundos; no persiste esa URL temporal.
+`avatars` es un bucket privado de Storage, PNG/JPEG/WebP y 2 MiB. Las rutas usan `<uid>/<uuid>.<ext>` y las políticas permiten leer/subir/borrar en el prefijo propio. El perfil referencia un objeto existente. La UI firma su URL durante 24 horas y la reutiliza por cuenta en memoria/almacenamiento local hasta una hora antes de caducar; el perfil almacena solo la ruta.
 
 ## Portadas privadas y notificaciones
 
-`list-covers` admite PNG/JPEG/WebP y 2 MiB. Carpeta por lista, rutas aleatorias e inmutables; propietario inserta/borra y miembros activos leen. `lists.cover_path` admite null o hasta 200 caracteres. El trigger `guard_list_cover` rechaza rutas sin objeto existente o de otra lista. La UI solicita URLs firmadas de una hora y agrupa solicitudes por pantalla. La autorización de una URL firmada está limitada por su vigencia.
+`list-covers` admite PNG/JPEG/WebP y 2 MiB. Carpeta por lista, rutas aleatorias e inmutables; propietario inserta/borra y miembros activos leen. `lists.cover_path` admite null o hasta 200 caracteres. El trigger `guard_list_cover` rechaza rutas sin objeto existente o de otra lista. La UI solicita URLs firmadas de 24 horas, agrupa solicitudes y reutiliza firmas por cuenta hasta una hora antes de vencer. La autorización de una URL firmada está limitada por su vigencia.
 
 `save_push_subscription` valida el origen de navegador del endpoint y reasigna un endpoint existente a la cuenta actual. Las claves p256dh/auth no están incluidas en las columnas SELECT concedidas a usuarios. `push_candidates()` es exclusiva de `service_role`; reúne seguimientos, emisiones cacheadas e invitaciones recientes. `push_deliveries` deduplica envíos con una clave que incluye dispositivo y evento. La función libera una reserva si falla el transporte.
 
@@ -109,5 +111,6 @@ Propietario/editor/lector e invitado pendiente se resuelven en RLS y RPCs. El pr
 | 20261213000100 | Notas por episodio y proyección de temporada |
 | 20261213000200 | Suscripciones, deduplicación y RPCs push |
 | 20261215000100 | Portadas privadas y comparación con media exacta de episodios |
+| 20261216000100 | Admite TMDB/anime en la restricción proveedor/tipo; conserva filas e identidades AniList |
 
 `db:test` verifica restricciones/RLS en transacciones, `db:test:concurrency` utiliza dos conexiones y `test:security` añade sesiones HTTP reales de roles distintos. CI regenera tipos y rechaza diferencias. [Operación local y remota](../supabase/README.md), [contratos](api.md), [aceptación alojada](acceptance-criteria.md).

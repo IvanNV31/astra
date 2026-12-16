@@ -1,5 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "./database.types.ts";
+import { shrinkImage } from "./image-shrink.ts";
+import { cachedSignedUrl, rememberSignedUrls, SIGNED_SECONDS } from "./signed-media.ts";
+// Rutas inmutables (UUID por subida): el navegador puede guardar la foto un año.
+export const IMMUTABLE = "31536000";
+const AVATAR_SIDE = 512;
+const ownAvatar = (profile: OwnProfile) => profile.avatar_path ? cachedSignedUrl(profile.id, "avatars", profile.avatar_path) : null;
 export type OwnProfile = Pick<Tables<"profiles">, "id" | "username" | "display_name" | "avatar_path">;
 export type ProfileState = { profile: OwnProfile; avatarUrl: string | null; busy: boolean; error: string; notice: string };
 export function profileValues(name: string, username: string) {
@@ -22,7 +28,7 @@ export class ProfileEditorController {
   private shared: SupabaseClient<Database>; private scoped: (token: string) => SupabaseClient<Database>; private activate: (profile: OwnProfile) => void;
   constructor(initial: OwnProfile,shared: SupabaseClient<Database>,scoped: (token: string) => SupabaseClient<Database>,activate: (profile: OwnProfile) => void) {
     this.shared=shared; this.scoped=scoped; this.activate=activate;
-    this.state = { profile: initial, avatarUrl: null, busy: false, error: "", notice: "" };
+    this.state = { profile: initial, avatarUrl: ownAvatar(initial), busy: false, error: "", notice: "" };
   }
   getSnapshot = () => this.state;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => this.listeners.delete(listener); };
@@ -39,9 +45,15 @@ export class ProfileEditorController {
       const result = await client.from("profiles").select("id,username,display_name,avatar_path").eq("id",this.state.profile.id).single();
       if (ticket !== this.epoch || readTicket !== this.readEpoch) return false;
       if (result.error || !result.data) throw new Error("unavailable");
-      const signed = result.data.avatar_path ? await client.storage.from("avatars").createSignedUrl(result.data.avatar_path,3600) : null;
+      const path = result.data.avatar_path;
+      let avatarUrl = ownAvatar(result.data);
+      if (path && !avatarUrl) {
+        const signed = await client.storage.from("avatars").createSignedUrl(path,SIGNED_SECONDS);
+        avatarUrl = signed?.data?.signedUrl ?? null;
+        if (avatarUrl) rememberSignedUrls(result.data.id,"avatars",[{ path, url: avatarUrl }]);
+      }
       if (ticket !== this.epoch || readTicket !== this.readEpoch) return false;
-      this.emit({ profile: result.data, avatarUrl: signed?.data?.signedUrl ?? null,error:"" }); this.activate(result.data); return true;
+      this.emit({ profile: result.data, avatarUrl,error:"" }); this.activate(result.data); return true;
     } catch { if (ticket === this.epoch) this.emit({ error: "No pudimos actualizar tu perfil. Reintenta para comprobar los datos guardados." }); return false; }
   }
   async save(name: string, username: string, avatar: File | "remove" | null = null) {
@@ -55,12 +67,15 @@ export class ProfileEditorController {
     let client: SupabaseClient<Database> | null = null;
     const previous = this.state.profile.avatar_path;
     try {
-      if (avatar && avatar !== "remove") { const error = await validateAvatar(avatar); if (error) { this.emit({ error }); return false; } }
+      if (avatar && avatar !== "remove") {
+        const error = await validateAvatar(avatar); if (error) { this.emit({ error }); return false; }
+        avatar = await shrinkImage(avatar, AVATAR_SIDE);
+      }
       client = await this.client(ticket);
       if (avatar && avatar !== "remove") {
         const extension = avatar.type === "image/png" ? "png" : avatar.type === "image/jpeg" ? "jpg" : "webp";
         upload = `${this.state.profile.id}/${crypto.randomUUID()}.${extension}`;
-        const result = await client.storage.from("avatars").upload(upload,avatar,{ contentType: avatar.type, upsert: false });
+        const result = await client.storage.from("avatars").upload(upload,avatar,{ contentType: avatar.type, upsert: false, cacheControl: IMMUTABLE });
         if (result.error) throw new Error("upload_failed");
       }
       if (ticket !== this.epoch) return false;

@@ -12,6 +12,7 @@ import { StarRow } from "./star-row";
 import { useT } from "./i18n";
 import { RatingCard, SeriesRatingsPanel } from "./series-ratings";
 import { RatingSheet } from "./rating-sheet";
+import { posterSize } from "@/lib/poster-size";
 
 // Ficha a pantalla completa: barra superior, fondo, identidad,
 // estado de visionado, panel de puntuación, historia y barra inferior en móvil.
@@ -134,6 +135,16 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
   const series = title.mediaType !== "movie";
   const meta = [title.year ?? "—", title.mediaType === "movie" && title.runtimeMinutes ? `${title.runtimeMinutes} min` : null,
     series && title.seasonCount ? t(title.seasonCount === 1 ? "{count} temporada" : "{count} temporadas", { count: title.seasonCount }) : null].filter(Boolean);
+  const released = title.releaseDate && /^\d{4}-\d{2}-\d{2}$/.test(title.releaseDate)
+    ? new Date(`${title.releaseDate}T12:00:00`).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" }) : title.year ? String(title.year) : null;
+  const facts = ([
+    [t("Tipo"), t(TYPE_LABEL[title.mediaType])],
+    [t("Estreno"), released],
+    [t("Duración"), title.mediaType === "movie" && title.runtimeMinutes ? `${title.runtimeMinutes} min` : null],
+    [t("Temporadas"), series && title.provider === "tmdb" && title.seasonCount ? String(title.seasonCount) : null],
+    [t("Episodios"), series && title.episodeCount ? String(title.episodeCount) : null],
+    [t("Título original"), title.originalName && title.originalName !== title.name ? title.originalName : null],
+  ] as const).filter((row): row is readonly [string, string] => !!row[1]);
   const rate = (seasonId: string | null, value: number) => {
     if (!id) return;
     const saved = state.ratings.find(row => row.title_id === id && row.season_id === seasonId)?.score ?? null;
@@ -196,7 +207,7 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
     </div>
     <div className="astra-detail-backdrop">
       {/* eslint-disable @next/next/no-img-element */}
-      {title.posterUrl && <img src={title.posterUrl} alt="" className="astra-detail-backdrop-fallback" />}
+      {title.posterUrl && <img src={posterSize(title.posterUrl, "w185")} alt="" className="astra-detail-backdrop-fallback" decoding="async" />}
       {title.backdropUrl && <img src={title.backdropUrl} alt="" className="astra-detail-backdrop-image" fetchPriority="high" />}
       {/* eslint-enable @next/next/no-img-element */}
       <div className="astra-detail-shade" />
@@ -240,11 +251,11 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
               <span className="astra-watchstate-thumb" aria-hidden="true" />
               <button type="button" aria-pressed={following} disabled={disabled} onClick={toggleFollowing}>
                 <svg className="astra-watchstate-eye" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{EYE}</svg>
-                Viendo
+                {t("Viendo")}
               </button>
               <button type="button" aria-pressed={rated} disabled={!id} onClick={focusRating}>
                 <svg className="astra-watchstate-check" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" pathLength={1} /></svg>
-                Visto
+                {t("Visto")}
               </button>
             </div>
           </div>
@@ -254,6 +265,8 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
 
         <div className="astra-detail-columns">
           <div className="astra-detail-primary">
+            {/* Como en Astra original: tu valoración (y temporadas) encabeza la columna principal en PC.
+                En móvil vive en la barra inferior y su hoja. */}
             <div className="astra-detail-ratings" ref={ratingRef}>
               {!rateOpen && ratingPanels}
             </div>
@@ -267,6 +280,17 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
               {title.genres.length > 0 && <ul className="astra-detail-genres" aria-label={t("Géneros")}>{title.genres.map(genre => <li key={genre}>{genreLabel(lang, genre)}</li>)}</ul>}
             </section>
           </div>
+          {/* Solo en PC: datos del título en la columna lateral fija. */}
+          {facts.length > 0 && <aside className="astra-detail-secondary astra-detail-aside" aria-label={t("Datos")}>
+            <section className="astra-detail-facts" aria-labelledby="astra-detail-facts-heading">
+              <h2 id="astra-detail-facts-heading">{t("Datos")}</h2>
+              <dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+              <a className="astra-detail-source" href={title.sourceUrl} target="_blank" rel="noreferrer noopener">
+                {t("Ver en {source}", { source: title.provider === "anilist" ? "AniList" : "TMDB" })}
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+              </a>
+            </section>
+          </aside>}
         </div>
       </>}
     </div>
