@@ -86,6 +86,7 @@ export function AccountProfile({ name, username, onSettings, onOpenFavorites, on
       <button type="button" onClick={onOpenFavorites}><b>{favoriteIds.size}</b><span>{t("Favoritas")}</span></button>
     </div>
     <div className="pm-btns pm-btns-single"><button type="button" onClick={() => setEditing(true)}>{t("Editar perfil")}</button></div>
+    <FriendsSection />
     <section className="pm-sec">
       <div className="pm-head"><h2>{t("Favoritas")}</h2>{favoriteIds.size > 0 && <button type="button" onClick={onOpenFavorites}>{t("Ver todas")}</button>}</div>
       <div className="pm-top4">
@@ -96,7 +97,6 @@ export function AccountProfile({ name, username, onSettings, onOpenFavorites, on
       </div>
     </section>
     {year}
-    <FriendsSection />
     {editor}
   </section>;
 
@@ -117,6 +117,7 @@ export function AccountProfile({ name, username, onSettings, onOpenFavorites, on
         <button type="button" className="px-stat astra-pressable" onClick={onOpenFavorites}><span>{favoriteIds.size}</span><span>{t("Favoritas")}</span></button>
       </div>
     </section>
+    <FriendsSection />
     <section className="px-section">
       <div className="px-section-head"><h2 className="px-section-title">{t("Favoritas")}</h2>{favoriteIds.size > 0 && <button type="button" className="astra-pressable" onClick={onOpenFavorites}>{t("Ver todas")}</button>}</div>
       {favorites.length ? <div className="px-favorites-row">{favorites.slice(0, 4).map(title => <button type="button" key={title.id} onClick={onOpenFavorites}>
@@ -124,7 +125,6 @@ export function AccountProfile({ name, username, onSettings, onOpenFavorites, on
         : <p className="px-muted">{t("Marca favoritas para mostrarlas aquí.")}</p>}
     </section>
     {year}
-    <FriendsSection />
     {editor}
   </section>;
 }
