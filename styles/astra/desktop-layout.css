@@ -273,9 +273,13 @@
   }
   .astra-detail-source:hover { text-decoration: underline; text-underline-offset: 3px; }
   .astra-detail-related-row { grid-auto-columns: 136px; gap: 14px; }
-  /* Temporadas en rejilla; la abierta ocupa la fila entera y reparte sus episodios en columnas. */
-  .astra-detail-seasons { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); grid-auto-flow: row dense; gap: 12px; align-items: start; }
-  .astra-season-card:has(> .astra-detail-episodes) { grid-column: 1 / -1; }
+  /* Temporadas como lista: una fila por temporada (nombre, estrellas y botón en línea); la
+     abierta despliega debajo sus episodios repartidos en columnas. */
+  .astra-detail-seasons { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .astra-season-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 28px; padding: 14px 0; }
+  .astra-season-card .astra-season-row { gap: 24px; }
+  .astra-season-card .astra-episode-toggle { margin-top: 0; padding-inline: 16px; }
+  .astra-season-card > .astra-detail-episodes { grid-column: 1 / -1; }
   .astra-detail-episodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); align-content: start; column-gap: 32px; }
   .astra-detail-episodes[data-scrollable="true"] { max-height: min(56vh, 560px); }
 
