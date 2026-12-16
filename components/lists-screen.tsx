@@ -1,16 +1,17 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { PersonalSnapshot, PersonalTitle } from "@/lib/personal-collection";
 import { useDesktopRail } from "./home-dashboard";
 import { ComparisonSheet, PosterRatings, peopleFor, useListComparison } from "./list-comparison";
 import styles from "./lists-overlay.module.css";
 import { useT } from "./i18n";
+import { getSupabaseClient } from "@/lib/supabase-client";
 
 // Hub de listas y ficha de una lista.
-// Las listas todavía no guardan color ni portada: se usa el degradado por defecto.
-const DEFAULT_COVER = "linear-gradient(135deg, #E5322B, #FF6F3C)";
+// Sin foto de portada se usa el degradado por defecto con el mosaico de pósters.
+export const DEFAULT_COVER = "linear-gradient(135deg, #E5322B, #FF6F3C)";
 const TYPE_LABEL = { movie: "Película", series: "Serie", anime: "Anime" } as const;
 
 const listIconPaths = {
@@ -35,8 +36,32 @@ type T = ReturnType<typeof useT>["t"];
 const count = (value: number, t: T) => t(value === 1 ? "{count} título" : "{count} títulos", { count: value });
 const LIST_IDEAS = ["Maratón de finde", "Para ver en pareja", "Clásicos pendientes"];
 
-function CoverArt({ name, posters }: { name: string; posters: string[] }) {
+// Portadas privadas: URL firmadas por ruta. Las rutas son inmutables, así que se reutilizan
+// hasta poco antes de caducar y se piden todas las de la pantalla en una sola petición.
+const SIGNED_SECONDS = 3600;
+const signed = new Map<string, { url: string; until: number }>();
+const fresh = (path: string) => { const entry = signed.get(path); return entry && entry.until > Date.now() ? entry.url : null; };
+export function useListCovers(paths: (string | null | undefined)[]) {
+  const wanted = [...new Set(paths.filter((path): path is string => !!path))].sort();
+  const key = wanted.join("|");
+  const [, setVersion] = useState(0);
+  useEffect(() => {
+    const missing = key ? key.split("|").filter(path => !fresh(path)) : [];
+    const client = getSupabaseClient();
+    if (!missing.length || !client) return;
+    let alive = true;
+    void client.storage.from("list-covers").createSignedUrls(missing, SIGNED_SECONDS).then(({ data }) => {
+      for (const row of data ?? []) if (row.path && row.signedUrl) signed.set(row.path, { url: row.signedUrl, until: Date.now() + (SIGNED_SECONDS - 300) * 1000 });
+      if (alive) setVersion(version => version + 1);
+    });
+    return () => { alive = false; };
+  }, [key]);
+  return (path: string | null | undefined) => path ? fresh(path) : null;
+}
+
+export function CoverArt({ name, posters, photo }: { name: string; posters: string[]; photo?: string | null }) {
   /* eslint-disable @next/next/no-img-element */
+  if (photo) return <span className={styles.coverArt} data-art="photo" aria-hidden="true"><img src={photo} alt="" /></span>;
   if (posters.length >= 4) return <span className={styles.coverArt} data-art="mosaic" aria-hidden="true">
     {posters.slice(0, 4).map((url, index) => <span key={index}><img src={url} alt="" /></span>)}
   </span>;
@@ -64,6 +89,7 @@ export function ListsHub({ state, userId, titlesFor, counts, disabled, invitatio
   const { t } = useT();
   const own = state.lists.filter(row => row.owner_id === userId);
   const shared = state.lists.filter(row => row.owner_id !== userId);
+  const cover = useListCovers(state.lists.map(row => row.cover_path));
   return <section aria-label={t("Tus listas")} className={styles.pageEnter}>
     <header className={styles.libraryHeader}>
       <div><h1 tabIndex={-1}>{t("Tus listas")}</h1></div>
@@ -90,7 +116,7 @@ export function ListsHub({ state, userId, titlesFor, counts, disabled, invitatio
               const access = id === "shared" ? t(role === "editor" ? "Edición" : "Lectura") : "";
               return <button key={list.id} type="button" onClick={() => onOpenList(list.id)} className={`${styles.libraryCard} ${styles.interactive}`}>
                 <span className={styles.shelfArtwork} style={{ background: DEFAULT_COVER }} aria-hidden="true">
-                  <CoverArt name={list.name} posters={titles.flatMap(title => title.posterUrl ? [title.posterUrl] : [])} />
+                  <CoverArt name={list.name} posters={titles.flatMap(title => title.posterUrl ? [title.posterUrl] : [])} photo={cover(list.cover_path)} />
                 </span>
                 <strong>{list.name}</strong>
                 {mobile ? <small>{count(titles.length, t)}{access ? ` · ${access}` : ""}</small> : access && <small>{access}</small>}
@@ -136,10 +162,11 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
   const compared = shared.detail && shared.detail.participants.length > 1 ? shared.detail : null;
   const comparedTitle = (id: string) => compared?.titles.find(row => row.id === id) ?? null;
   const opened = rating ? comparedTitle(rating) : null;
+  const photo = useListCovers([list.cover_path])(list.cover_path);
 
   return <section aria-label={list.name} className={styles.pageEnter}>
     <header className={styles.listHeading} data-search={searchOpen} data-comparison={!!compared}>
-      <span className={styles.coverAmbient} aria-hidden="true" style={{ background: DEFAULT_COVER }} />
+      <span className={styles.coverAmbient} aria-hidden="true" style={{ background: photo ? `center / cover no-repeat url("${photo}")` : DEFAULT_COVER }} />
       <div className={styles.listTopbar}>
         <button type="button" onClick={onBack} className={styles.listIconButton} aria-label={t("Volver a tus listas")} title={t("Volver")}><ListIcon name="back" /></button>
         {titles.length > 0 && <div className={styles.listSearch} data-open={searchOpen}>
@@ -172,7 +199,7 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
       </div>
       <div className={styles.listMasthead}>
         <div className={styles.albumCover} style={{ position: "relative", display: "grid", placeItems: "center", width: 176, height: 176, flex: "0 0 auto", overflow: "hidden", borderRadius: 16, color: "#fff", background: DEFAULT_COVER, boxShadow: "0 24px 48px -18px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.22) inset" }}>
-          <CoverArt name={list.name} posters={posters} />
+          <CoverArt name={list.name} posters={posters} photo={photo} />
         </div>
         <div>
           <h1 tabIndex={-1}>{list.name}</h1>
