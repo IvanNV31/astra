@@ -1,15 +1,17 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { PersonalSnapshot, PersonalTitle } from "@/lib/personal-collection";
 import { useDesktopRail } from "./home-dashboard";
-import { ListComparison } from "./list-comparison";
+import { ComparisonSheet, PosterRatings, peopleFor, useListComparison } from "./list-comparison";
 import styles from "./lists-overlay.module.css";
+import { useT } from "./i18n";
+import { getSupabaseClient } from "@/lib/supabase-client";
 
 // Hub de listas y ficha de una lista.
-// Las listas todavía no guardan color ni portada: se usa el degradado por defecto.
-const DEFAULT_COVER = "linear-gradient(135deg, #E5322B, #FF6F3C)";
+// Sin foto de portada se usa el degradado por defecto con el mosaico de pósters.
+export const DEFAULT_COVER = "linear-gradient(135deg, #E5322B, #FF6F3C)";
 const TYPE_LABEL = { movie: "Película", series: "Serie", anime: "Anime" } as const;
 
 const listIconPaths = {
@@ -22,7 +24,6 @@ const listIconPaths = {
   bookmark: "M6 4h12v16l-6-4-6 4Z",
   tv: "M3 5h18v12H3zM9 21h6",
   film: "M4 4h16v16H4zM8 4v16M16 4v16M4 9h4m8 0h4M4 15h4m8 0h4",
-  refresh: "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
   close: "m6 6 12 12M18 6 6 18",
   share: "M16 8a3 3 0 1 0 0-.01M8 15a3 3 0 1 0 0-.01M16 22a3 3 0 1 0 0-.01M10.6 13.5l2.8-1.6M10.6 16.5l2.8 1.6",
   users: "M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM21 20v-1a4 4 0 0 0-3-3.9M15.5 4.1a3.5 3.5 0 0 1 0 6.8",
@@ -31,10 +32,36 @@ export function ListIcon({ name }: { name: keyof typeof listIconPaths }) {
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
     strokeWidth={name === "more" ? 3 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={listIconPaths[name]} /></svg>;
 }
-const count = (value: number) => `${value} ${value === 1 ? "título" : "títulos"}`;
+type T = ReturnType<typeof useT>["t"];
+const count = (value: number, t: T) => t(value === 1 ? "{count} título" : "{count} títulos", { count: value });
+const LIST_IDEAS = ["Maratón de finde", "Para ver en pareja", "Clásicos pendientes"];
 
-function CoverArt({ name, posters }: { name: string; posters: string[] }) {
+// Portadas privadas: URL firmadas por ruta. Las rutas son inmutables, así que se reutilizan
+// hasta poco antes de caducar y se piden todas las de la pantalla en una sola petición.
+const SIGNED_SECONDS = 3600;
+const signed = new Map<string, { url: string; until: number }>();
+const fresh = (path: string) => { const entry = signed.get(path); return entry && entry.until > Date.now() ? entry.url : null; };
+export function useListCovers(paths: (string | null | undefined)[]) {
+  const wanted = [...new Set(paths.filter((path): path is string => !!path))].sort();
+  const key = wanted.join("|");
+  const [, setVersion] = useState(0);
+  useEffect(() => {
+    const missing = key ? key.split("|").filter(path => !fresh(path)) : [];
+    const client = getSupabaseClient();
+    if (!missing.length || !client) return;
+    let alive = true;
+    void client.storage.from("list-covers").createSignedUrls(missing, SIGNED_SECONDS).then(({ data }) => {
+      for (const row of data ?? []) if (row.path && row.signedUrl) signed.set(row.path, { url: row.signedUrl, until: Date.now() + (SIGNED_SECONDS - 300) * 1000 });
+      if (alive) setVersion(version => version + 1);
+    });
+    return () => { alive = false; };
+  }, [key]);
+  return (path: string | null | undefined) => path ? fresh(path) : null;
+}
+
+export function CoverArt({ name, posters, photo }: { name: string; posters: string[]; photo?: string | null }) {
   /* eslint-disable @next/next/no-img-element */
+  if (photo) return <span className={styles.coverArt} data-art="photo" aria-hidden="true"><img src={photo} alt="" /></span>;
   if (posters.length >= 4) return <span className={styles.coverArt} data-art="mosaic" aria-hidden="true">
     {posters.slice(0, 4).map((url, index) => <span key={index}><img src={url} alt="" /></span>)}
   </span>;
@@ -54,57 +81,57 @@ function ListPoster({ title }: { title: PersonalTitle }) {
 type ListRow = PersonalSnapshot["lists"][number];
 type Common = { state: PersonalSnapshot; userId: string; titlesFor: (listId: string) => PersonalTitle[] };
 
-export function ListsHub({ state, userId, titlesFor, counts, disabled, invitations, onCreate, onRefresh, onOpenList, onOpenSystem }: Common & {
+export function ListsHub({ state, userId, titlesFor, counts, disabled, invitations, onCreate, onOpenList, onOpenSystem }: Common & {
   counts: { favoritas: number; "por-ver": number; viendo: number }; disabled: boolean; invitations?: ReactNode;
-  onCreate(): void; onRefresh(): void; onOpenList(id: string): void; onOpenSystem(view: "favoritas" | "por-ver" | "viendo"): void;
+  onCreate(name?: string): void; onOpenList(id: string): void; onOpenSystem(view: "favoritas" | "por-ver" | "viendo"): void;
 }) {
   const mobile = !useDesktopRail();
+  const { t } = useT();
   const own = state.lists.filter(row => row.owner_id === userId);
   const shared = state.lists.filter(row => row.owner_id !== userId);
-  return <section aria-label="Tus listas" className={styles.pageEnter}>
+  const cover = useListCovers(state.lists.map(row => row.cover_path));
+  return <section aria-label={t("Tus listas")} className={styles.pageEnter}>
     <header className={styles.libraryHeader}>
-      <div><h1 tabIndex={-1}>Tus listas</h1></div>
-      <button type="button" onClick={onRefresh} disabled={disabled} aria-label="Actualizar listas" title="Actualizar listas"
-        className={styles.listIconButton}><ListIcon name="refresh" /></button>
-      <button type="button" onClick={onCreate} disabled={disabled} aria-label="Nueva lista" title="Nueva lista"
+      <div><h1 tabIndex={-1}>{t("Tus listas")}</h1></div>
+      <button type="button" onClick={() => onCreate()} disabled={disabled} aria-label={t("Nueva lista")} title={t("Nueva lista")}
         className={`${styles.listIconButton} ${styles.listAdd}`}><ListIcon name="add" /></button>
     </header>
     <div className={styles.hubBody}>
-      <nav className={styles.systemLists} aria-label="Listas de la colección">
+      <nav className={styles.systemLists} aria-label={t("Listas de la colección")}>
         <button type="button" onClick={() => onOpenSystem("favoritas")}>
-          <span className={styles.favoriteShortcut}><ListIcon name="heart" /></span><strong>Favoritas</strong><small>{counts.favoritas}</small>
+          <span className={styles.favoriteShortcut}><ListIcon name="heart" /></span><strong>{t("Favoritas")}</strong><small>{counts.favoritas}</small>
         </button>
         <button type="button" onClick={() => onOpenSystem("por-ver")}>
-          <span className={styles.watchlistShortcut}><ListIcon name="bookmark" /></span><strong>Por ver</strong><small>{counts["por-ver"]}</small>
-        </button>
-        <button type="button" onClick={() => onOpenSystem("viendo")}>
-          <span className={styles.watchlistShortcut}><ListIcon name="tv" /></span><strong>Viendo</strong><small>{counts.viendo}</small>
+          <span className={styles.watchlistShortcut}><ListIcon name="bookmark" /></span><strong>{t("Por ver")}</strong><small>{counts["por-ver"]}</small>
         </button>
       </nav>
       {invitations}
-      {[{ id: "mine", title: "Mis listas", entries: own }, { id: "shared", title: "Compartidas conmigo", entries: shared }]
+      {[{ id: "mine", title: t("Mis listas"), entries: own }, { id: "shared", title: t("Compartidas conmigo"), entries: shared }]
         .filter(({ entries }) => entries.length > 0).map(({ id, title, entries }) =>
           <section key={id} className={styles.hubSection} aria-labelledby={`lists-${id}-heading`}>
             <h3 id={`lists-${id}-heading`}>{title}</h3>
             <div className={styles.libraryGrid}>{entries.map(list => {
               const titles = titlesFor(list.id);
               const role = state.memberships.find(member => member.list_id === list.id)?.role;
-              const access = id === "shared" ? role === "editor" ? "Edición" : "Lectura" : "";
+              const access = id === "shared" ? t(role === "editor" ? "Edición" : "Lectura") : "";
               return <button key={list.id} type="button" onClick={() => onOpenList(list.id)} className={`${styles.libraryCard} ${styles.interactive}`}>
                 <span className={styles.shelfArtwork} style={{ background: DEFAULT_COVER }} aria-hidden="true">
-                  <CoverArt name={list.name} posters={titles.flatMap(title => title.posterUrl ? [title.posterUrl] : [])} />
+                  <CoverArt name={list.name} posters={titles.flatMap(title => title.posterUrl ? [title.posterUrl] : [])} photo={cover(list.cover_path)} />
                 </span>
                 <strong>{list.name}</strong>
-                {mobile ? <small>{count(titles.length)}{access ? ` · ${access}` : ""}</small> : access && <small>{access}</small>}
+                {mobile ? <small>{count(titles.length, t)}{access ? ` · ${access}` : ""}</small> : access && <small>{access}</small>}
               </button>;
             })}</div>
           </section>)}
-      {state.lists.length === 0 && !mobile && <p className="astra-lists-empty">Crea una lista para agrupar los títulos que quieras guardar juntos.</p>}
+      {state.lists.length === 0 && !mobile && <p className="astra-lists-empty">{t("Crea una lista para agrupar los títulos que quieras guardar juntos.")}</p>}
       {state.lists.length === 0 && <div className={styles.emptyMobile}>
         <span className={styles.emptyMobileIcon} aria-hidden="true"><ListIcon name="add" /></span>
-        <strong>Crea tu primera lista</strong>
-        <p>Crea una lista para agrupar los títulos que quieras guardar juntos.</p>
-        <button type="button" className="astra-lists-empty-action" onClick={onCreate} disabled={disabled}>Nueva lista</button>
+        <strong>{t("Crea tu primera lista")}</strong>
+        <p>{t("Crea una lista para agrupar los títulos que quieras guardar juntos.")}</p>
+        <small>{t("Empieza con una idea")}</small>
+        <div className={styles.emptyIdeas}>
+          {LIST_IDEAS.map(idea => <button key={idea} type="button" disabled={disabled} onClick={() => onCreate(t(idea))}>+ {t(idea)}</button>)}
+        </div>
       </div>}
     </div>
   </section>;
@@ -115,10 +142,12 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
   onBack(): void; onEdit(): void; onOpenTitle(title: PersonalTitle): void;
   onAddTitles(): void; onShare(): void; onRemoveTitle(title: PersonalTitle): void;
 }) {
-  const [comparison, setComparison] = useState(false);
+  const { state: shared } = useListComparison(list.id);
+  const [rating, setRating] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
+  const { t } = useT();
   const searchButton = useRef<HTMLButtonElement>(null);
   const actions = useRef<HTMLDetailsElement>(null);
   const titles = titlesFor(list.id);
@@ -130,35 +159,39 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
   const posters = titles.flatMap(title => title.posterUrl ? [title.posterUrl] : []);
   const closeSearch = () => { setSearchOpen(false); setQuery(""); searchButton.current?.focus(); };
   const fmt = (value: number) => value.toFixed(1).replace(".", ",").replace(",0", "");
+  const compared = shared.detail && shared.detail.participants.length > 1 ? shared.detail : null;
+  const comparedTitle = (id: string) => compared?.titles.find(row => row.id === id) ?? null;
+  const opened = rating ? comparedTitle(rating) : null;
+  const photo = useListCovers([list.cover_path])(list.cover_path);
 
   return <section aria-label={list.name} className={styles.pageEnter}>
-    <header className={styles.listHeading} data-search={searchOpen} data-comparison={comparison}>
-      <span className={styles.coverAmbient} aria-hidden="true" style={{ background: DEFAULT_COVER }} />
+    <header className={styles.listHeading} data-search={searchOpen} data-comparison={!!compared}>
+      <span className={styles.coverAmbient} aria-hidden="true" style={{ background: photo ? `center / cover no-repeat url("${photo}")` : DEFAULT_COVER }} />
       <div className={styles.listTopbar}>
-        <button type="button" onClick={onBack} className={styles.listIconButton} aria-label="Volver a tus listas" title="Volver"><ListIcon name="back" /></button>
+        <button type="button" onClick={onBack} className={styles.listIconButton} aria-label={t("Volver a tus listas")} title={t("Volver")}><ListIcon name="back" /></button>
         {titles.length > 0 && <div className={styles.listSearch} data-open={searchOpen}>
-          <button type="button" ref={searchButton} className={styles.listSearchTrigger} aria-label="Buscar en esta lista…" aria-expanded={searchOpen}
+          <button type="button" ref={searchButton} className={styles.listSearchTrigger} aria-label={t("Buscar en esta lista…")} aria-expanded={searchOpen}
             aria-controls={searchOpen ? "astra-list-search" : undefined}
             onClick={() => { if (!searchOpen) setSearchOpen(true); else searchRef.current?.focus(); }}><ListIcon name="search" /></button>
           {searchOpen && <input type="search" id="astra-list-search" ref={searchRef} autoFocus value={query} onChange={event => setQuery(event.target.value)}
-            placeholder="Buscar en esta lista…" aria-label="Buscar en esta lista"
+            placeholder={t("Buscar en esta lista…")} aria-label={t("Buscar en esta lista")}
             onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); closeSearch(); } }} />}
-          {searchOpen && <button type="button" className={styles.listSearchClose} aria-label="Cerrar búsqueda" onClick={closeSearch}><ListIcon name="close" /></button>}
+          {searchOpen && <button type="button" className={styles.listSearchClose} aria-label={t("Cerrar búsqueda")} onClick={closeSearch}><ListIcon name="close" /></button>}
         </div>}
         {canEdit && <div className={styles.listActions}>
           <button type="button" className={`${styles.listIconButton} ${styles.listAdd}`} disabled={disabled} onClick={onAddTitles}
-            aria-label="Añadir títulos" title="Añadir títulos"><ListIcon name="add" /></button>
+            aria-label={t("Añadir títulos")} title={t("Añadir títulos")}><ListIcon name="add" /></button>
           {owner && <button type="button" className={styles.listIconButton} disabled={disabled} onClick={onShare}
-            aria-label="Compartir y gestionar acceso" title="Compartir y gestionar acceso"><ListIcon name="users" /></button>}
+            aria-label={t("Compartir y gestionar acceso")} title={t("Compartir y gestionar acceso")}><ListIcon name="users" /></button>}
           {owner && <details ref={actions} className={styles.listMore}
             onKeyDown={event => {
               if (event.key !== "Escape" || !event.currentTarget.open) return;
               event.stopPropagation(); event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus();
             }}>
-            <summary className={styles.listIconButton} aria-label="Acciones de la lista" title="Acciones de la lista"><ListIcon name="more" /></summary>
+            <summary className={styles.listIconButton} aria-label={t("Acciones de la lista")} title={t("Acciones de la lista")}><ListIcon name="more" /></summary>
             <div className={styles.listMenu}>
               <button type="button" disabled={disabled} onClick={() => { if (actions.current) actions.current.open = false; onEdit(); }}>
-                <ListIcon name="edit" />Editar lista
+                <ListIcon name="edit" />{t("Editar lista")}
               </button>
             </div>
           </details>}
@@ -166,33 +199,43 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
       </div>
       <div className={styles.listMasthead}>
         <div className={styles.albumCover} style={{ position: "relative", display: "grid", placeItems: "center", width: 176, height: 176, flex: "0 0 auto", overflow: "hidden", borderRadius: 16, color: "#fff", background: DEFAULT_COVER, boxShadow: "0 24px 48px -18px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.22) inset" }}>
-          <CoverArt name={list.name} posters={posters} />
+          <CoverArt name={list.name} posters={posters} photo={photo} />
         </div>
         <div>
           <h1 tabIndex={-1}>{list.name}</h1>
-          <small>{count(titles.length)}{owner ? "" : role === "editor" ? " · Lista compartida · Edición" : " · Lista compartida · Lectura"}</small>
+          <small>{count(titles.length, t)}{compared ? ` · ${t("{count} personas", { count: compared.participants.length })}` : ""}{owner ? "" : ` · ${t("Lista compartida")} · ${t(role === "editor" ? "Edición" : "Lectura")}`}</small>
           {list.description && <p>{list.description}</p>}
         </div>
       </div>
     </header>
-    <div className="detail-actions" role="group" aria-label="Sección de la lista">
-      <button className="button" aria-pressed={!comparison} onClick={() => setComparison(false)}>Contenido</button>
-      <button className="button" aria-pressed={comparison} onClick={() => setComparison(true)}>Comparación de notas</button>
-    </div>
-    <ListComparison key={list.id} listId={list.id} showComparison={comparison} />
-    {!comparison && (titles.length === 0 ? <div className="astra-list-empty">
-      <strong>Esta lista está vacía</strong><p>{canEdit ? "Añade títulos con + o guárdalos desde su ficha." : "Aún no hay títulos en esta lista."}</p>
-    </div> : visible.length === 0 ? <p className="astra-list-empty"><strong>No encontramos ese título</strong></p>
+    {shared.error && <p className={styles.ratingsStatus} role="status">{t(shared.error)}</p>}
+    {(titles.length === 0 ? <div className="astra-list-empty">
+      <strong>{t("Esta lista está vacía")}</strong><p>{t(canEdit ? "Añade títulos con + o guárdalos desde su ficha." : "Aún no hay títulos en esta lista.")}</p>
+    </div> : visible.length === 0 ? <p className="astra-list-empty"><strong>{t("No encontramos ese título")}</strong></p>
       : <div className={styles.collectionItems} data-view="posters">{visible.map(title => {
         const rating = score(title.id) ?? 0;
-        const label = [title.name, title.year, TYPE_LABEL[title.mediaType], rating > 0 ? `${fmt(rating)}/5` : null].filter(Boolean).join(" · ");
+        const label = [title.name, title.year, t(TYPE_LABEL[title.mediaType]), rating > 0 ? `${fmt(rating)}/5` : null].filter(Boolean).join(" · ");
+        const versus = comparedTitle(title.id);
+        if (compared && versus) return <article key={title.id} className={styles.collectionItem}>
+          <div className={styles.comparisonTile}>
+            <div className={styles.comparisonArt}>
+              <span className={styles.collectionArtwork} aria-hidden="true"><ListPoster title={title} /></span>
+              <button type="button" className={`${styles.collectionTitle} ${styles.comparisonOpen}`} aria-label={`${t("Ver ficha de {name}", { name: title.name })}${title.year ? `, ${title.year}` : ""}`} onClick={() => onOpenTitle(title)}>
+                <span className={styles.posterCaption} aria-hidden="true"><strong>{title.name}</strong>{title.year != null && <span className={styles.posterMeta}><span>{title.year}</span></span>}</span>
+              </button>
+              {canEdit && <button type="button" className="astra-list-remove" disabled={disabled} aria-label={t("Quitar de la lista: {name}", { name: title.name })}
+                title={t("Quitar de la lista")} onClick={() => onRemoveTitle(title)}><ListIcon name="close" /></button>}
+            </div>
+            <PosterRatings title={versus} people={peopleFor(compared, versus)} viewerId={userId} onOpen={() => setRating(title.id)} />
+          </div>
+        </article>;
         return <article key={title.id} className={styles.collectionItem}>
           <div className={styles.collectionPoster}>
-            <button type="button" className={styles.collectionTitle} aria-label={`Ver ficha de ${title.name}. ${label}`} onClick={() => onOpenTitle(title)}>
+            <button type="button" className={styles.collectionTitle} aria-label={`${t("Ver ficha de {name}", { name: title.name })}. ${label}`} onClick={() => onOpenTitle(title)}>
               <span className={styles.collectionArtwork}><ListPoster title={title} /></span>
             </button>
-            {canEdit && <button type="button" className="astra-list-remove" disabled={disabled} aria-label={`Quitar de la lista: ${title.name}`}
-              title="Quitar de la lista" onClick={() => onRemoveTitle(title)}><ListIcon name="close" /></button>}
+            {canEdit && <button type="button" className="astra-list-remove" disabled={disabled} aria-label={t("Quitar de la lista: {name}", { name: title.name })}
+              title={t("Quitar de la lista")} onClick={() => onRemoveTitle(title)}><ListIcon name="close" /></button>}
             <div className={styles.posterCaption}>
               <strong aria-hidden="true">{title.name}</strong>
               {(title.year != null || rating > 0) && <div className={styles.posterMeta}>
@@ -203,5 +246,6 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
           </div>
         </article>;
       })}</div>)}
+    {opened && compared && <ComparisonSheet title={opened} people={peopleFor(compared, opened)} viewerId={userId} onClose={() => setRating(null)} />}
   </section>;
 }

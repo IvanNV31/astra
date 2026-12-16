@@ -31,6 +31,7 @@ export function parseCatalogRequest(value: unknown): CatalogRequest {
   if (action === "search") allowed.push("query", "page");
   else if (action === "discover") allowed.push("page");
   else if (action === "detail" || action === "schedule") allowed.push("id");
+  else if (action === "season") allowed.push("id", "season");
   else invalid();
   if (Object.keys(body).some(key => !allowed.includes(key))) invalid();
 
@@ -43,6 +44,11 @@ export function parseCatalogRequest(value: unknown): CatalogRequest {
     if (Array.from(query).length < 2 || Array.from(query).length > 100) invalid();
     return { action, provider, mediaType, language, query, page: Number(page) };
   }
+  if (action === "season") {
+    if (provider !== "tmdb" || mediaType !== "series" || typeof body.id !== "string" || !/^[1-9][0-9]{0,9}$/.test(body.id)
+      || Number(body.id) > 2147483647 || !Number.isInteger(body.season) || Number(body.season) < 0 || Number(body.season) > 1000) invalid();
+    return { action, provider, mediaType, language, id: body.id, season: Number(body.season) };
+  }
   if ((action !== "detail" && action !== "schedule") || typeof body.id !== "string" || !/^[1-9][0-9]{0,9}$/.test(body.id) || Number(body.id) > 2147483647) invalid();
   return { action, provider, mediaType, language, id: body.id };
 }
@@ -50,6 +56,7 @@ export function catalogCacheKey(request: CatalogRequest): string {
   // Namespace and version prevent movie/TV/GraphQL collisions. Language is a separate PK column.
   if (request.action === "detail") return `v2:detail:${request.mediaType}:${request.id}`;
   if (request.action === "schedule") return `v1:schedule:${request.mediaType}:${request.id}`;
+  if (request.action === "season") return `v1:season:${request.mediaType}:${request.id}:${request.season}`;
   if (request.action === "discover") return `v1:discover:${request.mediaType}:${request.page}`;
   return `v2:search:${request.mediaType}:${request.page}:${encodeURIComponent(request.query)}`;
 }
@@ -93,7 +100,7 @@ export function createCatalogHandler(options: { backend: CatalogBackend; fetcher
     }
     const created = now();
     // Schedules change with broadcasts and delays: refresh them more often than title details.
-    const ttl = data.action === "detail" ? 21600 : data.action === "schedule" ? 10800 : !data.items.length ? 300 : data.action === "discover" ? 1800 : 900;
+    const ttl = data.action === "detail" || data.action === "season" ? 21600 : data.action === "schedule" ? 10800 : !data.items.length ? 300 : data.action === "discover" ? 1800 : 900;
     const entry = { payload: data, expiresAt: new Date(created + ttl * 1000).toISOString() };
     await backend.write(request, key, entry, new Date(created).toISOString());
     return entry;

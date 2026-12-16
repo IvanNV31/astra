@@ -16,7 +16,7 @@ const version = (page: Page) => page.evaluate(() => new Promise<string>(resolve 
   navigator.serviceWorker.controller!.postMessage({ type: "GET_VERSION" }, [channel.port2]);
 }));
 
-test("manifest and icons make Astra installable; the service worker caches only the public shell", async ({ page, request }) => {
+test("manifest and icons make Astra installable; the service worker caches only the public shell", async ({ page, request, baseURL }) => {
   const response = await request.get("/manifest.webmanifest");
   expect(response.headers()["content-type"]).toContain("application/manifest+json");
   const manifest = await response.json();
@@ -26,7 +26,7 @@ test("manifest and icons make Astra installable; the service worker caches only 
 
   await page.goto("/#login");
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/manifest.webmanifest");
-  expect((await ready(page)).scope).toBe("http://127.0.0.1:4174/");
+  expect((await ready(page)).scope).toBe(baseURL + "/");
   await page.waitForFunction(async () => (await navigator.serviceWorker.ready).active?.state === "activated");
   await page.reload(); await controlled(page);
   await fillSignIn(page, process.env.ASTRA_AUTH_A_EMAIL!, process.env.ASTRA_AUTH_A_PASSWORD!);
@@ -38,7 +38,7 @@ test("manifest and icons make Astra installable; the service worker caches only 
     return { keys, urls };
   });
   expect(cached.keys).toHaveLength(1); expect(cached.keys[0]).toMatch(/^astra-shell-[0-9a-f]{12}$/);
-  expect(cached.urls.every(url => url.startsWith("http://127.0.0.1:4174/"))).toBe(true);
+  expect(cached.urls.every(url => url.startsWith(baseURL + "/"))).toBe(true);
   expect(cached.urls.some(url => /supabase|\/rest\/v1|\/auth\/v1|\/functions\/v1|54321/.test(url))).toBe(false);
 });
 const tabBarReady = (page: Page) => page.getByRole("navigation", { name: "Navegación principal", exact: true });
@@ -83,8 +83,10 @@ test("installation guide offers the browser prompt, manual steps per platform an
   await expect(tabBarReady(page)).toBeVisible();
   await navigate(page, "Perfil");
   await page.getByRole("button", { name: "Opciones", exact: true }).click();
+  await page.getByRole("button", { name: /^Instalar la app/ }).click();
   const guide = page.getByRole("region", { name: "Instalar la app" });
   await expect(guide).toBeVisible();
+  await expect(page.locator("#main-content h1")).toBeFocused();
   const tabs = guide.getByRole("tab");
   await expect(tabs).toHaveText(["iPhone y iPad", "Android", "Escritorio"]);
   const selected = guide.getByRole("tab", { selected: true });

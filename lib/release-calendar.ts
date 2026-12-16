@@ -38,10 +38,12 @@ export function buildAgenda<T extends ScheduledTitle>(titles: T[], schedules: Re
   return { byDay, days: [...byDay.keys()].sort(), undated: undated.sort(byName), failed: failed.sort(byName), pending };
 }
 
-export function eventLabel(event: CatalogScheduleEvent, mediaType: CatalogTitle["mediaType"]): string {
-  if (event.kind === "release") return mediaType === "movie" ? "Estreno" : "Estreno de la serie";
-  if (event.season !== null && event.episode !== null) return event.episode === 1 ? `Estreno T${event.season}` : `T${event.season} · E${event.episode}`;
-  return event.episode !== null ? (event.episode === 1 ? "Estreno · Ep. 1" : `Episodio ${event.episode}`) : "Episodio";
+type Translate = (source: string, vars?: Record<string, string | number>) => string;
+const spanish: Translate = (source, vars) => vars ? source.replace(/\{(\w+)\}/g, (match, key: string) => key in vars ? String(vars[key]) : match) : source;
+export function eventLabel(event: CatalogScheduleEvent, mediaType: CatalogTitle["mediaType"], t: Translate = spanish): string {
+  if (event.kind === "release") return t(mediaType === "movie" ? "Estreno" : "Estreno de la serie");
+  if (event.season !== null && event.episode !== null) return event.episode === 1 ? t("Estreno T{season}", { season: event.season }) : t("T{season} · E{episode}", { season: event.season, episode: event.episode });
+  return event.episode !== null ? (event.episode === 1 ? t("Estreno · Ep. 1") : t("Episodio {episode}", { episode: event.episode })) : t("Episodio");
 }
 
 type Requester = (request: CatalogRequest, signal: AbortSignal) => Promise<CatalogResponse>;
@@ -57,7 +59,8 @@ export class ReleaseScheduleLoader {
   private running = 0;
   private request: Requester;
   private concurrency: number;
-  constructor(request: Requester, concurrency = 3) { this.request = request; this.concurrency = concurrency; }
+  private language: () => CatalogRequest["language"];
+  constructor(request: Requester, concurrency = 3, language: () => CatalogRequest["language"] = () => "es-ES") { this.request = request; this.concurrency = concurrency; this.language = language; }
   getSnapshot = () => this.states;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   private set(key: string, state: ScheduleState) { this.states = new Map(this.states).set(key, state); this.listeners.forEach(listener => listener()); }
@@ -87,7 +90,7 @@ export class ReleaseScheduleLoader {
   private async load(title: ScheduledTitle) {
     const key = scheduleKey(title);
     try {
-      const response = await this.request({ action: "schedule", provider: title.provider, mediaType: title.mediaType, language: "es-ES", id: title.externalId }, this.abort.signal);
+      const response = await this.request({ action: "schedule", provider: title.provider, mediaType: title.mediaType, language: this.language(), id: title.externalId }, this.abort.signal);
       if (this.abort.signal.aborted) return;
       if (response.data.action !== "schedule") throw new Error("unexpected");
       this.set(key, { status: "ready", events: response.data.events });

@@ -1,36 +1,32 @@
-# Documentación de entrega · AST-056
+# Revisión documental final · AST-056
 
-Revisión del 12 de diciembre de 2026. Base: infraestructura de #79 y confirmación por código de AST-054. Antes de la integración de #79/#80 se observó `134720b`. Iván autorizó e integró esos PRs; main pasó a `ddaf5a2`. La versión realmente publicada se consulta en release.json y la recepción externa conserva su comprobación propia.
+Fecha: **16 de diciembre de 2026**. Rama/PR existentes: `56-documentacion-entrega`, [#81](https://github.com/IvanNV31/astra/pull/81), `Closes #56`. Referencia funcional: **44819b1d3431047aff2debd0fef4aa1f48f35f42**, publicada antes de esta revisión documental.
 
-## Cambios y fuente de verdad
+## Criterios del issue #56
 
-| Documento | Contraste realizado |
+| Criterio | Documentación que lo cubre |
 |---|---|
-| README/outcome/scope | Alcance confirmado, rutas reales, scripts de package.json y versión pública de release.json |
-| Reglas/aceptación | Controladores, migraciones/RLS, pruebas de roles y pendientes de los issues abiertos |
-| API | SDK, cuerpos de catálogo/recomendaciones y firmas exactas de RPCs |
-| Modelo de datos | Diez migraciones, doce tablas públicas, auxiliares privados, bucket y publicación Realtime |
-| Arquitectura | Export estático, Vercel, Supabase y proveedores; flujo compartido de catálogo y separación de datos/secretos |
-| Backend/CHANGELOG/índices | Comandos locales/remotos y resultados históricos preservados con estado posterior explícito |
+| Resultado, alcance, reglas, aceptación, API y datos reales | `specs/outcome.md`, `scope.md`, `business-rules.md`, `acceptance-criteria.md`, `api.md`, `data-model.md` |
+| Arquitectura final y componentes/datos/despliegue | `specs/architecture.md`; original conservado y SVG final; `docs/deployment.md` |
+| Ejecución, variables, pruebas, roles y límites | README y operación de Supabase/Auth/PWA; matriz de aceptación |
+| Historial e IA con hitos reales | CHANGELOG y AI Development Log; participación humana/agente por fases, sin subagentes inventados |
 
-Se corrigen descripciones de datos de ejemplo, perfil/listas aún pendientes e instalación/IA declaradas solo por configuración. Viendo se documenta como seguimiento, recommendation_cache como tabla reservada y las recomendaciones actuales como transitorias. Las pantallas no ofrecen reseñas/publicación social ni apariencia avanzada de listas.
+Se incorporó main en la rama documental. Los conflictos de AI Development Log y backend se resolvieron conservando el historial fechado de ambos lados y actualizando el estado actual. Las modificaciones locales de otras tareas quedaron fuera.
 
-## Diagramas
+## Contraste realizado
 
-[Arquitectura](../../specs/architecture.md) y [relaciones](../../specs/data-model.md) conservan fuente Mermaid y SVG exportable. Ambos se analizaron y renderizaron con Mermaid 12.4.1 en Chromium y se inspeccionaron visualmente. El parser se instaló en una carpeta temporal, sin añadir dependencias al proyecto.
+- Código/versionado: contratos SDK y RPC, migraciones/tipos, reglas de Storage y Realtime, controladores, cachés de aplicación, ES/EN, Opciones, worker y función de notificaciones.
+- Supabase, consulta de metadatos del 16: trece migraciones alineadas; catalog v7 y recommendations v2 ACTIVE con JWT; notifications v1 ACTIVE con autorización por `x-astra-cron`. Sin consultar valores de secretos, datos personales ni comandos que pudieran contener secretos.
+- [CI de 44819b1](https://github.com/IvanNV31/astra/actions/runs/49727281833): 130 unitarias, 333 aserciones SQL y 134 E2E; tres jobs correctos. Servicios locales reales de Auth/Mailpit/DB/RLS/Storage/Realtime; proveedores controlados.
+- [Smoke público del 16](../../evidencias/15-entrega-final/public-smoke.json): SHA, HTTPS, recursos/cabeceras, worker, vistas públicas móvil/escritorio y recarga offline del shell.
+- Observación del 15 con sesión autorizada: colección y catálogo, hoja de valoración con nota por episodio, calendario con fecha/hora y una recomendación identificada por la interfaz como IA, con explicación/referencias. No se modificaron datos para generar evidencia. Esa observación no equivale a revisar una traza privada de Gemini ni su facturación.
 
-## Validación
+## Validación de esta revisión
 
-- Enlaces relativos comprobados contra archivos/directorios existentes.
-- Cinco ejemplos JSON analizados; nombres de comandos npm contrastados con package.json.
-- Dos diagramas analizados/renderizados; SVG estáticos sin script ni foreignObject.
-- Lint, TypeScript y git diff --check correctos.
-- No se modifica código de producto ni migraciones en este PR. La regresión del código de confirmación y sus 108 unitarias/24 E2E dirigidos se documenta en [AST-054](ast-054-correo.md); el CI ejecuta las comprobaciones completas para cada PR.
+Se registran los resultados de enlaces, comandos, ejemplos JSON, diagramas, lint, tipos, unitarias y diff-check después de ejecutarlos. Los conteos de CI anteriores pertenecen a la referencia publicada, no se atribuyen a una nueva ejecución documental.
 
-La documentación distingue CI local/controlado, proveedores históricos observados y comprobaciones alojadas pendientes. El feedback real de correo se conserva en #54; la recepción externa, Gemini, calendario de proveedor y dispositivos físicos no se declaran probados por esta revisión documental.
+## Límites y autorización
 
-La integración depende de los PRs de infraestructura y correo. No se fusiona ni se declara aceptada toda la entrega por actualizar estas specs.
+La documentación no acredita recepción externa de confirmación/recuperación, regresión privada completa entre dos cuentas alojadas, instalación/actualización física ni recepción push/programación efectiva. La presencia de una clave pública o una función ACTIVE no sustituye esos recorridos.
 
-## Actualización de operación publicada
-
-La activación de ddaf5a2 y el cambio limitado de plantilla se registran en docs/deployment.md y en AST-054. Para que los comandos documentados sean reproducibles, se añade --jq . a las consultas JSON de GitHub que fallaron al serializar. La barrera conserva checkout limpio, main actual y los mismos tres jobs. La comprobación equivalente se ejecutó correctamente sobre la versión limpia que se publicó.
+No cambia pantallas, reglas SQL ni migraciones. Conserva los dos ajustes operativos de JSON explícito ya presentes en #81: `--jq .` en las consultas `gh run list/view`, sin modificar la barrera de SHA/main/CI. La autorización actual actualiza el PR existente; la integración y el cierre automático de #56 conservan la revisión de Iván.

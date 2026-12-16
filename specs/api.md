@@ -14,6 +14,9 @@ Las tablas personales se consultan con la sesión propia y RLS. Los ejemplos `<u
 |---|---|---|
 | `auth.signUp` | email/password; metadata username/display_name | Cuenta pendiente de correo o sesión entregada por Auth; nunca confirma localmente |
 | `auth.verifyOtp` | `{ email, token, type: "email" }` | AST-054: código de ocho dígitos, sesión real o error |
+| `auth.resetPasswordForEmail` | email | Solicitud condicional de recuperación |
+| `auth.verifyOtp` (recovery) | email, token, type recovery | Sesión separada solo en memoria para cambiar contraseña |
+| `auth.updateUser` | password; sesión de recovery verificada | Cambia contraseña y vuelve al acceso |
 | `auth.resend` | `{ type: "signup", email }` | Solicitud de otra confirmación, con límites de Auth |
 | `auth.signInWithPassword` | email/password | Sesión; se verifica con getUser y perfil antes de mostrar la app |
 | `auth.getSession` / `auth.getUser` | Sesión persistida / JWT | Restauración y verificación de identidad |
@@ -40,7 +43,7 @@ Registro y confirmación permanecen activados. [Pantallas, plantilla, compatibil
 | Campo/acción | Restricción y datos |
 |---|---|
 | provider/mediaType | tmdb con movie/series; anilist con anime |
-| language | es-ES o en-US; la app está en español |
+| language | es-ES o en-US según el selector ES/EN |
 | search | query acotada, page; devuelve items/page/hasNextPage |
 | discover | page; popularidad del proveedor con los filtros correspondientes |
 | detail | id externo; devuelve item y, al registrar, registration con UUID/unidades de puntuación |
@@ -71,6 +74,10 @@ REST: `/rest/v1/<tabla>`; RPC: **POST `/rest/v1/rpc/<función>`**. El SDK utiliz
 | profiles | select propio | id/username/display_name/avatar_path |
 | ratings | select propio | Notas y unidades de la cuenta |
 | `set_personal_rating` | p_title; p_season opcional; p_score o null | Guarda/quita nota propia; valida temporada y pasos de 0,5 |
+| `set_episode_rating` | p_title, p_season, p_episode y p_score o null | Nota propia de episodio y proyección de temporada atómica |
+| episode_ratings | select/delete propios | Notas por episodio autorizadas |
+| `save_push_subscription` | p_endpoint, p_p256dh, p_auth, p_language, p_time_zone, p_premieres, p_episodes, p_lists | Alta/reasignación del endpoint a la cuenta actual |
+| push_subscriptions | select columnas no sensibles / delete propios | Preferencias y baja de dispositivos de la cuenta |
 | favorites | upsert/delete usuario/título | Marca propia idempotente |
 | collection_states | insert/update in_watchlist/is_following propios | Por ver/seguimiento; evita Por ver si ya tiene nota |
 | lists | select/insert/update/delete | Propietario administra metadatos; miembros activos leen |
@@ -97,20 +104,22 @@ Para nota por título se omite p_season; para quitar una nota se envía p_score 
 
 ~~~json
 {
-  "list": { "id": "<uuid>", "owner_id": "<uuid>", "name": "Ciencia ficción", "description": "" },
+  "list": { "id": "<uuid>", "owner_id": "<uuid>", "name": "Ciencia ficción", "description": "", "cover_path": null },
   "role": "viewer",
   "participants": [{ "id": "<uuid>", "name": "Participante", "username": "cine_usuario", "role": "owner" }],
   "titles": []
 }
 ~~~
 
-Cada título contiene id/item/opinions/average/difference/rated_count. Opinions incluye user_id/score, con null si falta nota. Los participantes activos contribuyen con un promedio personal por título. Sin notas, average/difference son null; con una, la UI indica falta de comparación. La consulta no abre notas generales ni invitados pendientes.
+Cada título contiene id/item/opinions/average/difference/rated_count. Opinions incluye user_id/score, con null si falta nota. Los participantes activos contribuyen con un promedio personal por título. Se usa la media exacta de episodios cuando existe, y luego el promedio de temporadas de cada persona. Sin notas, average/difference son null; con una, la UI indica falta de comparación. La consulta no abre notas generales ni invitados pendientes.
 
 Errores SQL relevantes: `42501` sin acceso; `23505` conflicto de unicidad; `22023` datos inválidos. La UI utiliza mensajes propios y conserva el estado confirmado después de un fallo.
 
 ## Storage y Realtime
 
 Bucket `avatars` privado: PNG/JPEG/WebP, 2 MiB, ruta `<uid>/<uuid>.<ext>`. Subida con `upsert: false`, lectura propia con URL firmada de 3600 s y borrado propio. `update_own_profile` guarda la ruta, no la URL temporal; p_change_avatar false conserva la referencia y true con p_avatar null la retira.
+
+Bucket `list-covers` privado: los mismos tipos/tamaño, ruta `<list_id>/<uuid>.<ext>`, subida sin sobrescribir. Propietario sube/borra; miembros activos leen. El cliente actualiza `lists.cover_path` con la sesión del propietario. Un trigger valida objeto existente y carpeta propia. null retira la foto; después se intenta borrar el objeto anterior. Las URLs firmadas duran 3600 s, con reutilización en memoria hasta cinco minutos antes de caducar.
 
 Realtime suscribe `public.list_updates` filtrando por list_id. El evento lleva un contador de invalidación y provoca `get_list_detail` autorizado. El cliente concilia al suscribir/reconectar y retira el canal al salir. ratings no está publicada.
 
@@ -135,10 +144,16 @@ Estados: ready, insufficient_history, empty. Procedencia: ai o basic; basic incl
 
 Las cuotas compartidas se reservan en servidor; las notas se leen con JWT original/RLS. Una llamada Gemini, sin reintentos automáticos; límite por cuenta 3/minuto y 20/día UTC, global 200/día UTC. Resultados/explicaciones son transitorios y se sirven no-store. [Límites, modelo, privacidad y configuración](../docs/recommendations.md).
 
+## Envío Web Push de servidor
+
+**POST `/functions/v1/notifications`**, invocado por un programador, no desde el formulario del usuario. `verify_jwt: false` en esta función; la autorización obligatoria se realiza con `x-astra-cron` y `NOTIFICATIONS_CRON_SECRET`. Sin configuración devuelve 503, secreto inválido 401 y método distinto de POST 405. Nunca incluir el secreto en frontend, ejemplos reales ni reportes.
+
+Usa `push_candidates()` y `push_deliveries` solo como backend. La respuesta contiene contadores `subscriptions`, `sent`, `skipped`, `failed`, `removed`; no devuelve claves de suscripción. Un fallo de transporte libera la reserva; un endpoint caducado se elimina. [Configuración](../supabase/README.md).
+
 ## Errores HTTP y validación alojada
 
 Los handlers responden `{ error: { code, message, retryAfter? } }`; el gateway de JWT puede devolver su propio formato. El cliente reconoce 401 y sanea mensajes. Validación: 400; sin sesión: 401; recurso ausente: 404; historial excesivo: 422; límites: 429 con Retry-After cuando procede; proveedor/servicio y timeout: 503/504 según el caso. Vacío es un resultado válido distinguible de error.
 
 Código de verificación y contraseña nunca se envían a las Edge Functions de catálogo/recomendaciones. [Modelo/roles](data-model.md) y [reglas](business-rules.md).
 
-El 11 de diciembre se verificaron catalog v5 y recommendations v1 activas con JWT, diez migraciones, Auth con confirmación y el dominio final. El [despliegue](../docs/deployment.md) y la [matriz de aceptación](acceptance-criteria.md) separan esa configuración de la recepción efectiva del correo, recorrido privado, Gemini real y pruebas físicas pendientes.
+El 16 de diciembre se verificaron trece migraciones, `catalog` v7 y `recommendations` v2 activas con JWT, y `notifications` v1 activa con autorización por secreto de servidor. La versión publicada es `44819b1`. El [despliegue](../docs/deployment.md) y la [matriz de aceptación](acceptance-criteria.md) separan esa configuración de la recepción efectiva del correo, recorrido privado, Gemini real y pruebas físicas pendientes.

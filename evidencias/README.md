@@ -40,3 +40,5 @@ Las capturas muestran la interfaz; los resultados de pruebas y sus límites se d
 - [13 · Despliegue HTTPS y PWA](13-despliegue/public-smoke.json).
 - [14 · Confirmación por código, móvil/escritorio](14-correo-codigo/README.md).
 - [Matriz de aceptación y límites de evidencia](../specs/acceptance-criteria.md).
+
+- [Entrega publicada del 16 de diciembre: referencia y smoke público](15-entrega-final/README.md).

@@ -1,9 +1,10 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { personalAverage, selectPersonalTitles } from "@/lib/personal-collection";
+import { titleAverage, selectPersonalTitles } from "@/lib/personal-collection";
 import { eventLabel } from "@/lib/release-calendar";
 import { useReleaseAgenda } from "./personal-collection";
+import { useT } from "./i18n";
 
 // Panel derecho de escritorio (≥1280px): radar y próximos estrenos.
 // La actividad de amigos queda fuera de la entrega.
@@ -21,41 +22,42 @@ function subscribe(notify: () => void) {
 export function DesktopSidePanel({ onOpenCalendar }: { onOpenCalendar: () => void }) {
   const visible = useSyncExternalStore(subscribe, () => window.matchMedia(panelQuery).matches, () => false);
   const { state, agenda } = useReleaseAgenda();
+  const { t, locale } = useT();
   if (!visible) return null;
   const rated = new Set(state.ratings.map(row => row.title_id));
   const titles = selectPersonalTitles(state, rated, "", "all", "recent");
   const counts = titles.reduce<Record<string, number>>((total, title) => ({ ...total, [title.mediaType]: (total[title.mediaType] ?? 0) + 1 }), {});
   const topType = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] as keyof typeof TYPE_LABEL | undefined;
-  const best = [...titles].sort((a, b) => (personalAverage(state.ratings.filter(row => row.title_id === b.id)) ?? 0)
-    - (personalAverage(state.ratings.filter(row => row.title_id === a.id)) ?? 0))[0];
+  const best = [...titles].sort((a, b) => (titleAverage(state, b.id) ?? 0)
+    - (titleAverage(state, a.id) ?? 0))[0];
   const now = new Date(), today = iso(now), tomorrowDate = new Date(now);
   tomorrowDate.setDate(now.getDate() + 1);
   const tomorrow = iso(tomorrowDate);
   const upcoming = agenda.days.filter(day => day >= today).flatMap(day => agenda.byDay.get(day) ?? []).slice(0, MAX_UPCOMING);
   const dayLabel = (value: string) => {
-    if (value === today) return "Hoy";
-    if (value === tomorrow) return "Mañana";
+    if (value === today) return t("Hoy");
+    if (value === tomorrow) return t("Mañana");
     const [y, m, d] = value.split("-").map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString("es", { weekday: "short", day: "numeric" });
+    return new Date(y, m - 1, d).toLocaleDateString(locale, { weekday: "short", day: "numeric" });
   };
 
-  return <aside className="astra-desktop-panel" aria-label="Resumen">
+  return <aside className="astra-desktop-panel" aria-label={t("Resumen")}>
     <section className="astra-desktop-card" aria-labelledby="desktop-radar">
-      <div className="astra-desktop-card-head"><h2 id="desktop-radar">Tu radar</h2><span>Solo tú lo ves</span></div>
-      <div className="astra-desktop-radar-total"><strong>{rated.size}</strong><span>Puntuadas</span></div>
+      <div className="astra-desktop-card-head"><h2 id="desktop-radar">{t("Tu radar")}</h2><span>{t("Solo tú lo ves")}</span></div>
+      <div className="astra-desktop-radar-total"><strong>{rated.size}</strong><span>{t("Puntuadas")}</span></div>
       <dl className="astra-desktop-radar-facts">
-        <div><dt>Tipo top</dt><dd>{topType ? TYPE_LABEL[topType] : "—"}</dd></div>
-        <div><dt>Mejor puntuada</dt><dd>{best?.name ?? "—"}</dd></div>
+        <div><dt>{t("Tipo top")}</dt><dd>{topType ? t(TYPE_LABEL[topType]) : "—"}</dd></div>
+        <div><dt>{t("Mejor puntuada")}</dt><dd>{best?.name ?? "—"}</dd></div>
       </dl>
     </section>
     <section className="astra-desktop-card" aria-labelledby="desktop-upcoming">
-      <div className="astra-desktop-card-head"><h2 id="desktop-upcoming">Próximos estrenos</h2><button type="button" onClick={onOpenCalendar}>Ver todo</button></div>
+      <div className="astra-desktop-card-head"><h2 id="desktop-upcoming">{t("Próximos estrenos")}</h2><button type="button" onClick={onOpenCalendar}>{t("Ver todo")}</button></div>
       {state.status === "loading" || (agenda.pending > 0 && !upcoming.length) ? <div className="astra-desktop-skeleton" aria-hidden="true"><i /><i /><i /></div>
-        : upcoming.length === 0 ? <p className="astra-desktop-empty">Agrega series a tu calendario para ver aquí sus próximos episodios.</p>
+        : upcoming.length === 0 ? <p className="astra-desktop-empty">{t("Agrega series a tu calendario para ver aquí sus próximos episodios.")}</p>
           : <ul className="astra-desktop-list">{upcoming.map(({ key, title, event, day, time }) => <li key={key}><button type="button" onClick={onOpenCalendar}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <span className="astra-desktop-thumb" aria-hidden="true">{title.posterUrl && <img src={title.posterUrl} alt="" loading="lazy" />}</span>
-            <span className="astra-desktop-list-copy"><strong>{title.name}</strong><small>{dayLabel(day)}{time ? ` · ${time}` : ""} · {eventLabel(event, title.mediaType)}</small></span>
+            <span className="astra-desktop-list-copy"><strong>{title.name}</strong><small>{dayLabel(day)}{time ? ` · ${time}` : ""} · {eventLabel(event, title.mediaType, t)}</small></span>
           </button></li>)}</ul>}
     </section>
   </aside>;

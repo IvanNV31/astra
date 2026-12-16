@@ -8,7 +8,7 @@ Supabase Auth identifica a la cuenta. Antes de montar pantallas privadas se veri
 
 El registro requiere contraseña de 8–128 caracteres y correo confirmado. AST-054 valida un código de ocho dígitos con Auth; no crea una confirmación simulada en el navegador. Un código incorrecto, consumido o caducado mantiene el acceso cerrado. El reenvío mantiene los límites del proveedor y una espera visible; no solicita una cuenta nueva ni conserva contraseña/código en almacenamiento de la aplicación.
 
-El avatar es opcional: bucket privado, PNG/JPEG/WebP, hasta 2 MiB, ruta bajo el ID propio y URL de lectura firmada. La UI valida tipo/firma y el servidor valida propiedad. Configuración mantiene nombre, @usuario, claro/oscuro y reducción de movimiento.
+El avatar es opcional: bucket privado, PNG/JPEG/WebP, hasta 2 MiB, ruta bajo el ID propio y URL de lectura firmada. La UI valida tipo/firma y el servidor valida propiedad. Opciones añade ES/EN, seis temas, modo claro/oscuro y controles de tamaño de texto, contraste, visión de color, movimiento y transparencia. Estas preferencias son del dispositivo.
 
 ## Puntuación y colección
 
@@ -16,13 +16,15 @@ Las notas válidas son `1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5`. Una entrada como `4.
 
 Películas: nota por título. Series TMDB: por temporada real. Anime AniList `MOVIE`: por título; otras entradas: una unidad con su ID real, sin inventar número de temporada. Las continuaciones de AniList conservan identidades separadas. `season`/`seasonYear` describen el estreno, no numeran temporadas.
 
-El promedio personal incluye solo unidades puntuadas y conserva precisión hasta la presentación, con un decimal. Puntuadas se deriva de las notas. Puntuar retira el título de Por ver mediante lógica de servidor, también ante concurrencia. Favoritas y seguimiento son marcas independientes.
+`set_episode_rating` guarda/quita la nota de un episodio y serializa el cambio por cuenta/título/temporada. Su media se proyecta en `ratings` redondeada a media estrella; al borrar el último episodio se elimina esa proyección. Colección y comparación usan la media exacta de episodios cuando existe y luego promedian las temporadas puntuadas. Recomendaciones todavía lee la proyección en `ratings`. La presentación utiliza un decimal. Puntuadas se deriva de las notas. Puntuar retira el título de Por ver mediante lógica de servidor, también ante concurrencia. Favoritas y seguimiento son marcas independientes.
 
-`is_following` alimenta Viendo y Calendario. No hay un campo adicional de progreso por episodio. Los filtros, el orden y las búsquedas operan sobre la colección autorizada; las preferencias visuales se conservan localmente por cuenta.
+`is_following` alimenta Viendo y Calendario. Las notas por episodio se guardan en `episode_ratings`; no hay un campo separado de episodio visto. Los filtros, el orden y las búsquedas operan sobre la colección autorizada; las preferencias visuales se conservan localmente por cuenta.
 
 ## Listas y permisos
 
 Una lista tiene un propietario y títulos sin duplicados por identidad. Crear lista con selección inicial es atómico. Retirar un título de la lista conserva su nota y el catálogo.
+
+La portada es opcional: PNG/JPEG/WebP, 2 MiB, bucket privado `list-covers` y ruta `<list_id>/<uuid>.<ext>`. Solo el propietario sube, cambia o quita la foto; la leen los participantes activos. Invitados pendientes y externos no acceden. Una lista solo referencia un objeto existente de su propia carpeta. Al reemplazar/quitar se intenta borrar el objeto anterior; sin foto se usa el mosaico/degradado. La URL firmada dura una hora y no se guarda en la tabla.
 
 | Actor | Consulta | Cambios |
 |---|---|---|
@@ -52,10 +54,20 @@ Al faltar clave o agotarse cuota se devuelve `mode: basic` y un motivo explícit
 
 Presupuestos IA: 3 solicitudes/minuto y 20/día UTC por cuenta, 200/día UTC global. Una llamada Gemini por generación, sin reintentos automáticos. `selection` admite 1–5. Modelo, límites y privacidad: [recomendaciones](../docs/recommendations.md). No se activa facturación para esta entrega.
 
+## Recuperación de acceso
+
+La recuperación usa `resetPasswordForEmail`, código de ocho dígitos de tipo `recovery` y `updateUser` con una sesión separada solo en memoria. No monta datos privados. La contraseña nueva la elige la persona y el aviso inicial no revela si una cuenta existe.
+
+## Avisos y Web Push
+
+El centro de avisos de Inicio funciona sin activar push. Web Push requiere permiso, navegador compatible y clave pública VAPID; el envío requiere claves privadas de servidor y una llamada programada. La suscripción admite estrenos, episodios e invitaciones, idioma y zona horaria. Un endpoint pertenece a una cuenta; suscribirlo desde otra lo reasigna. Los destinos se limitan a servicios de push de navegadores.
+
+`notifications` verifica `x-astra-cron`; no utiliza el JWT de usuario. `push_deliveries` deduplica por cuenta/dispositivo/evento, y un fallo de envío libera la reserva para reintentar. Se retiran endpoints caducados. Las emisiones con hora se avisan después de emitirse y solo en el día local de la suscripción; las fechas salen de la caché de calendario.
+
 ## Calendario y PWA
 
 Calendario consulta solo títulos seguidos. AniList aporta instantes, convertidos al día local del navegador; las fechas de TMDB sin hora conservan su día. Un proveedor sin fecha o con error produce su estado correspondiente, sin inventar eventos. Las fechas compartidas se cachean tres horas; los seguimientos permanecen privados.
 
-El worker guarda únicamente el shell público y recursos del mismo origen. Auth, datos privados, otros orígenes y peticiones de escritura quedan fuera de la caché. Sin red se informa del estado y no se encolan operaciones. La actualización se activa con consentimiento; la primera instalación no fuerza recarga.
+El worker guarda únicamente el shell público y recursos del mismo origen. La caché de aplicación es distinta: guarda metadatos públicos de catálogo y la última colección confirmada bajo la clave de su cuenta, después de verificar identidad; se limpia al salir o caducar la sesión. No persiste escrituras optimistas pendientes. Auth, datos privados, otros orígenes y peticiones de escritura quedan fuera de la caché. Sin red se informa del estado y no se encolan operaciones. La actualización se activa con consentimiento; la primera instalación no fuerza recarga.
 
 Estas reglas se contrastan con [migraciones y tipos](data-model.md), [contratos](api.md), pruebas SQL/HTTP/navegador y la [aceptación alojada](acceptance-criteria.md).

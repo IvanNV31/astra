@@ -3,13 +3,17 @@ import { createContext, useContext, useEffect, useMemo, useState, useSyncExterna
 import { getSupabaseClient } from "@/lib/supabase-client";
 import { requestCatalog, CatalogRequestError } from "@/lib/catalog-client";
 import { buildAgenda, ReleaseScheduleLoader } from "@/lib/release-calendar";
-import { PersonalCollectionController, personalAverage, listValues, selectPersonalTitles, type PersonalTitle } from "@/lib/personal-collection";
+import { PersonalCollectionController, titleAverage, listValues, selectPersonalTitles, type PersonalTitle } from "@/lib/personal-collection";
 import { CatalogInformation } from "./catalog-search";
-import { ListDetail, ListsHub } from "./lists-screen";
+import { CoverArt, DEFAULT_COVER, ListDetail, ListsHub, useListCovers } from "./lists-screen";
 import { TitleCardScreen } from "./title-card-grid";
-import { EmptyState, LoadingState, Modal } from "./ui";
+import { BackButton, EmptyState, LoadingState, Modal } from "./ui";
+import { Check, X } from "lucide-react";
+import { createPortal } from "react-dom";
 import { HomeDashboard } from "./home-dashboard";
 import { ListAccessDialog, ListTitleSearch, PendingInvitations, type DraftTitle } from "./list-tools";
+import { useT } from "./i18n";
+import { catalogLanguageNow } from "@/lib/device-preferences";
 
 const PersonalContext = createContext<PersonalCollectionController | null>(null);
 const ScheduleContext = createContext<ReleaseScheduleLoader | null>(null);
@@ -19,9 +23,35 @@ export function PersonalCollectionProvider({ userId, children }: { userId: strin
   const [schedules] = useState(() => new ReleaseScheduleLoader((request, signal) => {
     const client = getSupabaseClient();
     return client ? requestCatalog(client, request, signal) : Promise.reject(new CatalogRequestError());
-  }));
+  }, 3, catalogLanguageNow));
   useEffect(() => { void controller.refresh(); return () => controller.dispose(); }, [controller]);
   useEffect(() => () => schedules.dispose(), [schedules]);
+  useEffect(() => {
+    const client = getSupabaseClient();
+    if (!client) return;
+    let active = true, timer: ReturnType<typeof setTimeout> | null = null;
+    const changed = () => {
+      if (!active) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => { if (active) void controller.refreshIfReady(); }, 150);
+    };
+    const channel = client.channel("collection:" + userId + ":" + crypto.randomUUID(), { config: { postgres_changes_options: { wait: true } } })
+      .on("postgres_changes", { event: "*", schema: "public", table: "list_updates" }, changed)
+      .subscribe(status => { if (status === "SUBSCRIBED") changed(); });
+    const visible = () => { if (document.visibilityState === "visible") changed(); };
+    // Revoked access and new invitations may suppress an RLS-filtered invalidation.
+    const poll = setInterval(() => {
+      if (document.visibilityState === "visible" && /^#lista(?:s|\/)/.test(window.location.hash)) changed();
+    }, 5000);
+    window.addEventListener("online", changed); window.addEventListener("focus", changed);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      active = false; if (timer) clearTimeout(timer); clearInterval(poll);
+      void client.removeChannel(channel);
+      window.removeEventListener("online", changed); window.removeEventListener("focus", changed);
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, [controller, userId]);
   return <PersonalContext.Provider value={controller}><ScheduleContext.Provider value={schedules}>{children}</ScheduleContext.Provider></PersonalContext.Provider>;
 }
 /** Agenda de episodios y estrenos reales de los títulos que sigue esta cuenta (AST-044). */
@@ -46,23 +76,57 @@ export function usePersonalCollection() {
 }
 export function PersonalFeedback() {
   const { controller, state } = usePersonalCollection();
-  return <>{state.error && <div className="catalog-errors"><p role="alert">{state.error}</p>{state.status === "error" && <button type="button" disabled={state.busy} onClick={() => void controller.refresh()}>Reintentar colección</button>}</div>}
-    {state.notice && <p className="personal-notice" role="status">{state.notice}</p>}</>;
+  const { t } = useT();
+  return state.error ? <div className="catalog-errors"><p role="alert">{t(state.error)}</p>{state.status === "error" && <button type="button" disabled={state.busy} onClick={() => void controller.refresh()}>{t("Reintentar colección")}</button>}</div> : null;
+}
+// Un formulario puede cerrarse al guardar o abrir otra hoja mientras el aviso sigue activo.
+// Seguir el diálogo actual evita dejar el aviso dentro de un nodo cerrado o desmontado.
+function noticeHost() {
+  const dialogs = document.querySelectorAll<HTMLDialogElement>("dialog[open]");
+  return dialogs[dialogs.length - 1] ?? document.body;
+}
+function subscribeNoticeHost(notify: () => void) {
+  const observer = new MutationObserver(notify);
+  observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["open"] });
+  return () => observer.disconnect();
+}
+const serverNoticeHost = () => null;
+/** Aviso de éxito único para toda la app; desaparece a los 3 s, como el toast de Astra original. */
+export function PersonalNoticeToast() {
+  const { controller, state } = usePersonalCollection();
+  const { t } = useT();
+  const notice = state.notice;
+  const host = useSyncExternalStore(subscribeNoticeHost, noticeHost, serverNoticeHost);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => controller.dismissNotice(notice), 3000);
+    return () => clearTimeout(timer);
+  }, [controller, notice]);
+  if (!notice || !host) return null;
+  return createPortal(<div className="toast astra-notice-toast" role="status"><Check size={16} aria-hidden="true" /><span>{t(notice)}</span>
+    <button type="button" onClick={() => controller.dismissNotice()} aria-label={t("Cerrar aviso")}><X size={15} aria-hidden="true" /></button></div>, host);
 }
 export const followedTitles = (state: ReturnType<PersonalCollectionController["getSnapshot"]>) =>
   new Set(state.states.filter(row => row.is_following).map(row => row.title_id));
 
-function ListForm({ list, onClose, onSaved }: {
-  list?: { id: string; name: string; description: string };
+function ListForm({ list, initialName = "", onClose, onSaved }: {
+  list?: { id: string; name: string; description: string; cover_path?: string | null }; initialName?: string;
   onClose: () => void;
   onSaved: (id: string) => void;
 }) {
   const { controller, state } = usePersonalCollection();
-  const [name, setName] = useState(list?.name ?? "");
+  const [name, setName] = useState(list?.name ?? initialName);
   const [description, setDescription] = useState(list?.description ?? "");
   const [error, setError] = useState("");
   const [selecting, setSelecting] = useState(false);
   const [draft, setDraft] = useState<DraftTitle[]>([]);
+  // null: se conserva la portada guardada; "remove": se quita al guardar.
+  const [cover, setCover] = useState<File | "remove" | null>(null);
+  const preview = useMemo(() => cover instanceof File ? URL.createObjectURL(cover) : null, [cover]);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  const saved = useListCovers([list?.cover_path])(list?.cover_path);
+  const { t } = useT();
+  const photo = cover === "remove" ? null : preview ?? saved;
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!listValues(name, description)) {
@@ -72,24 +136,42 @@ function ListForm({ list, onClose, onSaved }: {
     setError("");
     const id = list ? (await controller.editList(list.id, name, description) ? list.id : null)
       : await controller.createList(name, description, draft.map(title => title.id));
-    if (id) onSaved(id);
+    if (!id) return;
+    // Al editar, si la portada falla el formulario sigue abierto para reintentarla.
+    // Al crear, la lista ya existe: se abre y el error queda visible allí.
+    const coverSaved = cover === null || (cover === "remove" && !list?.cover_path)
+      || await controller.setListCover(id, cover === "remove" ? null : cover);
+    if (coverSaved || !list) onSaved(id);
   }
-  return <Modal title={selecting ? "Seleccionar títulos al crear lista" : list ? "Editar lista" : "Nueva lista"} onClose={onClose} wide={selecting}>
+  return <Modal title={t(selecting ? "Seleccionar títulos al crear lista" : list ? "Editar lista" : "Nueva lista")} onClose={onClose} wide={selecting}>
     {selecting ? <>
-      <button type="button" className="astra-pressable astra-back-pill" onClick={() => setSelecting(false)}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-        Volver al formulario</button>
+      <BackButton label={t("Volver al formulario")} onClick={() => setSelecting(false)} />
       <ListTitleSearch draft={draft} onDraft={setDraft} />
     </> : <form onSubmit={submit}>
-      <label className="astra-sheet-field">Nombre<input aria-label="Nombre de la lista" required maxLength={50} value={name} onChange={event => setName(event.target.value)} /></label>
-      <label className="astra-sheet-field">Descripción<textarea maxLength={160} value={description} onChange={event => setDescription(event.target.value)} /></label>
-      {!list && <button type="button" className="astra-sheet-secondary astra-sheet-select astra-pressable" onClick={() => setSelecting(true)}>Seleccionar títulos ({draft.length})</button>}
-      {error && <p role="alert" className="astra-sheet-error">{error}</p>}
+      <label className="astra-sheet-field">{t("Nombre")}<input aria-label={t("Nombre de la lista")} required maxLength={50} value={name} onChange={event => setName(event.target.value)} /></label>
+      <label className="astra-sheet-field">{t("Descripción")}<textarea maxLength={160} value={description} onChange={event => setDescription(event.target.value)} /></label>
+      <fieldset className="astra-list-cover">
+        <legend className="astra-sheet-label">{t("Portada")}</legend>
+        <span className="astra-list-cover-thumb" style={{ background: DEFAULT_COVER }} aria-hidden="true">
+          <CoverArt name={name || "·"} posters={[]} photo={photo} />
+        </span>
+        <span className="astra-list-cover-actions">
+          <label className="astra-sheet-secondary astra-pressable">
+            {t(photo ? "Cambiar foto" : "Subir foto")}
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only"
+              onChange={event => { const file = event.target.files?.[0]; if (file) setCover(file); event.target.value = ""; }} />
+          </label>
+          {photo && <button type="button" className="astra-sheet-secondary astra-pressable" onClick={() => setCover(list?.cover_path ? "remove" : null)}>{t("Quitar foto")}</button>}
+        </span>
+        <small>{t(cover === "remove" ? "Se quitará la portada al guardar." : "PNG, JPEG o WebP de hasta 2 MiB. Sin foto se usan los pósters de la lista.")}</small>
+      </fieldset>
+      {!list && <button type="button" className="astra-sheet-secondary astra-sheet-select astra-pressable" onClick={() => setSelecting(true)}>{t("Seleccionar títulos ({count})", { count: draft.length })}</button>}
+      {error && <p role="alert" className="astra-sheet-error">{t(error)}</p>}
       <PersonalFeedback />
       <div className="astra-sheet-actions">
-        <button className="astra-sheet-secondary astra-pressable" type="button" onClick={onClose}>Cancelar</button>
+        <button className="astra-sheet-secondary astra-pressable" type="button" onClick={onClose}>{t("Cancelar")}</button>
         <button className="astra-sheet-primary astra-pressable" disabled={state.busy || state.status !== "ready" || !name.trim()}>
-          {state.busy ? "Guardando…" : list ? "Guardar cambios" : "Crear lista"}
+          {t(state.busy ? "Guardando…" : list ? "Guardar cambios" : "Crear lista")}
         </button>
       </div>
     </form>}
@@ -100,10 +182,12 @@ export function PersonalCollection({ view, name, query = "", onQuery, navigate }
   view: string; name: string; query?: string; onQuery?: (query: string) => void; navigate: (view: string) => void;
 }) {
   const { state, controller } = usePersonalCollection();
+  const { t } = useT();
   const [kinds, setKinds] = useState<Record<string, string>>({});
   const [sort, setSort] = useState(controller.sort);
   const [selected, setSelected] = useState<PersonalTitle | null>(null);
   const [form, setForm] = useState<"create" | "edit" | "titles" | "access" | null>(null);
+  const [idea, setIdea] = useState("");
   useEffect(() => {
     const close = () => { setSelected(null); setForm(null); };
     window.addEventListener("popstate", close);
@@ -138,18 +222,18 @@ export function PersonalCollection({ view, name, query = "", onQuery, navigate }
   const kind = kinds[view] ?? "all";
   const ready = state.status === "ready";
   const disabled = !ready || state.busy;
-  const score = (id: string) => personalAverage(state.ratings.filter(row => row.title_id === id));
+  const score = (id: string) => titleAverage(state, id);
   const titlesFor = (listId: string) => (listItems.get(listId) ?? []).map(item => titleById.get(item.title_id))
     .filter((title): title is PersonalTitle => !!title);
 
   const overlays = <>
     {selected && <CatalogInformation key={selected.id} item={selected} onClose={() => setSelected(null)} />}
-    {(form === "create" || (form === "edit" && ownsList)) && <ListForm list={form === "edit" ? list : undefined} onClose={() => setForm(null)}
+    {(form === "create" || (form === "edit" && ownsList)) && <ListForm list={form === "edit" ? list : undefined} initialName={idea} onClose={() => setForm(null)}
       onSaved={id => { setForm(null); if (form === "create") navigate(`lista/${id}`); }} />}
-    {form === "titles" && list && canEdit && <Modal title="Añadir títulos a la lista" onClose={() => setForm(null)} wide><ListTitleSearch listId={list.id} /></Modal>}
+    {form === "titles" && list && canEdit && <Modal title={t("Añadir títulos a la lista")} onClose={() => setForm(null)} wide><ListTitleSearch listId={list.id} /></Modal>}
     {form === "access" && list && ownsList && <ListAccessDialog listId={list.id} onClose={() => setForm(null)} />}
   </>;
-  if (view === "inicio") return <section className="personal-collection" aria-label="Mi colección real" aria-busy={state.busy}>
+  if (view === "inicio") return <section className="personal-collection" aria-label={t("Mi colección")} aria-busy={state.busy}>
     <PersonalFeedback />
     <HomeDashboard state={state} name={name} rated={rated} favorites={favorites} sort={sort}
       onSort={value => { setSort(value); controller.setSort(value); }} kind={kind}
@@ -158,18 +242,18 @@ export function PersonalCollection({ view, name, query = "", onQuery, navigate }
     {overlays}
   </section>;
   const cardScreen = view === "favoritas" || view === "por-ver" || view === "viendo" ? view : null;
-  return <section className="personal-collection" aria-label="Mi colección real" aria-busy={state.busy}>
+  return <section className="personal-collection" aria-label={t("Mi colección")} aria-busy={state.busy}>
     <PersonalFeedback />
-    {state.status === "loading" && <LoadingState label="Cargando tu colección…" cards={6} />}
+    {state.status === "loading" && <LoadingState label={t("Cargando tu colección…")} cards={6} />}
     {ready && hub && <ListsHub state={state} userId={controller.userId} titlesFor={titlesFor} disabled={disabled}
       counts={{ favoritas: favorites.size, "por-ver": watchlist.size, viendo: following.size }} invitations={<PendingInvitations />}
-      onCreate={() => setForm("create")} onRefresh={() => void controller.refresh()}
+      onCreate={name => { setIdea(name ?? ""); setForm("create"); }}
       onOpenList={id => navigate(`lista/${id}`)} onOpenSystem={navigate} />}
     {ready && detail && (list ? <ListDetail key={list.id} list={list} state={state} userId={controller.userId} titlesFor={titlesFor}
       score={score} disabled={disabled} onBack={() => navigate("listas")} onEdit={() => setForm("edit")} onOpenTitle={setSelected}
       onAddTitles={() => setForm("titles")} onShare={() => setForm("access")} onRemoveTitle={title => void controller.listItem(title.id, list.id, false)} />
-      : <EmptyState title="Esta lista no está disponible" text="Vuelve a Tus listas para consultar las que puedes abrir."
-        action={<button type="button" className="astra-pressable astra-back-pill" onClick={() => navigate("listas")}>Volver a tus listas</button>} />)}
+      : <EmptyState title={t("Esta lista no está disponible")} text={t("Vuelve a Tus listas para consultar las que puedes abrir.")}
+        action={<button type="button" className="astra-pressable astra-back-pill" onClick={() => navigate("listas")}>{t("Volver a tus listas")}</button>} />)}
     {ready && cardScreen && <TitleCardScreen screen={cardScreen} titles={selectPersonalTitles(state, ids, query, kind, sort)} score={score} filtered={!!query || kind !== "all"}
       kind={kind} onKind={value => setKinds(previous => ({ ...previous, [view]: value }))}
       onReset={() => { setKinds(previous => ({ ...previous, [view]: "all" })); onQuery?.(""); }}

@@ -1,18 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ArrowRight, CalendarDays, Check, Compass, Grid2X2, Home, List, UserRound, X } from "lucide-react";
+import { CalendarDays, Check, Compass, Home, List, UserRound, X } from "lucide-react";
 import { dispatch, getSnapshot, serverState, subscribe } from "@/lib/demo-store";
-import { type Action, type DemoState } from "@/lib/wireframe-state";
-import { Modal } from "./ui";
+import { type Action } from "@/lib/wireframe-state";
 import { AuthShell } from "./auth-shell";
 import loginStyles from "./login.module.css";
-import { InstallGuide } from "./install-guide";
 import { DesktopSidePanel } from "./desktop-side-panel";
-import { runThemeWipe, type ThemePoint } from "@/lib/theme-wipe";
-import { ProfileForm, OwnAvatar } from "./profile-editor";
+import { OwnAvatar } from "./profile-editor";
+import { Configuration, SETTINGS_SCREENS, type SettingsScreen } from "./settings-screen";
+import { NotificationBell } from "./notification-center";
+import { useDevicePreferences, useT } from "./i18n";
+import { catalogLanguageNow } from "@/lib/device-preferences";
 import { AccountProfile } from "./account-profile";
-import { PersonalCollection } from "./personal-collection";
+import { PersonalCollection, PersonalNoticeToast } from "./personal-collection";
 import { PersonalCalendar } from "./personal-calendar";
 import { CatalogRecommendations, CatalogSearch, CatalogSearchBar } from "./catalog-search";
 import { SearchBar } from "./search-bar";
@@ -27,8 +28,7 @@ const NAV = [
   { id: "descubrir", label: "Descubrir", icon: Compass },
   { id: "perfil", label: "Perfil", icon: UserRound },
 ];
-const EXTRA_VIEWS = ["configuracion", "por-ver", "favoritas", "viendo", "recomendaciones", "login"];
-const VIEW_LABELS: Record<string, string> = { inicio: "Inicio", listas: "Listas", calendario: "Calendario", descubrir: "Descubrir", perfil: "Perfil", configuracion: "Configuración", "por-ver": "Por ver", favoritas: "Favoritas", viendo: "Viendo", recomendaciones: "Recomendaciones", login: "Acceso" };
+const EXTRA_VIEWS = ["configuracion", ...SETTINGS_SCREENS.map(screen => `configuracion/${screen}`), "por-ver", "favoritas", "viendo", "recomendaciones", "login"];
 function readView() {
   let hash: string;
   try { hash = decodeURIComponent(window.location.hash.slice(1)); } catch { return "inicio"; }
@@ -38,39 +38,44 @@ function subscribeView(notify: () => void) {
   window.addEventListener("hashchange", notify); window.addEventListener("popstate", notify);
   return () => { window.removeEventListener("hashchange", notify); window.removeEventListener("popstate", notify); };
 }
-type ModalName = "views" | null;
 
 export default function AstraWireframe({ onSignOut }: { onSignOut: () => void }) {
   const state = useSyncExternalStore(subscribe, getSnapshot, () => serverState);
   const view = useSyncExternalStore(subscribeView, readView, () => "inicio");
-  const [modal, setModal] = useState<ModalName>(null);
+  const { t } = useT();
   const [notice, setNotice] = useState("");
   const [catalog] = useState(() => new CatalogSearchController((request, signal) => {
     const client = getSupabaseClient();
     if (!client) return Promise.reject(new CatalogRequestError());
-    return requestCatalog(client, request, signal);
+    return requestCatalog(client, { ...request, language: catalogLanguageNow() }, signal);
   }));
   useEffect(() => () => catalog.dispose(), [catalog]);
+  // Descubrir se prepara en segundo plano al entrar, para que la pestaña abra ya con títulos.
+  useEffect(() => {
+    const warm = () => catalog.browseIfIdle();
+    if (typeof requestIdleCallback === "function") { const handle = requestIdleCallback(warm, { timeout: 2500 }); return () => cancelIdleCallback(handle); }
+    const timer = setTimeout(warm, 1200); return () => clearTimeout(timer);
+  }, [catalog]);
   const [listQuery, setListQuery] = useState({ view: "", value: "" });
   const cardQuery = listQuery.view === view ? listQuery.value : "";
   const searchHeader = view === "descubrir" || ["favoritas", "por-ver", "viendo"].includes(view);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mainRef = useRef<HTMLElement>(null);
   const navActive = view.startsWith("lista/") || ["favoritas", "por-ver"].includes(view) ? "listas"
-    : view === "viendo" ? "inicio" : view === "recomendaciones" ? "descubrir" : view === "configuracion" ? "perfil" : view;
+    : view === "viendo" ? "inicio" : view === "recomendaciones" ? "descubrir" : view.startsWith("configuracion") ? "perfil" : view;
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => mainRef.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(frame);
   }, [view]);
   useEffect(() => {
-    const closeOverlays = () => { setModal(null); setNotice(""); };
+    const closeOverlays = () => setNotice("");
     window.addEventListener("popstate", closeOverlays); window.addEventListener("hashchange", closeOverlays);
     return () => { window.removeEventListener("popstate", closeOverlays); window.removeEventListener("hashchange", closeOverlays); };
   }, []);
 
   function navigate(next: string) {
-    setModal(null); setNotice("");
+    setNotice("");
     window.history.pushState(null, "", `#${next}`);
     window.dispatchEvent(new PopStateEvent("popstate"));
     window.scrollTo(0, 0);
@@ -82,8 +87,8 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
   }
   function update(action: Action, message?: string) {
     const saved = dispatch(action);
-    if (!saved) notify("El navegador no permite guardar. Los cambios durarán esta sesión.");
-    else if (message) notify(message);
+    if (!saved) notify(t("El navegador no permite guardar. Los cambios durarán esta sesión."));
+    else if (message) notify(t(message));
   }
   useEffect(() => {
     const root = document.documentElement;
@@ -93,7 +98,7 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
   }, [state.preferences.theme, state.preferences.reducedMotion]);
   const home = view === "inicio";
   return <div className="astra astra-safe-shell" data-surface="account" data-theme={state.preferences.theme} data-reduced-motion={state.preferences.reducedMotion}>
-    <a href="#main-content" className="skip-link" onClick={e => { e.preventDefault(); mainRef.current?.focus(); }}>Saltar al contenido</a>
+    <a href="#main-content" className="skip-link" onClick={e => { e.preventDefault(); mainRef.current?.focus(); }}>{t("Saltar al contenido")}</a>
     {view === "login" ? <SessionPanel name={state.preferences.name} onBack={() => navigate("inicio")} onSignOut={onSignOut} /> : <>
       {home && <header className="astra-shell-header">
         <BrandStars /><a href="#inicio" className="astra-brand" onClick={e => { e.preventDefault(); navigate("inicio"); }}>
@@ -101,35 +106,29 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
           <span className="astra-brand-wordmark">Astra</span>
         </a>
         <span className="astra-shell-spacer" />
-        <button type="button" className="astra-pressable astra-icon-btn" aria-label="Vistas" title="Vistas" onClick={() => setModal("views")}><Grid2X2 size={17} /></button>
+        <NotificationBell navigate={navigate} />
       </header>}
       {searchHeader && <header className="astra-shell-header">
         {view === "descubrir" ? <CatalogSearchBar controller={catalog} />
-          : <SearchBar value={cardQuery} onChange={value => setListQuery({ view, value })} placeholder="Buscar en tu lista…" />}
+          : <SearchBar value={cardQuery} onChange={value => setListQuery({ view, value })} placeholder={t("Buscar en tu lista…")} />}
       </header>}
       <main id="main-content" ref={mainRef} className={`astra-main${home ? " astra-home" : view === "calendario" ? " astra-calendar-main" : ""}`} tabIndex={-1}>
-        <div className="astra-page-content" key={view}>
+        <div className="astra-page-content" key={view} data-view={view}>
           {(home || view === "listas" || view.startsWith("lista/") || ["por-ver", "favoritas", "viendo"].includes(view)) && <PersonalCollection view={view} name={state.preferences.name} query={cardQuery}
             onQuery={value => setListQuery({ view, value })} navigate={navigate} />}
           {view === "descubrir" && <CatalogSearch controller={catalog} onRecommendations={() => navigate("recomendaciones")} />}
           {view === "recomendaciones" && <CatalogRecommendations onBack={() => navigate("descubrir")} />}
           {view === "calendario" && <PersonalCalendar navigate={navigate} />}
-          {view === "perfil" && <AccountProfile name={state.preferences.name} username={state.preferences.username} onSettings={() => navigate("configuracion")} onViews={() => setModal("views")} onOpenFavorites={() => navigate("favoritas")} onOpenTitle={() => navigate("inicio")} />}
-          {view === "configuracion" && <Configuration state={state} onBack={() => navigate("perfil")} onSave={value => update({ type: "preferences", value }, "Configuración guardada")} onSignOut={onSignOut} />}
+          {view === "perfil" && <AccountProfile name={state.preferences.name} username={state.preferences.username} onSettings={() => navigate("configuracion")} onOpenFavorites={() => navigate("favoritas")} onOpenTitle={() => navigate("inicio")} />}
+          {view.startsWith("configuracion") && <Configuration screen={view === "configuracion" ? null : view.slice("configuracion/".length) as SettingsScreen} state={state}
+            navigate={navigate} onSave={value => update({ type: "preferences", value }, "Configuración guardada")} onSignOut={onSignOut} />}
         </div>
       </main>
       <AstraTabBar active={navActive} name={state.preferences.name} onChange={navigate} />
       <DesktopSidePanel onOpenCalendar={() => navigate("calendario")} />
     </>}
-    {notice && <div className="toast" role="status"><Check size={16} /><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Cerrar aviso"><X size={15} /></button></div>}
-    {modal === "views" && <Modal key="views" title="Vistas" onClose={() => setModal(null)}>
-      <p className="astra-sheet-sub">Índice de revisión: abre cualquier pantalla implementada.</p>
-      <div className="astra-sheet-rows">{[...NAV.map(n => n.id), "por-ver", "favoritas", "viendo", "recomendaciones", "configuracion", "login"].map(id =>
-        <button key={id} type="button" className="astra-sheet-row" onClick={() => navigate(id)}>
-          <span className="astra-sheet-row-info"><strong>{VIEW_LABELS[id]}</strong></span><ArrowRight size={16} aria-hidden="true" />
-        </button>)}</div>
-      <p className="astra-sheet-sub">Las fichas se abren al tocar un título. Desde ellas puedes puntuar y guardar en listas.</p>
-    </Modal>}
+    <PersonalNoticeToast />
+    {notice && <div className="toast" role="status"><Check size={16} /><span>{notice}</span><button onClick={() => setNotice("")} aria-label={t("Cerrar aviso")}><X size={15} /></button></div>}
   </div>;
 }
 
@@ -151,66 +150,28 @@ const NAV_ICONS: Record<string, ReactNode> = {
   perfil: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="9.5" r="2.6" /><path d="M6.5 18.5a5.5 5.5 0 0 1 11 0" /></>,
 };
 function AstraTabBar({ active, name, onChange }: { active: string; name: string; onChange: (view: string) => void }) {
-  return <nav className="astra-tab-bar" data-all-labels="false" aria-label="Navegación principal">
+  const { t } = useT();
+  const { showTabLabels } = useDevicePreferences();
+  return <nav className="astra-tab-bar" data-all-labels={showTabLabels} aria-label={t("Navegación principal")}>
     <span className="astra-nav-brand" aria-hidden="true"><span className="astra-logo-img" style={{ width: 46, height: 46 }} /></span>
-    {NAV.map(({ id, label }) => <button key={id} type="button" className="astra-nav-button" title={label}
+    {NAV.map(({ id, label: source }) => { const label = t(source); return <button key={id} type="button" className="astra-nav-button" title={label}
       aria-current={active === id ? "page" : undefined} onClick={() => onChange(id)}>
       <span className="astra-nav-icon">{id === "perfil"
         ? <span className="astra-nav-avatar"><OwnAvatar name={name} className="astra-avatar astra-own-avatar-nav" decorative /></span>
         : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">{NAV_ICONS[id]}</svg>}</span>
       <span className="sr-only">{label}</span><span className="astra-nav-label" aria-hidden="true">{label}</span>
-    </button>)}
+    </button>; })}
   </nav>;
 }
 
-function SettingsToggle({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (checked: boolean, point: ThemePoint | null) => void }) {
-  const point = useRef<ThemePoint | null>(null);
-  return <label className="astra-settings-toggle" onPointerDown={event => { point.current = { x: event.clientX, y: event.clientY }; }}>
-    <span><span className="astra-settings-toggle-label">{label}</span><span className="astra-settings-toggle-hint">{hint}</span></span>
-    <span className="astra-settings-switch" data-checked={checked} aria-hidden="true"><span /></span>
-    <input type="checkbox" role="switch" aria-label={label} checked={checked} onChange={event => { onChange(event.target.checked, point.current); point.current = null; }} />
-  </label>;
-}
-
-function Configuration({ state, onBack, onSave, onSignOut }: { state: DemoState; onBack: () => void; onSave: (value: Partial<DemoState["preferences"]>) => void; onSignOut: () => void }) {
-  return <div className="astra-options">
-    <button type="button" className="astra-pressable astra-back-pill" onClick={onBack}>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-      Volver al perfil
-    </button>
-    <h1 className="astra-screen-title" tabIndex={-1}>Opciones</h1>
-    <section className="astra-option-card">
-      <div className="px-optlabel astra-option-label">Tu perfil</div>
-      <ProfileForm />
-    </section>
-    <section className="astra-option-card">
-      <div className="px-optlabel astra-option-label">Apariencia</div>
-      <SettingsToggle label="Modo oscuro" hint="Cambia entre el tema claro y oscuro de Astra." checked={state.preferences.theme === "dark"}
-        onChange={(checked, point) => runThemeWipe(checked, point, () => onSave({ theme: checked ? "dark" : "light" }))} />
-    </section>
-    <section className="astra-option-card">
-      <div className="px-optlabel astra-option-label">Accesibilidad</div>
-      <SettingsToggle label="Reducir movimiento" hint="Detiene las animaciones decorativas y acorta las transiciones de Astra." checked={state.preferences.reducedMotion}
-        onChange={checked => onSave({ reducedMotion: checked })} />
-    </section>
-    <section className="astra-option-card" aria-labelledby="install-heading">
-      <div className="px-optlabel astra-option-label" id="install-heading">Instalar la app</div>
-      <InstallGuide />
-    </section>
-    <button type="button" className="astra-option-row astra-pressable" data-danger="true" onClick={onSignOut}>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" /></svg>
-      <span>Cerrar sesión</span>
-    </button>
-  </div>;
-}
-
 function SessionPanel({ name, onBack, onSignOut }: { name: string; onBack: () => void; onSignOut: () => void }) {
+  const { t } = useT();
   return <AuthShell>
     <section className={loginStyles.form} aria-labelledby="session-title">
-      <h2 id="session-title" tabIndex={-1}>Tu sesión</h2>
-      <p className={loginStyles.formIntro}>Has iniciado sesión como {name}.</p>
-      <button type="button" className={loginStyles.primary} onClick={onBack}>Volver a mi colección</button>
-      <button type="button" className={loginStyles.secondary} onClick={onSignOut}>Cerrar sesión</button>
+      <h2 id="session-title" tabIndex={-1}>{t("Tu sesión")}</h2>
+      <p className={loginStyles.formIntro}>{t("Has iniciado sesión como {name}.", { name })}</p>
+      <button type="button" className={loginStyles.primary} onClick={onBack}>{t("Volver a mi colección")}</button>
+      <button type="button" className={loginStyles.secondary} onClick={onSignOut}>{t("Cerrar sesión")}</button>
     </section>
   </AuthShell>;
 }

@@ -1,53 +1,40 @@
 # Aceptación de entrega · AST-056 / AST-058
 
-Criterios por tarea: [backlog existente](backlog.md) y sus issues. Fecha objetivo: **domingo 13 de diciembre de 2026, Panamá**. Esta matriz conserva los criterios funcionales y distingue la evidencia ejecutada de la aceptación pendiente.
+Referencia: [aplicación publicada](https://astra-entrega.vercel.app), revisión `44819b1d3431047aff2debd0fef4aa1f48f35f42`, comprobada el **16 de diciembre de 2026**. El objetivo inicial del plan era el domingo 13; la entrega académica es el 16. Los criterios de tareas se conservan en el [backlog](backlog.md).
 
-## Matriz de producto
+## Matriz de producto y evidencia
 
-| Función | Cierre observable en la aplicación publicada | Evidencia automatizada disponible |
+| Función | Criterio observable | Evidencia disponible / límite |
 |---|---|---|
-| Acceso | Registro, correo recibido, confirmación por código, sesión/restauración y cierre; datos aislados entre cuentas | Auth/Mailpit/PostgREST locales y pruebas de sesión/cambio de cuenta |
-| Catálogo/ficha | Películas, series y anime reales; identidad correcta, datos, carga, vacío, errores y reintento | Proveedores controlados, contrato/normalización e integración local; consultas alojadas históricas en QA |
-| Puntuación | Guardar/editar/quitar 1–5 en medias estrellas, temporadas correctas y promedio sin ceros ficticios | Unitarias, SQL, matriz HTTP y navegador |
-| Colección | Puntuadas, Por ver, Favoritas y seguimiento recuperados al recargar y volver en otra sesión | Persistencia local real de servidor, consistencia y concurrencia |
-| Listas | Crear/editar, seleccionar títulos, invitar/aceptar por @usuario y aplicar permisos | Propietario/editor/lector/invitado/externo, RLS y límite concurrente de cinco |
-| Comparación | Dos cuentas ven opiniones autorizadas, promedio y máxima–mínima; revocación efectiva | RPC, Realtime y dos sesiones locales independientes |
-| Perfil/configuración | Nombre/@usuario y avatar propios válidos; claro/oscuro y reducción de movimiento | Storage/RLS locales, validación, teclado y auditoría automática |
-| Recomendaciones | Tres títulos, candidatos reales y explicación/orden de Gemini; selección básica identificada al faltar clave/cuota | Historial/cuotas reales locales con Gemini/catálogo controlados |
-| Calendario | Mes/agenda con fechas reales de los títulos seguidos; seguir/quitar modifica solo el conjunto propio | Fechas/instantes controlados, zona horaria, errores y aislamiento |
-| PWA | HTTPS, manifest, worker, instalación física, shell offline y actualización consentida | Navegador local y comprobación pública HTTPS del 11 de diciembre |
-| Calidad | Reglas/RLS, recorrido continuo, CI aprobado para la revisión publicada y documentación coherente | Jobs `validate`, `database`, `quality-gate` y reportes por ejecución |
+| Acceso | Registro, recepción, confirmación por código, sesión, cierre y recuperación por código | Auth/Mailpit locales reales; frontend publicado. La recepción de correo externo requiere su comprobación propia |
+| Catálogo y ficha | Películas/series/anime reales, búsqueda, errores y acciones personales | Integración local con proveedores controlados; consultas alojadas históricas y lectura autenticada observada el 15 |
+| Valoraciones | Guardar/editar/quitar notas por título/temporada/episodio, medias y persistencia | Unitarias, SQL, HTTP y E2E; hoja alojada mostró una nota por episodio. La captura no acredita una escritura nueva |
+| Colección | Recuperar Puntuadas, Por ver, Favoritas y seguimiento por cuenta | Persistencia/concurrencia local y colección alojada observada |
+| Listas y portadas | Crear/editar, invitaciones, roles, subir/cambiar/quitar foto privada | RLS/Storage local; E2E con dos sesiones comprueba portada, notas de ambas y borrado. Migración alojada aplicada el 16 |
+| Comparación | Solo participantes activos; media exacta de episodios, promedio y diferencia | RPC/Realtime, SQL y dos cuentas locales; recorrido completo alojado todavía sin nueva evidencia |
+| Perfil y opciones | Identidad/avatar propios, ES/EN, apariencia y accesibilidad | Pruebas de validación, Storage/RLS, traducción, teclado y auditoría automática |
+| Recomendaciones | Tres títulos, candidatos reales, explicación IA o alternativa identificada | Cuotas/historial locales con proveedores controlados; el 15 se observó una selección alojada marcada como IA con explicación/referencias |
+| Calendario | Mes/agenda con emisiones reales de seguimientos propios | Zonas/fechas controladas y emisión alojada con fecha/hora observada el 15 |
+| Avisos / push | Centro de avisos; suscripción autorizada y envío solo de categorías válidas | Pruebas unitarias/SQL; función y clave pública alojadas. Recepción física y programación efectiva no se revalidaron aquí |
+| PWA | HTTPS, manifest, worker, shell sin red y actualización consentida | Comprobación pública del 16 correcta; instalación y actualización física no se acreditan por Chromium |
+| Calidad | Reglas/permisos, CI para el SHA y documentación coherente | [CI de la versión publicada](https://github.com/IvanNV31/astra/actions/runs/49727281833): 130 unitarias, 333 SQL y 134 E2E; tres jobs aprobados |
 
-Las pruebas de Auth, DB, correo, Storage y Realtime usan servicios locales reales. En CI, catálogo, emisiones y Gemini usan respuestas controladas. Ningún resultado con fixtures se presenta como una aceptación de proveedores reales.
+Las pruebas usan servicios locales reales de Auth, Mailpit, Postgres/RLS, Storage y Realtime. Catálogo, emisiones, Gemini y transporte push se controlan según el caso. No se presentan esos fixtures como recepción externa o llamadas reales a proveedores alojados.
 
-## Estado de publicación
+## Publicación verificada
 
-[Versión pública](https://astra-entrega.vercel.app/release.json) consultada antes de integrar #79/#80 el 12 de diciembre: `134720b60cff53889d5982e08784fc38a1316716`. [CI del despliegue](https://github.com/IvanNV31/astra/actions/runs/48837343434): 103 unitarias, 116 E2E y los tres jobs aprobados. [CI de infraestructura #79](https://github.com/IvanNV31/astra/actions/runs/48840503585): 105 unitarias y 116 E2E. Los cambios de código posteriores requieren sus propios checks.
+- Vercel: revisión `44819b1d3431047aff2debd0fef4aa1f48f35f42`; HTTPS, release.json, recursos 200, recurso inexistente 404, manifest/MIME, worker activo, vistas públicas móvil/escritorio y recarga offline correctos.
+- Supabase: trece migraciones alineadas, incluidas portadas; `catalog` v7 y `recommendations` v2 con JWT, `notifications` v1 con secreto de servidor.
+- Lectura autenticada del 15 de diciembre: colección, catálogo, nota por episodio, calendario y recomendación señalada por la interfaz como IA. No se capturó una traza HTTP privada del proveedor ni se alteraron notas/listas para obtener evidencia.
+- GitHub: los issues funcionales anteriores están cerrados; #56 corresponde a esta revisión documental. Un issue cerrado no convierte automáticamente en realizada una validación física o externa.
 
-[AST-053 y evidencia pública](../docs/deployment.md) verifican URL/versión, HTTPS, 200 de recursos, 404, MIME, worker activo, escritorio/móvil y recarga real del shell sin red. Supabase tenía diez migraciones al día, catalog v5 y recommendations v1 con JWT activo. La presencia de secretos y las respuestas 401 sin sesión no acreditan el recorrido privado ni Gemini real.
+## Comprobaciones que conservan su límite
 
-## Pendientes para cerrar la entrega
+1. Recepción efectiva de confirmación/recuperación en un buzón externo tras la publicación.
+2. Recorrido privado completo con dos cuentas de prueba en producción: escribir, recargar, compartir, comparar y revocar; incluida la nueva portada.
+3. Permiso y recepción push en dispositivos físicos; programación del envío. No se leen secretos de Vault para inferir su estado.
+4. Instalación y actualización en iPhone/Android/escritorio físicos.
 
-| Issue existente | Evidencia que falta registrar |
-|---|---|
-| [#53](https://github.com/IvanNV31/astra/issues/53) | Recorrido con sesión en el dominio final; infraestructura de #79 integrada con autorización de Iván |
-| [#54](https://github.com/IvanNV31/astra/issues/54) | Feedback real de Iván, correcciones y regresión; incluye su petición de código de correo del 12 de diciembre |
-| [#15](https://github.com/IvanNV31/astra/issues/15) / [#26](https://github.com/IvanNV31/astra/issues/26) | Selección y explicación con Gemini real en Free tier; comprobar también la procedencia de una selección básica |
-| [#44](https://github.com/IvanNV31/astra/issues/44) | Títulos seguidos y fechas de proveedores reales en la versión publicada |
-| [#55](https://github.com/IvanNV31/astra/issues/55) | Instalación y actualización en un dispositivo físico |
-| [#58](https://github.com/IvanNV31/astra/issues/58) | Recorrido integral alojado entre cuentas y cierre con evidencia de cada criterio |
+Registrar URL/SHA, fecha, navegador y cuentas de prueba sin correos completos, contraseñas, OTP, tokens ni claves. No alterar datos personales de Iván para fabricar evidencia. Usar los issues existentes para hallazgos.
 
-## Registro de la revisión del domingo
-
-1. Anotar URL, SHA de `release.json`, navegador/dispositivo y cuentas de prueba identificadas sin correos completos, contraseñas o códigos.
-2. Registrar creación/recepción/confirmación de cuenta y restauración, diferenciando envío SMTP de recepción efectiva.
-3. Buscar cada tipo, abrir fichas, guardar/editar/quitar notas y recuperar colección/listas.
-4. Invitar a una segunda cuenta, aceptar, comparar y revocar, comprobando los permisos posteriores.
-5. Generar recomendaciones con historial suficiente e identificar `mode`, resultados reales y fallos de cuota.
-6. Seguir títulos con fechas disponibles, revisar mes/agenda y retirar el seguimiento.
-7. Instalar, recargar sin red, recuperar conexión, aplicar una actualización y cerrar sesión.
-8. Registrar cada fallo en los issues existentes, enlazar PR/regresión y volver a comprobarlo.
-
-No modificar registros personales de Iván para fabricar evidencia. Utilizar cuentas/datos de prueba acordados. No se añaden issues ni se declara probada una recepción no observada ni se da por terminada una funcionalidad solo por su mock.
-
-**Entrega aceptada:** los criterios anteriores funcionan con datos reales en la URL publicada y sus pendientes están resueltos con evidencia verificable.
+[Detalle de la revisión documental](../docs/qa/ast-056-documentacion.md), [operación](../docs/deployment.md), [reglas](business-rules.md).

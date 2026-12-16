@@ -14,7 +14,8 @@ function fixture(request: CatalogRequest, id = "1"): CatalogTitle {
 }
 function payload(request: CatalogRequest, ids = ["1"], hasNextPage = false): CatalogResponse {
   return { data: request.action === "detail" ? { action: "detail", item: fixture(request, request.id) }
-    : request.action === "schedule" ? { action: "schedule", id: request.id, status: null, events: [] } : { action: request.action, items: ids.map(id => fixture(request, id)), page: request.page, hasNextPage },
+    : request.action === "schedule" ? { action: "schedule", id: request.id, status: null, events: [] }
+    : request.action === "season" ? { action: "season", id: request.id, season: request.season, episodes: [] } : { action: request.action, items: ids.map(id => fixture(request, id)), page: request.page, hasNextPage },
     meta: { provider: request.provider, language: request.language, cache: "miss", expiresAt: "2026-12-05T00:00:00Z" } };
 }
 async function mockCatalog(page: Page, handle: (request: CatalogRequest) => Promise<{ status?: number; body: unknown }> | { status?: number; body: unknown }, simulateBrowse = false) {
@@ -141,7 +142,7 @@ test("opening Descubrir browses real source types and a provider can recover ind
   await expect(page.getByText("Búsquedas recientes", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByText("Búsquedas recientes", { exact: true })).toHaveCount(0);
-  await catalog.getByRole("button", { name: "Recomendaciones", exact: true }).click();
+  await catalog.getByRole("button", { name: /^Recomendaciones para ti/ }).click();
   await expect(page.getByRole("heading", { name: "Aún faltan notas", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Volver a Descubrir", exact: true }).click();
   await expect(catalog.getByRole("heading", { name: "Populares en el catálogo (3)", exact: true })).toBeVisible();

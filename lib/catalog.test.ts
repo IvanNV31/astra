@@ -268,3 +268,72 @@ test("schedule requests are validated, cached under their own key and never regi
   assert.equal((await (await h.send(schedule)).json()).meta.cache, "hit");
   assert.equal(h.stats().calls, 1); assert.equal(registered, false);
 });
+test("season: TMDB episodes are validated, deduplicated and only allowed for series", async () => {
+  const request = { action: "season", provider: "tmdb", mediaType: "series", id: "77", season: 2, language: "en-US" } as const;
+  assert.deepEqual(parseCatalogRequest(request), request);
+  for (const invalid of [{ ...request, mediaType: "movie" }, { ...request, provider: "anilist", mediaType: "anime" }, { ...request, season: -1 }, { ...request, season: 1.5 }, { ...request, extra: 1 }])
+    assert.throws(() => parseCatalogRequest(invalid), CatalogError);
+  assert.notEqual(catalogCacheKey(request), catalogCacheKey({ ...request, season: 3 }));
+  let path = "", language = "";
+  const result = await fetchCatalog(request, { tmdbKey: "k", fetcher: async input => {
+    const url = new URL(String(input)); path = url.pathname; language = url.searchParams.get("language") ?? "";
+    return Response.json({ episodes: [{ episode_number: 2, name: "Two", air_date: "2026-12-20", overview: "" },
+      { episode_number: 1, name: "One", air_date: "2026-12-13", overview: "First" }, { episode_number: 1, name: "Dup" }, { episode_number: 0 }] });
+  } });
+  assert.equal(path, "/3/tv/77/season/2"); assert.equal(language, "en-US");
+  assert.deepEqual(result.action === "season" && result.episodes, [
+    { number: 1, name: "One", airDate: "2026-12-13", overview: "First" }, { number: 2, name: "Two", airDate: "2026-12-20", overview: null }]);
+});
+
+test("catalog responses are reused in memory and identical requests share one call", async () => {
+  const { requestCatalog, clearCatalogCache } = await import("./catalog-client.ts");
+  clearCatalogCache();
+  let calls = 0;
+  const item = { provider: "tmdb", mediaType: "movie", externalId: "77", name: "Caché", originalName: null, overview: null, posterUrl: null, backdropUrl: null, releaseDate: null, year: null,
+    genres: [], providerScore: null, providerVoteCount: null, status: null, episodeCount: null, seasonCount: null, runtimeMinutes: null, seasons: [], sourceUrl: "https://www.themoviedb.org/movie/77" };
+  let fail = true;
+  const client = { functions: { invoke: async () => { calls++; await new Promise(resolve => setTimeout(resolve, 5));
+    if (fail) { fail = false; return { data: null, error: new Error("down") }; }
+    return { data: { data: { action: "detail", item }, meta: { provider: "tmdb", language: "es-ES", cache: "miss", expiresAt: "2026-12-14T00:00:00Z" } }, error: null }; } } };
+  const request = { action: "detail", provider: "tmdb", mediaType: "movie", id: "77", language: "es-ES" } satisfies CatalogRequest;
+  await assert.rejects(requestCatalog(client as never, request));
+  // A failure is never cached: the retry reaches the provider.
+  const [first, second] = await Promise.all([requestCatalog(client as never, request), requestCatalog(client as never, request)]);
+  assert.equal(calls, 2); assert.equal(first, second);
+  await requestCatalog(client as never, request);
+  assert.equal(calls, 2);
+  const controller = new AbortController(); controller.abort();
+  await assert.rejects(requestCatalog(client as never, request, controller.signal), { name: "AbortError" });
+  clearCatalogCache();
+});
+
+test("public catalog answers survive a reload on this device and sign-out forgets them", async () => {
+  const data = new Map<string, string>();
+  const storage = { get length() { return data.size; }, key: (index: number) => [...data.keys()][index] ?? null, getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => { data.set(key, value); }, removeItem: (key: string) => { data.delete(key); } };
+  Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true });
+  try {
+    const item = { provider: "tmdb", mediaType: "movie", externalId: "88", name: "Persistida", originalName: null, overview: null, posterUrl: null, backdropUrl: null, releaseDate: null, year: null,
+      genres: [], providerScore: null, providerVoteCount: null, status: null, episodeCount: null, seasonCount: null, runtimeMinutes: null, seasons: [], sourceUrl: "https://www.themoviedb.org/movie/88" };
+    let calls = 0;
+    const client = { functions: { invoke: async () => { calls++;
+      return { data: { data: { action: "detail", item }, meta: { provider: "tmdb", language: "es-ES", cache: "miss", expiresAt: "2026-12-14T00:00:00Z" } }, error: null }; } } };
+    const detail = { action: "detail", provider: "tmdb", mediaType: "movie", id: "88", language: "es-ES" } satisfies CatalogRequest;
+    const search = { action: "search", provider: "tmdb", mediaType: "movie", query: "privada", page: 1, language: "es-ES" } satisfies CatalogRequest;
+    // Each query string loads a fresh module, like a new page load.
+    type Client = typeof import("./catalog-client.ts");
+    const fresh = (tag: string) => import(`./catalog-client.ts?${tag}`) as Promise<Client>;
+    const first = await fresh("first");
+    await first.requestCatalog(client as never, detail);
+    await first.requestCatalog(client as never, search).catch(() => undefined);
+    await new Promise(resolve => setTimeout(resolve, 900));
+    const saved = data.get("astra-catalog-cache-v1") ?? "";
+    assert.match(saved, /Persistida/); assert.doesNotMatch(saved, /privada/);
+    // A new page load paints the known title at once and does not ask the provider again.
+    const reloaded = await fresh("reloaded");
+    assert.equal(reloaded.peekCatalog(detail)?.data.action, "detail");
+    calls = 0; await reloaded.requestCatalog(client as never, detail); assert.equal(calls, 0);
+    reloaded.clearCatalogCache();
+    assert.equal(data.has("astra-catalog-cache-v1"), false);
+  } finally { Reflect.deleteProperty(globalThis, "localStorage"); }
+});

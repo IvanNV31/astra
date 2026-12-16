@@ -1,10 +1,10 @@
 # Backend de Astra · operación de entrega
 
-Supabase CLI **3.5.0** está fijada en dependencias. Entorno local: Docker, Postgres 17, Auth, PostgREST, Mailpit, Storage y Realtime. Las [diez migraciones](migrations/) y los [tipos generados](../lib/database.types.ts) describen el esquema; `private` conserva auxiliares fuera de la Data API.
+Supabase CLI **3.5.0**, fijada en dependencias; Docker y Postgres 17 locales, con Auth, PostgREST, Mailpit, Storage y Realtime. Trece [migraciones](migrations/) y [tipos generados](../lib/database.types.ts) describen quince tablas públicas con RLS. El esquema `private` no se expone por la Data API.
 
 ## Validación local
 
-Requisitos: Node 24+, Docker iniciado y `npm ci`.
+Requiere Node 24+, Docker iniciado y `npm ci`.
 
 ~~~sh
 npm run db:start
@@ -23,58 +23,54 @@ npm run test:auth
 npm run db:stop
 ~~~
 
-`db:start` levanta los servicios de Postgres; `auth:start` añade los necesarios para HTTP, correo, avatares y Realtime. `db:reset` reconstruye la base local y elimina sus datos. Los comandos de prueba rechazan un origen alojado. No se necesitan credenciales de producción.
+`db:start` levanta Postgres; `auth:start` añade servicios HTTP, correo, Storage y Realtime. `db:reset` reconstruye solo la base local. Las pruebas usan identidades desechables; los scripts HTTP/navegador rechazan producción. Mailpit recibe correo local, sin enviarlo a buzones externos. Catálogo/emisiones/Gemini y transporte push se controlan según la suite. Las pruebas reconstruyen `out/` con configuración local: recompilar antes de publicar.
 
-pgTAP comprueba restricciones/RLS con roles y filas de prueba dentro de transacciones. Concurrencia usa conexiones reales al contenedor identificado por `project_id` del config, con limpieza propia. La matriz HTTP usa cuentas independientes para propietario, editor, lector, invitado y externo.
+`config.jsonc` describe la pila local; `project_id` identifica contenedores, no el proyecto remoto. Worktrees simultáneos deben usar pilas y puertos propios. No abrir archivos de entorno/credenciales ni copiar secretos en logs, capturas o repositorio. Las plantillas confirmation/recovery reproducen códigos de ocho dígitos localmente.
 
-`test:auth` crea cuentas desechables, compila con las variables de la pila local, ejecuta móvil/escritorio y elimina los usuarios/avatares de esa ejecución. Mailpit recibe correos localmente; no los envía a direcciones externas. Catálogo, emisiones y Gemini usan respuestas controladas en los tests correspondientes.
+## Destino y estado alojado
 
-Las pruebas sobrescriben `out/` con configuración local. Volver a compilar con la configuración pública deseada antes de usar ese export.
+Proyecto [Astra-Proyecto-Final](https://supabase.com/dashboard/project/fwsbpmswvlgvqaccfisc), ref `fwsbpmswvlgvqaccfisc`, origen `https://fwsbpmswvlgvqaccfisc.supabase.co`. El **16 de diciembre de 2026** se verificaron trece migraciones alineadas, incluida `20261215000100_list_covers.sql`, sin pendientes. Funciones ACTIVE: `catalog` v7 y `recommendations` v2 con `verify_jwt: true`; `notifications` v1 con `verify_jwt: false` y autorización propia por secreto.
 
-## Configuración y aislamiento
+El frontend [astra-entrega.vercel.app](https://astra-entrega.vercel.app) publica 44819b1. La comprobación documental no lee valores de secretos ni comandos de cron. Función activa y clave pública VAPID en el cliente no acreditan por sí solas entrega push o programación efectiva.
 
-`config.jsonc` describe el entorno local. `project_id = astra` nombra sus contenedores; no es la referencia del proyecto alojado. En worktrees simultáneos, usar una pila y puertos propios; comprobar el destino antes de reiniciar/resetear. La regresión de AST-054 utilizó `astra-otp-20261212`, separada de la pila existente.
+## Variables por entorno
 
-La plantilla `templates/confirmation.html` y `auth.email.otp_length = 8` reproducen la confirmación por código de AST-054. Los mensajes se consultan en Mailpit, sin guardar ni publicar códigos de producción. [Auth y plantilla](../docs/auth.md).
-
-Los directorios de estado del CLI y los archivos de entorno están ignorados. No abrir/copiar credenciales ni subirlas a logs, chat o repositorio. Autenticar los CLI mediante sus mecanismos habituales y proporcionar al proceso solo la configuración necesaria.
-
-| Variable | Dónde | Uso |
+| Variable | Destino | Uso |
 |---|---|---|
-| NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Frontend/Vercel | Configuración pública de navegador; RLS y sesión autorizan los datos |
-| SUPABASE_URL / SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY | Edge runtime | Verificación Auth, consultas con JWT y operaciones de servidor |
-| TMDB_API_KEY | Supabase Secrets | Catálogo TMDB |
-| GEMINI_API_KEY | Supabase Secrets | Modelo fijado en código, proyecto Google en Free tier |
-| Referencia de proyecto / sesión CLI | CLI autenticado | Elegir destino de configuración y publicación |
+| NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Frontend/build | Configuración publicable; Auth/RLS autorizan |
+| NEXT_PUBLIC_VAPID_PUBLIC_KEY | Frontend/build | Suscripción push; única clave VAPID del navegador |
+| SUPABASE_URL / SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY | Edge runtime | Identidad y acceso de servidor |
+| TMDB_API_KEY / GEMINI_API_KEY | Supabase Secrets | Proveedores; no cliente |
+| VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / VAPID_SUBJECT | Edge Secrets | Firma/remitente push |
+| NOTIFICATIONS_CRON_SECRET | Edge + programador | Autorizar el envío programado |
 
-## Proyecto de entrega
+Los nombres son documentación; no incluir valores reales. AniList no necesita clave.
 
-[Astra-Proyecto-Final](https://supabase.com/dashboard/project/fwsbpmswvlgvqaccfisc), ref `fwsbpmswvlgvqaccfisc`, origen público `https://fwsbpmswvlgvqaccfisc.supabase.co`. El 11 de diciembre se verificó el historial de diez migraciones sin pendientes. `catalog` v5 y `recommendations` v1 estaban activas con JWT.
+## Migraciones y funciones
 
-Frontend: [astra-entrega.vercel.app](https://astra-entrega.vercel.app). Site URL y redirect exacto de ese dominio se aplicaron con config parcial, preservando SMTP, confirmación y redirects locales. El código de AST-054 y su plantilla alojada conservan su paso de publicación. [Registro del despliegue](../docs/deployment.md).
-
-Antes de una migración nueva, consultar el historial y el dry run del destino explícito:
+Antes de aplicar cambios, contrastar el destino y revisar el plan:
 
 ~~~sh
 npx supabase migration list --remote=fwsbpmswvlgvqaccfisc
 npx supabase db push --remote=fwsbpmswvlgvqaccfisc --skip-vault --dry-run
 ~~~
 
-Aplicar solo los archivos revisados. El historial existente no se vuelve a ejecutar manualmente. No utilizar `db reset --remote` para desplegar o recuperar.
+Aplicar solo migraciones revisadas y autorizadas con el mismo destino; no repetir SQL histórico ni usar `db reset --remote`. La migración del 15 añade portadas y corrige la precisión de comparación; la del 13 añade notas de episodios y suscripciones/deduplicación push.
 
-Funciones: publicar solo las que cambiaron desde el commit validado, conservando `verify_jwt: true`. Catálogo y recomendaciones comparten módulos, por lo que un cambio común exige revisar ambos bundles.
+Publicar solo funciones cambiadas del commit validado con destino explícito y `--use-api`. Mantener JWT en catalog/recommendations. notifications es la excepción configurada: verifica `x-astra-cron`, debe fallar cerrada sin secreto y no debe aceptar llamadas arbitrarias. Revisar módulos compartidos al cambiar catálogo/recomendaciones.
 
-Para Auth, usar un config parcial, revisar `config diff` y el plan de `config push`. La plantilla de confirmación requiere aplicar su contenido, además del asunto; no publicar el config local completo sobre el proyecto alojado. SMTP y sus secretos conservan su configuración.
+Para Auth usar config parcial y revisar `config diff`/plan de `config push`. Cambiar solo la plantilla/asunto autorizados; preservar SMTP, confirmación, longitud, límites y redirects. No subir el config local completo. [Confirmación y recuperación](../docs/auth.md).
 
-## Reglas de seguridad y operación
+## Web Push
 
-- Datos personales bajo RLS por cuenta; catálogo de lectura compartida y escritura de backend.
-- RPCs de invitación/comparación acotadas a su lista; no hay directorio público de perfiles ni lectura general de notas.
-- Máximo de cinco activos con bloqueo; invitación pendiente y rol de lector no permiten elevar permisos.
-- Cuotas/backoff de catálogo e IA son atómicos en Postgres y se exponen solo mediante auxiliares autorizados.
-- Avatar privado, prefijo de cuenta, PNG/JPEG/WebP, 2 MiB; lectura firmada.
-- Realtime publica invalidaciones, no notas. La lectura posterior mantiene autorización.
-- Recomendaciones leen historial con JWT/RLS y mantienen resultados transitorios; `recommendation_cache` no se usa en el flujo actual.
-- Recuperar frontend no revierte DB. [Procedimiento de recuperación](../docs/deployment.md).
+`save_push_subscription` asocia un endpoint HTTPS permitido a la sesión, con idioma, zona y categorías de estrenos/episodios/listas. El usuario debe dar permiso; en iPhone se requiere instalación compatible. La suscripción de otro usuario en el mismo endpoint cambia su propietario.
 
-[Modelo completo](../specs/data-model.md), [API](../specs/api.md), [catálogo](../docs/catalog.md), [recomendaciones](../docs/recommendations.md) y [aceptación de entrega](../specs/acceptance-criteria.md).
+Un programador invoca `POST /functions/v1/notifications` con `x-astra-cron`, usando el secreto de backend. No ejecutar ese envío para comprobar documentación ni consultar secretos de Vault. Cada ejecución usa emisiones cacheadas de los títulos seguidos e invitaciones recientes. Los eventos con instante se anuncian una vez emitidos, en el día local de cada suscripción. `push_deliveries` evita repeticiones por dispositivo/evento; el fallo libera la reserva y el endpoint caducado se elimina.
+
+## Datos privados y recuperación
+
+Avatares y portadas usan buckets privados, MIME PNG/JPEG/WebP y máximo 2 MiB. Avatares: carpeta de usuario. Portadas: carpeta de lista, escritura del propietario y lectura de participantes activos. Las tablas guardan rutas, no URLs firmadas.
+
+Las notas y sus episodios son propias; la comparación revela solo opiniones de participantes activos sobre títulos de la lista. Realtime publica invalidaciones, no notas. Recomendaciones lee historial con JWT y mantiene resultados transitorios. Restaurar frontend no revierte DB; [operación y rollback](../docs/deployment.md).
+
+[Modelo](../specs/data-model.md), [API](../specs/api.md), [aceptación](../specs/acceptance-criteria.md), [validación por hitos](../docs/qa/ast-058-integracion.md).

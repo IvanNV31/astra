@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useT } from "./i18n";
 
 export function Modal({ title, children, onClose, wide = false }: { title: string; children: ReactNode; onClose: () => void; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const { t } = useT();
   useEffect(() => {
     const dialog = ref.current;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -37,14 +39,19 @@ export function Modal({ title, children, onClose, wide = false }: { title: strin
     }}
     onCancel={e => { e.preventDefault(); e.stopPropagation(); onClose(); }} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
     <div className="astra-sheet-handle" aria-hidden="true"><span /></div>
-    <header className="astra-sheet-header"><h2 tabIndex={-1} ref={heading}>{title}</h2><button type="button" className="astra-sheet-close" aria-label="Cerrar" onClick={onClose}>×</button></header>
+    <header className="astra-sheet-header"><h2 tabIndex={-1} ref={heading}>{title}</h2><button type="button" className="astra-sheet-close" aria-label={t("Cerrar")} onClick={onClose}>×</button></header>
     <div className="astra-sheet-body">{children}</div>
   </dialog>;
 }
 
-export function LoadingState({ label = "Cargando…", cards = 0, className = "" }: { label?: string; cards?: number; className?: string }) {
-  return <div className={`loading-state ${className}`} role="status" aria-live="polite">
-    <span className={cards > 0 ? "sr-only" : "loading-label"}>{cards === 0 && <span className="astra-spinner" aria-hidden="true" />}{label}</span>
+export function LoadingState({ label, cards = 0, className = "" }: { label?: string; cards?: number; className?: string }) {
+  const { t } = useT();
+  label ??= t("Cargando…");
+  // Como Astra original: sin texto visible. El spinner (o el esqueleto de tarjetas) ocupa el espacio
+  // de lo que llega, y la etiqueta solo la anuncian los lectores de pantalla.
+  return <div className={`loading-state ${className}`} role="status" aria-live="polite" aria-busy="true">
+    <span className="sr-only">{label}</span>
+    {cards === 0 && <span className="astra-loading-block"><span className="astra-spinner" style={{ "--spinner-size": "22px" } as CSSProperties} aria-hidden="true" /></span>}
     {cards > 0 && <section className="astra-grid astra-skeleton-grid" aria-hidden="true">{Array.from({ length: cards }, (_, index) => <div key={index} className="astra-skeleton-card">
       <div className="astra-skeleton" style={{ borderRadius: 12, aspectRatio: "2 / 3", width: "100%" }} />
       <div className="astra-skeleton" style={{ borderRadius: 12, height: 14, marginTop: 12, width: "80%" }} />
@@ -70,4 +77,11 @@ export function PosterFill({ url, title, eager = false }: { url: string | null; 
 /** Avatar sin foto: degradado de acento y la inicial. */
 export function Avatar({ name, size }: { name: string; size: number }) {
   return <span className="astra-avatar" aria-hidden="true" style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }}>{(name.trim() || "?").slice(0, 1).toUpperCase()}</span>;
+}
+
+/** Volver: botón de icono como en Tus listas del original. El destino queda en el nombre accesible y el tooltip. */
+export function BackButton({ label, onClick, className = "" }: { label: string; onClick(): void; className?: string }) {
+  return <button type="button" className={`astra-pressable astra-back-btn ${className}`} onClick={onClick} aria-label={label} title={label}>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+  </button>;
 }

@@ -928,6 +928,11 @@
   font-family: var(--font-sans), system-ui, sans-serif;
 }
 :where(.astra-rs) button { font: inherit; cursor: pointer; }
+/* La hoja de valoración es un <dialog> modal: se ancla abajo como la del original. */
+dialog.astra-rs-dialog { position: fixed; inset: auto 0 0; max-width: 100%; margin: 0; border: 0; }
+dialog.astra-rs-dialog::backdrop { background: rgba(20, 10, 8, .46); animation: ovIn .2s ease; }
+.astra-rs-head h2:focus { outline: none; }
+.astra-rs .catalog-errors { margin-top: 12px; }
 .astra-rs-grabber { display: block; width: 40px; height: 5px; margin: 2px auto 12px; border-radius: 3px; background: var(--border); }
 .astra-rs-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .astra-rs-head > div { min-width: 0; }
@@ -1112,3 +1117,30 @@
 }
 .astra-sort-option:last-child { border-bottom: 0; }
 .astra-sort-option[aria-pressed="true"] { color: var(--accent); }
+
+/* AST-058 · Temporadas y episodios como en el Astra original. */
+.astra-seasons-panel .astra-sheet-label { margin-top: 0; }
+.astra-season-card { padding: 14px 0 10px; border-bottom: 1px solid var(--border); }
+.astra-season-card:last-child { border-bottom: 0; }
+.astra-season-card .astra-season-row { padding: 0; border: 0; }
+.astra-episode-toggle { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; margin-top: 8px; padding: 7px 11px; border: 0; border-radius: 999px; background: var(--bg); color: var(--text); font: 900 13px/1 inherit; font-family: inherit; cursor: pointer; }
+.astra-episode-toggle svg { transition: transform .18s ease; }
+.astra-episode-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.astra-episode-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 58px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.astra-episode-row:last-child { border-bottom: 0; }
+.astra-episode-row[data-future] { opacity: .72; }
+.astra-episode-number { flex: 0 0 38px; color: var(--accent); font-size: 15px; font-weight: 900; }
+.astra-episode-copy { display: block; flex: 1; min-width: 0; }
+.astra-episode-copy strong { display: -webkit-box; overflow: hidden; font-size: 14px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.astra-episode-row[data-future] .astra-episode-copy strong { color: var(--muted); }
+.astra-episode-copy small { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.astra-episode-info { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 15px; height: 15px; border: 1px solid currentColor; border-radius: 50%; font-size: 10px; font-weight: 900; line-height: 1; }
+.astra-episode-when { color: var(--muted); font-size: 12px; font-weight: 900; text-align: end; }
+.astra-latest-episode { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 11px 0 4px; padding: 9px 11px; border-radius: 12px; background: var(--bg); color: var(--muted); }
+.astra-latest-episode-text { display: flex; flex: 1; align-items: baseline; gap: 6px; min-width: 0; }
+.astra-latest-episode-text > span { flex-shrink: 0; font-size: 11px; font-weight: 900; letter-spacing: .04em; line-height: 1.2; text-transform: uppercase; }
+.astra-latest-episode-text strong { overflow: hidden; color: var(--text); font-size: 13px; font-weight: 800; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.astra-latest-episode b { flex-shrink: 0; color: var(--accent); font-size: 13px; font-weight: 950; white-space: nowrap; }
+.astra-text-button { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 800; cursor: pointer; }
+.astra-episode-sheet h3 { margin: 0 0 6px; font-size: 18px; }
+.astra-episode-sheet p:last-child { margin: 12px 0 0; line-height: 1.5; }

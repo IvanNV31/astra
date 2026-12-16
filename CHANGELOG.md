@@ -2,6 +2,19 @@
 
 Los hitos describen comportamiento y evidencia reales; no implican tags o versiones de producto nuevos.
 
+## 16 de diciembre de 2026 · Entrega publicada
+
+- **AST-058 / PR #89:** fotos privadas de portada de listas; propietario sube/cambia/quita PNG/JPEG/WebP de hasta 2 MiB y participantes activos leen. Comparación usa la media exacta de episodios.
+- Main `44819b1` integrado/publicado por petición de Iván; migración de portadas aplicada y trece migraciones remotas al día. CI: 130 unitarias, 333 SQL y 134 E2E aprobados; smoke HTTPS/PWA/offline público correcto.
+- **AST-056 / PR #81:** actualización documental a esa referencia, incluyendo episodios, portadas, ES/EN, opciones y avisos; arquitectura original/final y modelo con quince tablas públicas. Se resuelven conflictos conservando el historial real de ambos lados. La integración del PR documental conserva su revisión propia.
+
+## 13–15 de diciembre de 2026 · Ajustes de entrega
+
+- Recuperación por código, interfaz adaptada al original, hojas de valoración por título/temporada/episodio y mejoras de carga.
+- ES/EN, opciones de apariencia/accesibilidad y centro de avisos; soporte de suscripción y envío Web Push.
+- Lecturas/escrituras conciliadas y avisos de éxito tras confirmar persistencia; listas en vivo y foco/contraste corregidos.
+- Observación autorizada del 15: colección, nota por episodio, calendario y recomendación alojada marcada como IA. No sustituye la regresión alojada completa ni pruebas físicas.
+
 ## Preparación de entrega · 12 de diciembre de 2026
 
 - **AST-054:** confirmación de registro con código de ocho dígitos, reenvío con espera, acceso para cuentas pendientes/otro navegador y plantilla española. Regresión local: 108 unitarias, 24 E2E dirigidos y 90 escaneos axe correctos. Frontend y plantilla activados el 12 de diciembre tras autorización de Iván; recepción en buzón externo pendiente.

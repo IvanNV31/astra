@@ -103,13 +103,20 @@ export class AuthController {
   private async verify(session: Session, ticket: number) {
     if (!this.auth) return;
     try {
+      // El perfil se pide a la vez que se verifica el usuario (antes iban en serie); su resultado
+      // solo se usa si la verificación confirma la misma identidad.
+      const profiled = this.identity(session.user).then(user => ({ user }), (failure: unknown) => ({ failure }));
       const { data, error } = await this.auth.getUser(session.access_token);
       if (!this.valid(ticket)) return;
       if (error || !data.user || data.user.id !== session.user.id) {
         this.fail(error ?? { message: "Invalid identity", status: 401 }, ticket); return;
       }
       let identity: User;
-      try { identity = await this.identity(data.user); }
+      try {
+        const result = await profiled;
+        if ("failure" in result) throw result.failure;
+        identity = { ...data.user, user_metadata: { ...data.user.user_metadata, ...result.user.user_metadata } };
+      }
       catch (error) {
         if (!this.valid(ticket)) return;
         this.cancelExpiry(); this.clear();

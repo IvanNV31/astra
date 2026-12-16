@@ -14,7 +14,7 @@ test.beforeAll(async () => {
   for (const [index, mediaType] of (["movie", "series", "anime"] as const).entries()) {
     const item: CatalogTitle = { provider: mediaType === "anime" ? "anilist" : "tmdb", externalId: String(external + index), mediaType, name: ["Árbol de prueba", "Serie de prueba", "Anime de prueba"][index],
       format: mediaType === "anime" ? "TV" : null, originalName: null, overview: "Sinopsis de proveedor de prueba.", posterUrl: null, backdropUrl: null, releaseDate: mediaType === "series" ? upcoming : "2025-01-01", year: 2025 - index, genres: ["Drama"], providerScore: null, providerVoteCount: null, status: null, episodeCount: 12, seasonCount: mediaType === "series" ? 2 : null, runtimeMinutes: 24,
-      seasons: mediaType === "series" ? [{ externalId: String(external + 10), number: 1, name: "Temporada uno", episodeCount: 8 }, { externalId: String(external + 11), number: 2, name: "Temporada dos", episodeCount: null }] : [], sourceUrl: "https://www.themoviedb.org/movie/1" };
+      seasons: mediaType === "series" ? [{ externalId: String(external + 10), number: 1, name: "Temporada 1", episodeCount: 8 }, { externalId: String(external + 11), number: 2, name: "Temporada 2", episodeCount: null }] : [], sourceUrl: "https://www.themoviedb.org/movie/1" };
     const result = await admin.rpc("register_catalog_title", { p_item: item }); expect(result.error).toBeNull();
     fixtures.push({ item, registration: result.data });
   }
@@ -22,7 +22,7 @@ test.beforeAll(async () => {
 test.beforeEach(async () => {
   const ids = fixtures.map(value => value.registration.id);
   for (const table of ["ratings", "collection_states", "favorites", "list_items"]) expect((await admin.from(table).delete().in("title_id", ids)).error).toBeNull();
-  for (const name of ["Películas QA reales%", "Selección de borrador%", "Picker %", "Acceso compartido%"])
+  for (const name of ["Películas QA reales%", "Selección de borrador%", "Picker %", "Acceso compartido%", "Portada QA%"])
     expect((await admin.from("lists").delete().like("name", name)).error).toBeNull();
 });
 test.afterAll(async () => { for (const value of fixtures) expect((await admin.from("titles").delete().eq("id", value.registration.id)).error).toBeNull(); });
@@ -57,11 +57,11 @@ async function open(page: Page, type: number) {
 }
 // En móvil la valoración vive en su propia hoja sobre la ficha.
 const rateButton = (page: Page) => detail(page).getByRole("button", { name: /^Tu valoración:/ });
-const rateSheet = (page: Page) => page.locator("dialog.astra-sheet").filter({ has: page.locator(".astra-rate-sheet") });
+const rateSheet = (page: Page) => page.locator("dialog.astra-rs-dialog");
 async function ratings(page: Page) {
   if (desktopRail(page) || await rateSheet(page).isVisible()) return;
   await rateButton(page).click();
-  await expect(rateSheet(page).getByRole("region", { name: "Tu valoración" })).toBeVisible();
+  await expect(rateSheet(page).getByRole("heading", { level: 2 })).toBeVisible();
 }
 async function closeRatings(page: Page) {
   if (!await rateSheet(page).isVisible()) return;
@@ -76,6 +76,9 @@ async function close(page: Page) {
 }
 async function rate(page: Page, label: string, value: number, keepOpen = false) {
   await ratings(page);
+  // En la hoja móvil cada temporada se elige con su chip antes de puntuarla.
+  const chip = rateSheet(page).getByRole("group", { name: "Temporadas" }).getByRole("button", { name: label, exact: true });
+  if (!desktopRail(page) && await chip.count()) await chip.click();
   await pickStars(page.getByRole("slider", { name: `Nota: ${label}`, exact: true }), value);
   await expect(detail(page).getByRole("status").filter({ hasText: /Nota (guardada|quitada)/ })).toBeVisible();
   if (!keepOpen) await closeRatings(page);
@@ -112,6 +115,10 @@ test("movie rating, Favorite, watchlist and real lists survive reload; removal u
   await page.getByLabel("Nombre de la lista", { exact: true }).fill(listName);
   await page.getByRole("button", { name: "Crear lista", exact: true }).click();
   await expect(page.getByRole("heading", { name: listName, exact: true })).toBeVisible();
+  const toast = page.locator(".astra-notice-toast");
+  await expect(toast).toBeVisible();
+  await toast.getByRole("button", { name: "Cerrar aviso", exact: true }).click();
+  await expect(toast).toHaveCount(0);
   await open(page, 0);
   await page.getByRole("button", { name: "Añadir a Favoritas", exact: true }).click();
   await expect(page.getByRole("button", { name: "Quitar de Favoritas", exact: true })).toBeEnabled();
@@ -121,7 +128,10 @@ test("movie rating, Favorite, watchlist and real lists survive reload; removal u
   await page.getByRole("checkbox", { name: listName, exact: true }).click();
   await expect(page.getByRole("checkbox", { name: listName, exact: true })).toHaveAttribute("aria-checked", "true");
   await page.getByRole("button", { name: "Cerrar", exact: true }).click();
-  await rate(page, "Mi puntuación", 4.5);
+  await rate(page, "Mi puntuación", 4.5, true);
+  await expect(toast).toBeVisible();
+  await expect(toast).toHaveCount(0, { timeout: 4500 });
+  await closeRatings(page);
   await expect(average(page)).toHaveText("4,5");
   await watchlistDisabled(page);
   await close(page); await navigate(page, "Inicio");
@@ -130,7 +140,7 @@ test("movie rating, Favorite, watchlist and real lists survive reload; removal u
   await tile(page, "Árbol de prueba").click();
   await ratings(page);
   await expect(page.getByRole("slider", { name: "Nota: Mi puntuación", exact: true })).toHaveAttribute("aria-valuenow", "4.5");
-  await rate(page, "Mi puntuación", 5); await expect(average(page)).toHaveText("5");
+  await rate(page, "Mi puntuación", 5); await expect(average(page)).toHaveText("5,0");
   await rate(page, "Mi puntuación", 5);
   await expect(average(page)).toHaveText("-");
   await expect(page.getByRole("button", { name: "Quitar de Favoritas", exact: true })).toBeVisible();
@@ -143,19 +153,19 @@ test("movie rating, Favorite, watchlist and real lists survive reload; removal u
 });
 test("TV seasons average only saved notes; anime uses its real entry without a fabricated number", async ({ page }) => {
   await catalog(page); await login(page); await open(page, 1);
-  await rate(page, "Temporada uno", 3.5); await expect(average(page)).toHaveText("3,5");
-  await rate(page, "Temporada dos", 5); await expect(average(page)).toHaveText("4,3");
+  await rate(page, "Temporada 1", 3.5); await expect(average(page)).toHaveText("3,5");
+  await rate(page, "Temporada 2", 5); await expect(average(page)).toHaveText("4,3");
   const watching = page.getByRole("button", { name: "Viendo", exact: true });
   await watching.click();
   await expect(watching).toHaveAttribute("aria-pressed", "true");
   await page.screenshot({ path: test.info().outputPath("season-ratings.png"), fullPage: true });
-  await rate(page, "Temporada dos", 5);
+  await rate(page, "Temporada 2", 5);
   await expect(average(page)).toHaveText("3,5");
   await close(page); await open(page, 2);
   await ratings(page);
   await expect(detail(page).getByText(/Valoras esta entrega tal como aparece en AniList/)).toBeVisible();
   await expect(detail(page).getByText(/Temporada [0-9]/)).toHaveCount(0);
-  await rate(page, "Anime de prueba", 4); await expect(average(page)).toHaveText("4");
+  await rate(page, "Anime de prueba", 4); await expect(average(page)).toHaveText("4,0");
   await close(page); await navigate(page, "Inicio");
   await expect(page.getByRole("button", { name: /^Ver ficha de/ })).toHaveCount(2);
   await page.reload(); await expect(page.getByRole("button", { name: /^Ver ficha de/ })).toHaveCount(2);
@@ -171,7 +181,7 @@ test("collection filtering, ordering, loading failure and retry use real private
   await page.reload();
   await expect(page.getByRole("status").filter({ hasText: "Cargando tu colección" })).toBeVisible();
   release();
-  const region = page.getByRole("region", { name: "Mi colección real", exact: true });
+  const region = page.getByRole("region", { name: "Mi colección", exact: true });
   await expect(region.getByRole("alert")).toContainText("No pudimos actualizar");
   await expect(page.getByText("private SQL trace")).toHaveCount(0);
   broken = false; await page.getByRole("button", { name: "Reintentar colección", exact: true }).click();
@@ -205,7 +215,7 @@ test("a failed write preserves the saved score and requires refreshing before an
   broken = false; await detail(page).getByRole("button", { name: "Reintentar colección", exact: true }).click();
   await expect(slider).not.toHaveAttribute("aria-disabled", "true");
   await rate(page, "Mi puntuación", 5);
-  await expect(average(page)).toHaveText("5");
+  await expect(average(page)).toHaveText("5,0");
 });
 
 test("removing a first rating resets the stars and keeps keyboard focus", async ({ page }) => {
@@ -219,7 +229,7 @@ test("removing a first rating resets the stars and keeps keyboard focus", async 
     await expect(slider).toBeFocused();
   }
   await slider.press("End");
-  await expect(average(page)).toHaveText("5");
+  await expect(average(page)).toHaveText("5,0");
   await rate(page, "Mi puntuación", 5, true);
   const rows = await admin.from("ratings").select("id").eq("title_id", fixtures[0].registration.id);
   expect(rows.error).toBeNull(); expect(rows.data).toEqual([]);
@@ -273,7 +283,7 @@ test("Viendo and calendar share real following independently of Por ver and rati
   const watching = page.getByRole("button", { name: "Viendo", exact: true });
   await watching.click();
   await expect(watching).toHaveAttribute("aria-pressed", "true");
-  await rate(page, "Temporada uno", 4.5);
+  await rate(page, "Temporada 1", 4.5);
   await watchlistDisabled(page);
   await close(page); await navigate(page, "Viendo");
   await page.reload();
@@ -366,7 +376,7 @@ test("Tus listas shows only active sharing and owner edits survive reload and re
       const readerClient = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
       expect((await readerClient.auth.signInWithPassword({ email: process.env.ASTRA_AUTH_B_EMAIL!, password: process.env.ASTRA_AUTH_B_PASSWORD! })).error).toBeNull();
       expect((await readerClient.from("list_members").update({ status: "active" }).eq("list_id", listId).eq("user_id", reader)).error).toBeNull();
-      await readerPage.getByRole("button", { name: "Actualizar listas", exact: true }).click();
+      await expect(readerPage.getByRole("button", { name: "Actualizar listas", exact: true })).toHaveCount(0);
       await expect(card(oldName)).toBeVisible();
       await expect(card(oldName)).toContainText("Edición");
       await expect(sharedRegion.getByText(hiddenName, { exact: true })).toHaveCount(0);
@@ -526,6 +536,58 @@ test("exact username invitations, acceptance, shared editing, downgrade and revo
   } finally { await context.close(); }
 });
 
+// PNG 1×1 válido: la portada se valida por firma y tipo antes de subirla.
+const COVER_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+test("owner list cover is visible to active participants, who also see each other's scores", async ({ page, browser }) => {
+  await catalog(page); await login(page);
+  const name = `Portada QA ${test.info().project.name}`;
+  const created = await admin.from("lists").insert({ owner_id: process.env.ASTRA_AUTH_A_ID!, name }).select("id").single();
+  expect(created.error).toBeNull(); const listId = created.data!.id;
+  const movie = fixtures[0].registration.id;
+  expect((await admin.from("list_items").insert({ list_id: listId, title_id: movie })).error).toBeNull();
+  expect((await admin.from("list_members").insert({ list_id: listId, user_id: process.env.ASTRA_AUTH_B_ID!, role: "viewer", status: "active" })).error).toBeNull();
+  expect((await admin.from("ratings").insert([{ user_id: process.env.ASTRA_AUTH_A_ID!, title_id: movie, score: 4 },
+    { user_id: process.env.ASTRA_AUTH_B_ID!, title_id: movie, score: 2.5 }])).error).toBeNull();
+  await page.goto(`/#lista/${listId}`);
+  await page.locator("summary[aria-label='Acciones de la lista']").click();
+  await page.getByRole("button", { name: "Editar lista", exact: true }).click();
+  const form = page.getByRole("dialog");
+  await form.getByLabel("Subir foto").setInputFiles({ name: "portada.png", mimeType: "image/png", buffer: COVER_PNG });
+  await expect(form.locator(".astra-list-cover-thumb img")).toHaveAttribute("src", /^blob:/);
+  await form.getByRole("button", { name: "Guardar cambios", exact: true }).click();
+  await expect(form).toHaveCount(0);
+  const saved = await admin.from("lists").select("cover_path").eq("id", listId).single();
+  expect(saved.data?.cover_path).toMatch(new RegExp(`^${listId}/[0-9a-f-]+\\.png$`));
+  await expect(page.locator("header img").first()).toHaveAttribute("src", /\/storage\/v1\/object\/sign\/list-covers\//);
+  const context = await browser.newContext({ baseURL: new URL(page.url()).origin, viewport: page.viewportSize()! });
+  try {
+    const other = await context.newPage(); await catalog(other);
+    await other.goto("/#inicio");
+    await fillSignIn(other, process.env.ASTRA_AUTH_B_EMAIL!, process.env.ASTRA_AUTH_B_PASSWORD!);
+    await expect(other.getByRole("heading", { name: greeting("Bruno") })).toBeVisible();
+    await navigate(other, "Listas");
+    const card = other.getByRole("button", { name: new RegExp(`^${name}`) });
+    await expect(card.locator("img")).toHaveAttribute("src", /\/storage\/v1\/object\/sign\/list-covers\//);
+    await card.click();
+    const notes = other.getByRole("button", { name: /^Notas de la lista: Árbol de prueba/ });
+    await expect(notes).toHaveAccessibleName(/3,3\/5 · 2 de 2 puntuaron/);
+    await notes.click();
+    const sheet = other.getByRole("dialog");
+    await expect(sheet.getByRole("listitem").filter({ hasText: "Ana" })).toContainText("4,0 / 5");
+    await expect(sheet.getByRole("listitem").filter({ hasText: "(tú)" })).toContainText("2,5 / 5");
+    await other.screenshot({ path: test.info().outputPath("list-cover-shared.png"), fullPage: true });
+    await other.keyboard.press("Escape");
+    // Retirar la foto vuelve al mosaico y borra el objeto del bucket.
+    await page.locator("summary[aria-label='Acciones de la lista']").click();
+    await page.getByRole("button", { name: "Editar lista", exact: true }).click();
+    await form.getByRole("button", { name: "Quitar foto", exact: true }).click();
+    await form.getByRole("button", { name: "Guardar cambios", exact: true }).click();
+    await expect(form).toHaveCount(0);
+    expect((await admin.from("lists").select("cover_path").eq("id", listId).single()).data?.cover_path).toBeNull();
+    await expect.poll(async () => (await admin.storage.from("list-covers").list(listId)).data?.length).toBe(0);
+  } finally { await context.close(); }
+});
+
 test("pending invitations can be rejected from Tus listas without opening the list", async ({ page }) => {
   const name = `Rechazar QA ${test.info().project.name}`;
   const list = await admin.from("lists").insert({ owner_id: process.env.ASTRA_AUTH_B_ID!, name }).select("id").single(); expect(list.error).toBeNull();
@@ -556,7 +618,7 @@ test("accepting a full list reports capacity and keeps the invitation pending", 
     ])).error).toBeNull();
     await login(page); await navigate(page, "Listas");
     await page.getByRole("button", { name: `Aceptar ${name}`, exact: true }).click();
-    await expect(page.getByRole("region", { name: "Mi colección real", exact: true }).getByRole("alert")).toContainText("5 participantes activos");
+    await expect(page.getByRole("region", { name: "Mi colección", exact: true }).getByRole("alert")).toContainText("5 participantes activos");
     await page.getByRole("button", { name: "Reintentar colección", exact: true }).click();
     await expect(page.getByRole("button", { name: `Aceptar ${name}`, exact: true })).toBeEnabled();
     expect((await admin.from("list_members").select("status").eq("list_id", listId).eq("user_id", process.env.ASTRA_AUTH_A_ID!)).data).toEqual([{ status: "invited" }]);

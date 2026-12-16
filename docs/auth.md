@@ -4,7 +4,7 @@ Astra usa Supabase Auth con correo/contraseña. Antes de abrir pantallas privada
 
 ## Variables públicas
 
-`NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` se incorporan al compilar. Se admiten `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` como alias de compilación; el comando de publicación exige los nombres `NEXT_PUBLIC_`. Solo esos valores se exportan al navegador.
+`NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` se incorporan al compilar. Se admiten `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` como alias de compilación; el comando de publicación exige los nombres `NEXT_PUBLIC_`. Esos valores y la clave VAPID pública de notificaciones son configuración exportable; los secretos siguen en servidor.
 
 La clave publicable está destinada al cliente. Las claves secretas y los JWT con rol `service_role` se rechazan antes del build. Los secretos de proveedores y administración permanecen en backend. Configuración incompleta mantiene la app bloqueada.
 
@@ -47,6 +47,16 @@ Salir utiliza alcance `local`: retira el acceso y estado privado del navegador y
 - `registration.spec.ts`: registro/correo real local, confirmación, perfil, sesión/restauración, rechazo de reutilización, otro navegador, código incorrecto, reenvío y pérdida de conexión.
 - `delivery.spec.ts`: recorrido continuo con código real local y resto de servicios de prueba.
 - `accessibility.spec.ts`: acceso, registro y confirmación con cielo de día/tarde/noche en móvil/escritorio.
-- Evidencia: [AST-054](qa/ast-054-correo.md). Estas pruebas no acreditan recepción SMTP en un buzón externo ni publicación de la plantilla alojada.
+- Evidencia: [AST-054](qa/ast-054-correo.md). Estas pruebas no acreditan recepción SMTP en un buzón externo. La activación alojada de Confirm signup fue registrada el 12 de diciembre; esta revisión documental no revalida la recepción externa ni el contenido remoto de Reset password.
 
 Referencias: [verifyOtp](https://supabase.com/docs/reference/javascript/auth-verifyotp), [plantillas de correo](https://supabase.com/docs/guides/auth/auth-email-templates), [configuración de plantillas locales](https://supabase.com/docs/guides/local-development/customizing-email-templates).
+
+## Recuperación de contraseña · AST-054
+
+Desde «Olvidé mi contraseña» se abre `#recuperar-contrasena`. Se solicita un correo con `resetPasswordForEmail`; el aviso no revela si la cuenta existe. Tras el envío se muestran código de recuperación de ocho dígitos, nueva contraseña y repetición. La espera de 60 segundos es de interfaz y conserva los límites de Auth en servidor.
+
+La verificación utiliza exclusivamente `verifyOtp({ type: "recovery" })`. Solo una sesión devuelta para el mismo correo permite `updateUser({ password })`. Un cliente independiente mantiene el token en memoria (`persistSession: false`, sin detección de enlaces ni renovación automática); no publica la sesión de recuperación al controlador ni abre datos privados. Tras cada intento se solicita cerrar esa sesión local; código y contraseñas se limpian. Después del éxito la persona vuelve al acceso y usa la nueva contraseña. No se cambian las credenciales del usuario desde herramientas administrativas.
+
+La plantilla `supabase/templates/recovery.html` utiliza `{{ .Token }}` y no incluye enlaces. Su activación alojada debe coordinarse con el frontend validado: cambiar únicamente asunto/cuerpo de «Reset password», con config parcial y destino explícito de entrega. Se conservan SMTP, confirmación, longitud, límites y URLs. No aplicar el config local completo. Confirm signup es una plantilla diferente y no se modifica en este cambio.
+
+Las pruebas `password-recovery.spec.ts` usan Auth y Mailpit locales reales para cambiar una contraseña ficticia, rechazar la antigua, aceptar la nueva y rechazar el código consumido. La entrega a un buzón externo requiere comprobar recepción tras la publicación. [Evidencia de recuperación](qa/ast-054-recuperacion.md).

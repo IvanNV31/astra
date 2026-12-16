@@ -9,8 +9,11 @@ import "../styles/astra/profile.css";
 import "../styles/astra/search-bar.css";
 import "../styles/astra/desktop-layout.css";
 import "../styles/astra/pwa.css";
+import "../styles/astra/settings.css";
+import { DEVICE_PREFERENCES_BOOT } from "@/lib/device-preferences";
 
 // Fuente del sistema con Inter de respaldo y la serif solo para el logotipo.
+const SUPABASE_ORIGIN = (() => { try { return process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : ""; } catch { return ""; } })();
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const brandSerif = Source_Serif_4({ subsets: ["latin"], variable: "--font-brand", display: "swap" });
 
@@ -34,5 +37,14 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="es" data-theme="light" className={`${inter.variable} ${brandSerif.variable}`} suppressHydrationWarning><body>{children}</body></html>;
+  return <html lang="es" data-theme="light" className={`${inter.variable} ${brandSerif.variable}`} suppressHydrationWarning>
+    {/* Idioma, tema de color y accesibilidad del dispositivo antes de pintar, sin destellos. */}
+    <head><script dangerouslySetInnerHTML={{ __html: DEVICE_PREFERENCES_BOOT }} />
+      {/* Conexiones abiertas de antemano: sesión, catálogo y pósters llegan antes. */}
+      {SUPABASE_ORIGIN && <link rel="preconnect" href={SUPABASE_ORIGIN} crossOrigin="anonymous" />}
+      <link rel="preconnect" href="https://image.tmdb.org" />
+      <link rel="dns-prefetch" href="https://s4.anilist.co" />
+    </head>
+    <body>{children}</body>
+  </html>;
 }

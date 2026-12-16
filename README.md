@@ -1,31 +1,28 @@
 # Astra
 
-Astra organiza películas, series y anime: catálogo real, notas personales, Por ver, Favoritas, títulos seguidos, listas compartidas, comparación, recomendaciones y calendario. La aplicación está en español y se adapta a móvil y escritorio.
+Astra permite registrar películas, series y anime, puntuar títulos y episodios, organizar pendientes, compartir listas, comparar opiniones y consultar recomendaciones y estrenos de los títulos seguidos.
 
-**Confirmación por código activa:** publicación de `ddaf5a2` el 12 de diciembre; recepción en buzón externo pendiente de comprobar.
+**Aplicación:** [astra-entrega.vercel.app](https://astra-entrega.vercel.app). **Versión publicada verificada el 16 de diciembre de 2026:** `44819b1` ([metadatos públicos](https://astra-entrega.vercel.app/release.json), [CI de esa revisión](https://github.com/IvanNV31/astra/actions/runs/49727281833)). El frontend es una exportación estática de Next.js con React/TypeScript; Supabase aporta el backend.
 
-**Aplicación publicada:** [astra-entrega.vercel.app](https://astra-entrega.vercel.app). La versión se consulta en [/release.json](https://astra-entrega.vercel.app/release.json). En la comprobación previa a integrar #79/#80, el 12 de diciembre de 2026, se observó publicada `134720b`, con el [CI de esa revisión aprobado](https://github.com/IvanNV31/astra/actions/runs/48837343434). [Configuración y recuperación](docs/deployment.md).
+## Funcionalidad entregada
 
-## Estado de entrega
+| Área | Comportamiento implementado |
+|---|---|
+| Acceso | Registro y confirmación por código de ocho dígitos; correo/contraseña, recuperación por código, sesión y perfil verificados antes de abrir datos privados |
+| Catálogo y colección | TMDB/AniList reales mediante backend; Puntuadas, Por ver, Favoritas y títulos seguidos persistidos |
+| Valoraciones | Películas por título; series por temporada y episodio; media personal exacta en colección y comparación, con presentación de un decimal |
+| Listas | Creación/edición, invitación por @usuario, propietario/editor/lector, hasta cinco participantes activos y comparación con Realtime |
+| Portadas de listas | Subir, cambiar y quitar PNG/JPEG/WebP de hasta 2 MiB; bucket privado, escritura del propietario y lectura de miembros activos |
+| Recomendaciones | Historial propio, candidatos de catálogo y explicación/orden de Gemini; alternativa por afinidad identificada cuando falta clave/cuota |
+| Calendario y avisos | Mes/agenda de títulos seguidos, centro de avisos y soporte Web Push sujeto a permiso y configuración |
+| Perfil y opciones | Nombre, @usuario, avatar privado, ES/EN, claro/oscuro, temas de color y controles de accesibilidad |
+| PWA | Instalación compatible, shell público sin conexión y actualización consentida |
 
-Las pantallas principales consultan Auth, Postgres/RLS, Storage y Realtime de Supabase. Catálogo y recomendaciones pasan por Edge Functions; la colección se conserva en el servidor. El código histórico del wireframe permanece como soporte de navegación y preferencias; la colección del producto usa los controladores reales.
-
-| Área | Implementación | Aceptación alojada pendiente |
-|---|---|---|
-| Acceso y perfil | Registro, confirmación, sesión verificada, edición y avatar privado | Recepción de correo y recorrido de la cuenta de entrega |
-| Catálogo, notas y colección | TMDB/AniList; notas de 1–5; acciones personales persistidas | Regresión de la versión publicada con cuentas de prueba |
-| Listas y comparación | Invitación por @usuario, lector/editor, máximo cinco, comparación Realtime | Recorrido completo entre dos cuentas en la URL de entrega |
-| Recomendaciones | Historial autorizado; Gemini de servidor; selección básica identificada cuando no hay clave/cuota | Respuesta de Gemini real en Free tier |
-| Calendario | Fechas de los títulos seguidos; mes y agenda por cuenta | Comprobación de fechas/proveedores reales en la entrega |
-| PWA | Manifest, worker y shell offline verificados en HTTPS | Instalación física y actualización en dispositivo |
-
-AST-054 incorpora la confirmación mediante código de ocho dígitos solicitada por Iván el 12 de diciembre. Su publicación requiere el frontend y la plantilla de correo coordinados; la versión del 11 de diciembre utiliza enlaces. El rebote por dirección inexistente mostrado en el feedback necesita comprobar el destinatario aunque se cambie la confirmación.
-
-La aceptación completa está en [AST-058](https://github.com/IvanNV31/astra/issues/58), prevista para el **domingo 13 de diciembre de 2026, Panamá**. [Matriz de aceptación y evidencia](specs/acceptance-criteria.md). Tener código integrado o un CI aprobado no cierra las comprobaciones alojadas pendientes.
+Los idiomas/opciones, episodios y avisos se incorporaron en AST-058 después del alcance inicial. Las sinopsis de AniList y las explicaciones de IA no se traducen íntegramente por el selector. Cine, red social, administración, importación y Mundial permanecen fuera de la entrega. [Alcance](specs/scope.md), [reglas](specs/business-rules.md), [pantallas](specs/screens.md).
 
 ## Ejecutar
 
-Requiere **Node.js 24+** y npm. Para pruebas de backend, Docker y la Supabase CLI fijada en las dependencias.
+Requiere **Node.js 24+** y npm. Docker se necesita para reproducir Supabase y las pruebas de integración locales.
 
 ~~~sh
 npm ci
@@ -34,28 +31,29 @@ export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY='CLAVE_PUBLICABLE_DEL_PROYECTO'
 npm run dev
 ~~~
 
-Sustituir los valores de ejemplo por la configuración pública del entorno. Abrir [localhost:3000](http://127.0.0.1:3000). Proporcionar únicamente valores públicos al proceso; las credenciales de proveedores y de administración pertenecen al servidor. [Variables y sesiones](docs/auth.md). Con configuración inválida, Auth o perfil sin verificar, la aplicación mantiene cerradas las pantallas privadas.
+Los valores anteriores son ejemplos. Proporcionar solo configuración pública al proceso, sin copiar credenciales al repositorio. Abrir [localhost:3000](http://127.0.0.1:3000). La configuración incompleta mantiene cerradas las pantallas privadas.
 
 ~~~sh
 npm run build
 npm start
 ~~~
 
-El build exporta a `out/` y genera el worker; `npm start` sirve en [localhost:4173](http://127.0.0.1:4173). Los valores públicos quedan incorporados al compilar. Tras un E2E local, volver a compilar con la configuración deseada antes de utilizar ese export.
+El build genera `out/` y el worker; `npm start` sirve en [localhost:4173](http://127.0.0.1:4173). Las variables públicas se incorporan al compilar. Las pruebas de navegador reconstruyen con configuración local: volver a compilar antes de publicar.
 
 ## Variables
 
-| Variable | Destino | Responsabilidad |
+| Variable | Destino | Uso |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Proceso de frontend / Vercel | Origen público del proyecto |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Proceso de frontend / Vercel | Clave publicable; los permisos dependen de Auth/RLS |
-| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Runtime de Edge Functions | Verificar sesiones, consultar con JWT y ejecutar operaciones de backend |
-| `TMDB_API_KEY` | Supabase Secrets | Catálogo de películas/series |
-| `GEMINI_API_KEY` | Supabase Secrets | Gemini de un proyecto en Free tier, sin activar facturación |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Frontend / proceso de build | Origen y clave publicable; Auth y RLS autorizan las operaciones |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Frontend / proceso de build | Clave pública para suscribir Web Push |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Runtime de Edge Functions | Verificar identidad, consultas con JWT y operaciones de servidor |
+| `TMDB_API_KEY`, `GEMINI_API_KEY` | Supabase Secrets | Proveedores de catálogo e IA; nunca navegador |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Supabase Secrets | Firma/remitente de Web Push |
+| `NOTIFICATIONS_CRON_SECRET` | Backend y programador | Autorizar la función de envío; no es una credencial de usuario |
 
-AniList no requiere clave. El cliente rechaza claves secretas o JWT con rol de servicio en la configuración pública. Los nombres alternativos de compilación y la configuración de Auth están en [docs/auth.md](docs/auth.md). No copiar secretos a repositorio, chat, capturas o reportes.
+AniList no requiere clave. El cliente rechaza claves secretas y JWT de servicio en su configuración pública. No publicar valores de secretos, contraseñas, códigos de correo ni suscripciones push. [Auth](docs/auth.md), [backend y avisos](supabase/README.md).
 
-## Validar
+## Pruebas y evidencia
 
 ~~~sh
 npm run lint
@@ -64,7 +62,7 @@ npm test
 npm run build
 ~~~
 
-Para reproducir el backend local, con Docker iniciado:
+Con Docker iniciado:
 
 ~~~sh
 npm run db:start
@@ -83,22 +81,15 @@ npm run test:auth
 npm run db:stop
 ~~~
 
-`db:reset` reconstruye la base **local**. Los scripts de integración/navegador rechazan destinos alojados y crean cuentas desechables. `test:auth` compila, ejecuta Chromium móvil/escritorio y retira los usuarios de esa ejecución. `ASTRA_AUTH_TEST_PORT` permite cambiar el puerto web de pruebas. [Operación local](supabase/README.md).
+`db:reset` reconstruye únicamente la base local. Los scripts HTTP/navegador rechazan destinos alojados y crean cuentas desechables; `ASTRA_AUTH_TEST_PORT` permite elegir otro puerto web de pruebas.
 
-| Prueba | Servicios reales | Respuestas controladas |
-|---|---|---|
-| SQL y concurrencia | Postgres, restricciones, RLS y conexiones concurrentes | Identidades/filas de prueba |
-| Seguridad HTTP | Auth, PostgREST y roles independientes | Cuentas locales |
-| Catálogo/recomendaciones | Auth, historial, caché, cuotas y registro de títulos locales | TMDB/AniList/Gemini |
-| Navegador | Auth, Mailpit, PostgREST, Realtime y Storage locales | Catálogo, emisiones y LLM de las pruebas |
+La versión publicada `44819b1` aprobó **130 unitarias, 333 aserciones SQL y 134 E2E**, con los tres jobs `validate`, `database`, `quality-gate` correctos. Auth, Mailpit, DB/RLS, Storage y Realtime de esas pruebas son servicios locales reales; catálogo, emisiones y Gemini usan respuestas controladas. Los artefactos de CI tienen retención de siete días.
 
-[Calidad y reportes](docs/qa/ast-020-027-039-calidad.md). El [CI final de infraestructura #79](https://github.com/IvanNV31/astra/actions/runs/48840503585) pasó 105 unitarias y 116 E2E el 11 de diciembre; los números describen esa revisión. Los cambios posteriores se verifican en sus propios PRs.
+El 16 de diciembre se verificaron en producción la versión, HTTPS, recursos/manifest, worker, login/registro en móvil/escritorio y recarga del shell sin red. El 15 se observaron, con sesión autorizada, catálogo, colección, una nota por episodio, calendario y una recomendación marcada como hecha con IA. Esta observación no sustituye una regresión de escritura entre dos cuentas. Recepción externa de correo, push físico, instalación/actualización física y recorrido privado completo conservan validaciones propias. [Matriz de aceptación](specs/acceptance-criteria.md), [evidencia de entrega](docs/qa/ast-056-documentacion.md).
 
-CI conserva siete días artefactos de validación y calidad, incluidos JUnit, HTML, logs y trazas de fallos. `quality-gate` exige éxito de `validate` y `database`. Las auditorías axe y el teclado no sustituyen validación con lectores de pantalla y dispositivos físicos.
+## Publicar y recuperar
 
-## Publicar
-
-Desde un checkout limpio del main remoto con CI completo aprobado, y el proyecto `astra-entrega` enlazado:
+Usar un checkout limpio del main remoto con CI completo aprobado y el proyecto `astra-entrega` enlazado. GitHub CLI y Vercel CLI deben estar autenticados. Conservar las tres variables públicas de la versión que se publica.
 
 ~~~sh
 npm run release:check
@@ -107,21 +98,16 @@ npm run deploy:production
 npm run qa:deployment -- https://astra-entrega.vercel.app SHA_COMPLETO_PUBLICADO
 ~~~
 
-Los comandos requieren GitHub CLI/Vercel autenticados y las dos variables públicas en el proceso. La publicación sube solo el artefacto estático, identifica su revisión y mantiene las cabeceras de la PWA. [Pasos exactos, backend, Auth y rollback](docs/deployment.md). #79 documenta esta infraestructura; no se fusionan PRs sin autorización de Iván.
+La publicación deliberada sube únicamente `.vercel/output`, conserva las cabeceras de PWA y escribe `/release.json`. La integración Git de Vercel no publica automáticamente. Recuperar frontend no revierte migraciones. [Operación y rollback](docs/deployment.md).
 
-## Permisos y responsabilidades
+## Responsabilidades
 
-Propietario de lista: metadatos, contenido y acceso. Editor: contenido. Lector: consulta. Cada participante administra únicamente sus notas personales; la comparación revela solo las opiniones de participantes activos sobre títulos de la lista.
+Iván dirige el alcance, aporta feedback y autoriza integraciones. Claude Code trabajó en frontend y ajustes visuales; Codex en planificación, backend, revisión, QA y publicación. Se trabajó por fases: los roles no acreditan subagentes autónomos en paralelo. Las instrucciones markdown/skills y herramientas MCP del entorno apoyan el desarrollo; Gemini se conecta por API desde el backend, no mediante un servidor MCP de Astra. [AI Development Log](specs/ai-log.md).
 
-Las responsabilidades de planificación, frontend, backend, QA y revisión se describen en [AGENTS.md](AGENTS.md). Los roles no atribuyen trabajo a personas ni implican uso de subagentes.
+## Documentación de la entrega
 
-## Documentación
-
-- [Resultado](specs/outcome.md), [alcance y exclusiones](specs/scope.md), [reglas](specs/business-rules.md).
-- [Arquitectura y flujo de datos](specs/architecture.md), [modelo de datos](specs/data-model.md), [API](specs/api.md).
-- [Pantallas](specs/screens.md), [aceptación](specs/acceptance-criteria.md), [backlog existente](specs/backlog.md).
-- [Recomendaciones y límites](docs/recommendations.md), [calendario/catálogo](docs/catalog.md), [PWA](docs/pwa.md).
-- [Revisión documental AST-056](docs/qa/ast-056-documentacion.md).
-- [Evidencia por hitos](evidencias/README.md), [CHANGELOG](CHANGELOG.md), [AI Development Log](specs/ai-log.md).
-
-Cine, red social, administración, importación, Mundial, configuración avanzada y push quedan fuera. La selección básica de recomendaciones se identifica como tal; no acredita una respuesta de IA. El shell offline permite abrir la interfaz, y las operaciones con datos requieren conexión.
+- [Resultado](specs/outcome.md), [alcance](specs/scope.md), [reglas](specs/business-rules.md), [criterios y límites](specs/acceptance-criteria.md).
+- [Arquitectura original/final](specs/architecture.md), [modelo de datos](specs/data-model.md), [API y RPC](specs/api.md).
+- [Backend](supabase/README.md), [catálogo](docs/catalog.md), [recomendaciones](docs/recommendations.md), [PWA](docs/pwa.md).
+- [Historial de cambios](CHANGELOG.md), [evidencia por hitos](evidencias/README.md), [QA](docs/qa/README.md).
+- [Backlog](specs/backlog.md); issues, ramas, commits y PR se conservan en [GitHub](https://github.com/IvanNV31/astra).

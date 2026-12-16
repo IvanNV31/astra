@@ -202,6 +202,15 @@ dialog.astra-sheet-wide { width: min(760px, 100%); }
 .astra-sheet-body { padding: 0 22px calc(24px + env(safe-area-inset-bottom)); }
 .astra-sheet-sub { margin: 0 0 13px; color: var(--muted); font-size: 12.5px; font-weight: 650; line-height: 1.45; }
 .astra-sheet-label { margin: 14px 0 9px; color: var(--muted); font-size: 11px; font-weight: 900; letter-spacing: .07em; text-transform: uppercase; }
+/* Portada de la lista en el formulario: miniatura, acciones y ayuda. */
+.astra-list-cover { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px 14px; margin: 0 0 14px; padding: 0; border: 0; min-width: 0; }
+.astra-list-cover legend { grid-column: 1 / -1; padding: 0; }
+.astra-list-cover-thumb { position: relative; display: grid; place-items: center; width: 64px; height: 64px; overflow: hidden; border-radius: 14px; color: #fff; box-shadow: 0 8px 16px -10px rgba(36,19,16,.5); }
+.astra-list-cover-thumb [data-art="initial"] b { font-size: 26px; }
+.astra-list-cover-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.astra-list-cover-actions > * { width: auto; margin: 0; padding: 9px 14px; cursor: pointer; }
+.astra-list-cover-actions > label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.astra-list-cover small { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
 .astra-sheet-rows { display: grid; gap: 10px; padding: 8px 0; margin-bottom: 16px; }
 .astra-sheet-row { display: flex; align-items: center; gap: 12px; width: 100%; border: 1px solid var(--border); border-radius: 17px; background: var(--surface); color: var(--text); padding: 11px 13px; text-align: left; font: inherit; cursor: pointer; box-shadow: 0 8px 20px -18px rgba(36,19,16,.35); }
 .astra-sheet-row:disabled { opacity: .6; cursor: default; }
@@ -222,12 +231,6 @@ dialog.astra-sheet-wide { width: min(760px, 100%); }
 .astra-sheet-primary:disabled { opacity: .55; cursor: default; }
 .astra-sheet-watchlist { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 58%, #ffb06a)); color: var(--on-accent); }
 
-/* Hoja de valoración móvil: reutiliza los paneles de la ficha. */
-@media (max-width: 1023px) {
-  .astra-detail-ratings.astra-rate-sheet { display: block; }
-}
-.astra-rate-sheet > section:first-child { margin-top: 4px !important; }
-.astra-rate-sheet .astra-rating-panel { background: var(--bg); border: 0; }
 
 /* ── Descubrir: encabezado de resultados, fuente y marcador de Por ver ── */
 .astra-section-heading { margin: 4px 0 14px; font-size: 17px; font-weight: 750; letter-spacing: -0.01em; color: var(--text); outline: none; }

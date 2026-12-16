@@ -16,11 +16,15 @@
 | TMDB/AniList (pósters) y cualquier otro origen | Nunca se intercepta ni se guarda |
 | Peticiones con `Authorization` o métodos distintos de GET | Nunca se interceptan |
 
-Así no puede servirse a una cuenta una respuesta privada de otra: el service worker solo conoce archivos públicos del build.
+El service worker solo conoce archivos públicos del build. La caché de aplicación es independiente: conserva metadatos públicos y la última colección confirmada bajo el ID de cuenta, después de verificar identidad. Se limpia al salir/caducar sesión y no persiste escrituras optimistas pendientes. No convierte las operaciones del servidor en escrituras offline.
 
 ## Actualización
 
 Una versión nueva se descarga en segundo plano (al cargar y al volver a la pestaña) y queda en espera. Astra muestra «Hay una versión nueva de Astra · Actualizar». Al aceptar, el worker nuevo se activa (`SKIP_WAITING`), toma el control y la página se recarga una sola vez. La primera instalación no recarga ni interrumpe.
+
+## Avisos push
+
+El worker recibe eventos push y abre el destino al tocar el aviso, en navegador compatible y con permiso. Las claves VAPID privadas y el secreto del programador permanecen en backend; solo VAPID pública llega al cliente. [Operación](../supabase/README.md). El centro de avisos de Inicio funciona sin activar push. Recibir un evento físico requiere su comprobación propia.
 
 ## Sin conexión
 
@@ -42,4 +46,4 @@ Opciones › «Instalar la app»: si el navegador ofrece su diálogo (`beforeins
 
 - `npm test`: controlador PWA (plataforma, conexión, prompt, actualización con consentimiento) y service worker ejecutado en un entorno simulado (precaché, limpieza de versiones, navegación sin red, exclusión de peticiones privadas y de otros orígenes).
 - `tests/auth/pwa.spec.ts` (Chromium, build exportado en `127.0.0.1`): manifest e iconos, registro y control, contenido de la caché sin URLs de Supabase, recarga sin conexión, actualización a una versión nueva tras aceptar y guía de instalación.
-- El 11 de diciembre se verificaron en Vercel HTTPS, registro/activación, `sw.js: no-store`, manifest/iconos y recarga real del shell offline. [Evidencia pública](deployment.md). La instalación y actualización en un dispositivo físico siguen pendientes en #55/#58.
+- El 16 de diciembre, revisión 44819b1, se revalidaron en Vercel HTTPS, registro/activación del worker, `sw.js: no-store`, manifest/iconos y recarga real del shell offline. [Evidencia pública](deployment.md). La instalación y actualización en un dispositivo físico siguen pendientes en #55/#58.

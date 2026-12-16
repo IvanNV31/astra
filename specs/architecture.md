@@ -1,98 +1,100 @@
-# Arquitectura de entrega · AST-056
+# Arquitectura final de entrega · AST-056
 
-Next.js 16/React 19 y TypeScript generan una aplicación estática. Vercel sirve el frontend y Supabase aloja Auth, Postgres/PostgREST, RLS, Storage, Realtime y las dos Edge Functions. El navegador consume las APIs de Supabase con su clave publicable y, para operaciones autenticadas, el JWT de la sesión.
+Referencia: `44819b1d3431047aff2debd0fef4aa1f48f35f42` publicada el **16 de diciembre de 2026**. Next.js 16, React 19 y TypeScript generan un export estático. Vercel aloja el frontend; Supabase aporta Auth, Postgres/PostgREST, RLS, Storage, Realtime y funciones Deno. No hay servidor Next de aplicación ni SSR en Vercel.
 
-## Componentes y límites
+## Original y final
+
+El [diagrama original enviado al profesor](../docs/diagrams/architecture-original.png) planteaba React + Vite, Supabase, TMDB/AniList/LLM y Vercel. La entrega utiliza Next.js + React/TypeScript y mantiene esa separación. Storage aloja ahora **avatares y portadas privadas de listas**. Episodios, avisos, ES/EN y preferencias se añadieron durante AST-058.
 
 ```mermaid
 flowchart LR
-  USER["Persona · móvil / escritorio"] --> WEB
-  subgraph VERCEL["Vercel · astra-entrega"]
-    WEB["Export estático Next.js · out"]
-    SW["PWA · shell público versionado"]
-    VERSION["release.json · SHA / CI"]
+  USER["Usuario móvil / escritorio"] --> WEB
+  subgraph VERCEL["Vercel: astra-entrega"]
+    WEB["Next.js estático: React + TypeScript"]
+    SW["Service Worker + Manifest"]
+    VERSION["release.json: SHA y CI"]
     WEB --- SW
     WEB --- VERSION
   end
-  subgraph SUPABASE["Supabase · Astra-Proyecto-Final"]
-    AUTH["Auth · correo / contraseña / confirmación"]
-    REST["PostgREST · RLS / RPC"]
-    DB["Postgres 17 · datos de Astra"]
-    STORE["Storage · avatars privado"]
-    RT["Realtime · list_updates"]
-    CAT["Edge catalog"]
-    REC["Edge recommendations"]
-    SHARED["Handler de catálogo compartido"]
-    CACHE["Caché pública y cuotas de servidor"]
+  subgraph SUPABASE["Supabase: Astra-Proyecto-Final"]
+    AUTH["Auth: código de correo, sesión y recovery"]
+    REST["PostgREST / RPC: JWT + RLS"]
+    DB["Postgres: colección, episodios, listas y suscripciones"]
+    STORE["Storage privado: avatars + list-covers"]
+    RT["Realtime: invalidación list_updates"]
+    CAT["Edge catalog: búsqueda, fichas y calendario"]
+    REC["Edge recommendations: historial y afinidad"]
+    SHARED["Handler compartido: catálogo, caché y cuotas"]
+    PUSH["Edge notifications: secreto de servidor"]
     AUTH --- DB
     REST --> DB
     STORE --> DB
     DB --> RT
     CAT --> SHARED
     REC --> SHARED
-    SHARED --> CACHE
-    REC --> CACHE
+    REC --> DB
+    SHARED --> DB
+    PUSH --> DB
   end
   WEB --> AUTH
-  WEB -->|"JWT / datos propios"| REST
-  WEB -->|"JWT / avatar propio"| STORE
-  WEB -->|"JWT"| CAT
-  WEB -->|"JWT"| REC
-  RT -->|"Invalidación autorizada"| WEB
+  WEB --> REST
+  WEB --> STORE
+  WEB --> CAT
+  WEB --> REC
+  RT --> WEB
   SHARED --> TMDB["TMDB REST"]
   SHARED --> ANILIST["AniList GraphQL"]
-  REC --> GEMINI["Gemini · texto estructurado"]
-  AUTH --> MAIL["SMTP · confirmación de correo"]
+  REC --> GEMINI["Gemini API: salida estructurada"]
+  AUTH --> MAIL["SMTP: códigos de correo"]
+  SCHEDULER["Programador autorizado"] --> PUSH
+  PUSH --> TRANSPORT["Servicios Web Push"]
+  TRANSPORT --> SW
 ```
 
-Las flechas representan dependencias de datos, no servicios web adicionales de Astra. `recommendations` reutiliza el handler de catálogo dentro de su runtime, con la misma autenticación/caché/límites. No existe un servidor Next de aplicación, SSR, cron, cola de escrituras offline ni backend en Vercel.
+[Abrir arquitectura final en SVG](../docs/diagrams/architecture.svg). Las flechas muestran dependencias lógicas; el handler compartido se ejecuta dentro del runtime de catálogo/recomendaciones, no en un microservicio separado.
 
-[Abrir diagrama SVG](../docs/diagrams/architecture.svg).
+## Frontend, datos y cachés
 
-## Frontend
+`AuthController` verifica `getUser` y el perfil antes de abrir la colección. Los controladores descartan respuestas de cuentas anteriores, fijan el JWT de cada operación y revalidan tras cambios de datos, foco o conexión. Las escrituras optimistas están en cola por fila; el aviso de éxito llega después de confirmar la última escritura. Un fallo mantiene error/reintento y consulta de conciliación.
 
-`components/astra-app.tsx` administra acceso y proveedores de identidad/colección. `AuthController` verifica usuario/perfil y descarta respuestas de una cuenta anterior. El shell adaptable mantiene navegación por hash, carga, vacío, error y permisos.
+El catálogo público puede reutilizar metadatos locales; la última colección confirmada se guarda bajo la clave de la cuenta, sin escrituras pendientes, y se limpia al salir/caducar la sesión. Estas cachés de aplicación son distintas de la caché del service worker. Idioma, apariencia y accesibilidad son preferencias del dispositivo.
 
-Los controladores de `lib/` consultan y mutan datos personales, fijan el JWT original y cancelan resultados obsoletos. El proveedor de colección obtiene tablas paginadas bajo RLS; comparación y perfil usan RPCs acotadas. Preferencias visuales y estado del shell se conservan localmente por cuenta. La colección personal procede de Postgres.
+## Backend y autorización
 
-AST-054 incorpora `#confirmar-correo` y `EmailConfirmation`: código recibido mediante Auth/Mailpit en pruebas, verificación real con `verifyOtp`, reenvío de registro y acceso desde otro navegador. El cambio de código y plantilla requiere publicación coordinada.
+Hay quince tablas públicas con RLS y auxiliares privados fuera de la Data API. RPCs e identidades de catálogo impiden puntuar unidades ajenas o leer listas sin acceso. `get_list_detail` usa la media exacta de episodios cuando existe; recomendaciones todavía consume la proyección de notas de temporada en `ratings`.
 
-## Datos y autorización
+Los buckets `avatars` y `list-covers` son privados, con tipos/tamaño limitados y URLs firmadas de una hora. Avatar: carpeta de cuenta. Portada: carpeta de lista, escritura del propietario y lectura de participantes activos. Realtime publica únicamente ID/contador de invalidación; el cliente vuelve a leer bajo autorización. [Modelo](data-model.md), [API](api.md), [reglas](business-rules.md).
 
-Postgres contiene doce tablas públicas de Astra y tablas auxiliares privadas. Auth es la autoridad de identidad; no se confía solo en la sesión persistida o en valores de cuenta enviados por el cliente.
+## Catálogo, IA y calendario
 
-Las notas, colección y favoritos tienen RLS por propietario. Listas/participantes/contenido tienen roles de propietario, editor y lector; la invitación pendiente no concede lectura de la lista. Las RPCs de invitación y comparación revelan únicamente los datos necesarios en ese contexto. El máximo de cinco activos se serializa en servidor.
+`catalog` y `recommendations` verifican JWT e identidad en servidor. El catálogo normaliza TMDB/AniList por proveedor/tipo/ID, aplica TTL y cuotas compartidas y registra las unidades reales de puntuación. Calendario combina `catalog: schedule` con seguimientos privados; convierte instantes a hora local y conserva fechas sin hora.
 
-Realtime publica solo `list_updates`, con ID de lista y contador. El cliente vuelve a consultar `get_list_detail` bajo autorización después del evento y al reconectar. Las notas personales no se distribuyen por el canal.
+Recomendaciones exige tres títulos puntuados, lee historial bajo JWT/RLS, excluye puntuados y valida identidades/referencias de Gemini. No envía correo, nombre, @usuario ni ID de cuenta al LLM. Falta de clave o cuota devuelve afinidad identificada; otros fallos mantienen error. Las explicaciones son transitorias y `no-store`; `recommendation_cache` existe pero no participa en este runtime.
 
-El avatar se sube a un bucket privado y a un prefijo de cuenta, con MIME/tamaño limitados. El perfil almacena la ruta; el cliente obtiene una URL firmada de una hora. [Modelo de datos](data-model.md), [reglas](business-rules.md) y [API](api.md).
+Gemini se conecta por HTTPS desde una Edge Function. MCP corresponde a herramientas del entorno de desarrollo; Astra no incorpora un servidor MCP propio.
 
-## Catálogo, recomendaciones y privacidad
+## Avisos y PWA
 
-`catalog` exige JWT de sesión y verificación adicional de Auth antes de usar privilegios. Normaliza TMDB/AniList por proveedor/tipo/ID, cachea solo catálogo y aplica cuotas/backoff compartidos en Postgres. El registro de título/temporadas es una operación del backend.
+El centro de avisos no depende del permiso push. `notifications` es una función distinta: no verifica JWT de usuario, sino `x-astra-cron`. Lee candidatos como backend, deduplica por dispositivo/evento, retira endpoints caducados y permite reintentar fallos. Requiere VAPID y un programador autorizado. Su estado ACTIVE no acredita recepción física ni programación efectiva.
 
-`recommendations` lee las notas con el JWT del usuario y RLS, promedia por título, excluye los ya puntuados y obtiene candidatos mediante el handler compartido. Envía a Gemini títulos/géneros/años/notas, con salida estructurada y comprobación de identidades/referencias. No envía correo, nombre, @usuario ni ID de cuenta. La UI informa del uso de Google en Free tier y de posibles errores de IA.
+El worker cachea solo recursos públicos del build, excluye Supabase y escrituras y espera consentimiento para actualizar. Maneja eventos push/clic en navegador compatible. HTTPS y shell offline se verificaron el 16; instalación/actualización física tienen validación propia. [PWA](../docs/pwa.md).
 
-Se fija una llamada al modelo por generación, sin reintento automático. Al faltar clave o agotarse cuota se devuelve selección básica identificada; otros fallos se mantienen explícitos. Resultados/explicaciones viven en memoria y llevan `no-store`. La tabla histórica `recommendation_cache` permanece en el esquema y no participa en este flujo.
+## Desarrollo, CI y publicación
 
-Calendario combina los seguimientos privados con `catalog: schedule`. Los instantes se convierten a zona local y las fechas sin hora mantienen el día del proveedor.
+```mermaid
+flowchart LR
+  IVAN["Iván: alcance, feedback y autorización"] --> AGENTS["Claude Code y Codex por fases"]
+  AGENTS --> GIT["GitHub: issues, ramas, commits y PR"]
+  GIT --> CI["Actions: validate y database"]
+  CI --> GATE["quality-gate"]
+  GATE --> DEPLOY["Publicación deliberada en Vercel"]
+```
 
-## PWA
+No se ejecutó un equipo de subagentes en paralelo por esta revisión. Las instrucciones markdown/skills complementan los roles y herramientas.
 
-El build genera `sw.js` con un hash del shell y sus recursos públicos. El worker excluye Supabase, otros orígenes, peticiones autenticadas y escrituras. Al activar una versión elimina las cachés antiguas de Astra; las actualizaciones esperan consentimiento.
-
-HTTPS, worker y shell offline se comprobaron en Vercel. Instalar y actualizar en dispositivos físicos conserva su aceptación en #55/#58. [Comportamiento PWA](../docs/pwa.md).
-
-## Entornos, CI y versión
-
-| Entorno | Configuración y propósito |
+| Entorno | Estado de referencia |
 |---|---|
-| Local | Supabase CLI 3.5.0, Docker, Postgres 17 y Mailpit. Fixtures/cuentas de cada ejecución; scripts rechazan destino alojado |
-| CI | Ubuntu 24.04, Node 24, migraciones desde cero; `validate` + `database` → `quality-gate` |
-| Entrega | Vercel `astra-entrega`, export estático; Supabase `fwsbpmswvlgvqaccfisc`, diez migraciones; catalog v5 / recommendations v1 con JWT, verificado el 11 de diciembre |
+| Local/CI | Node 24, Supabase CLI 3.5.0, Postgres 17, Docker y Mailpit; proveedores controlados según prueba |
+| Producción | Vercel astra-entrega y Supabase fwsbpmswvlgvqaccfisc; trece migraciones; catalog v7, recommendations v2, notifications v1 |
 
-Solo URL y clave publicable se incorporan al navegador. Secretos TMDB/Gemini y credenciales privilegiadas pertenecen a Supabase. La publicación deliberada exige checkout limpio, main remoto y CI del SHA exacto; sube exclusivamente Build Output v3. Se mantiene `sw.js: no-store` y `release.json` identifica el artefacto.
-
-La versión pública observada antes de integrar #79/#80 el 12 de diciembre fue `134720b`. #79 y #80 se integraron con autorización de Iván. AST-054 añade el código de correo; la versión publicada vigente se identifica en release.json. El rollback de frontend usa un deployment validado y no revierte el backend. [Operación y recuperación](../docs/deployment.md).
-
-La [matriz de aceptación](acceptance-criteria.md) identifica los recorridos alojados, proveedores y dispositivos pendientes; esta arquitectura describe la implementación y la configuración observada, sin declarar terminada toda la aceptación.
+Publicar exige checkout limpio, main actual y los tres checks del SHA exacto. Solo configuración Supabase publicable y VAPID pública llegan al navegador; secretos permanecen en servidor. El [CI de 44819b1](https://github.com/IvanNV31/astra/actions/runs/49727281833) y el smoke HTTPS/PWA acreditan esa publicación. Recuperar frontend no revierte DB. [Operación](../docs/deployment.md), [aceptación](acceptance-criteria.md).
