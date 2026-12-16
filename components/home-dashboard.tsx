@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { titleAverage, selectPersonalTitles, type PersonalSnapshot, type PersonalTitle } from "@/lib/personal-collection";
 import { EmptyState, LoadingState, PosterFill } from "./ui";
 import { useT } from "./i18n";
+import { usePrefetchDetail } from "./title-detail";
 
 // Inicio: saludo, último título puntuado, accesos y la colección en pósters.
 const TYPE_LABEL = { movie: "Película", series: "Serie", anime: "Anime" } as const;
@@ -36,6 +37,7 @@ export function HomeDashboard({ state, name, rated, favorites, sort, onSort, kin
 }) {
   const desktopRail = useDesktopRail();
   const { t } = useT();
+  const prefetch = usePrefetchDetail();
   const [hello] = useState(() => greeting(new Date()));
   const firstName = name.trim().split(/\s+/)[0];
   const ready = state.status === "ready";
@@ -60,7 +62,7 @@ export function HomeDashboard({ state, name, rated, favorites, sort, onSort, kin
       </button>
 
       {latest && <section className="astra-dashboard-section astra-home-latest" aria-labelledby="dashboard-latest">
-        <button type="button" className="astra-dashboard-latest" aria-labelledby="dashboard-latest dashboard-latest-title" onClick={() => onOpen(latest)}>
+        <button type="button" className="astra-dashboard-latest" aria-labelledby="dashboard-latest dashboard-latest-title" onClick={() => onOpen(latest)} {...prefetch(latest)}>
           <span className="astra-dashboard-latest-poster" aria-hidden="true"><PosterFill url={latest.posterUrl} title={latest.name} /></span>
           <span className="astra-latest-copy"><span className="astra-eyebrow" id="dashboard-latest">{t("Lo último que puntuaste")}</span>
             <strong id="dashboard-latest-title">{latest.name}</strong><small>{latest.year ?? "—"}</small>
@@ -114,7 +116,7 @@ export function HomeDashboard({ state, name, rated, favorites, sort, onSort, kin
       {titles.map((title, index) => {
         const featured = index % 6 === 0;
         const rating = fmt(score(state, title.id));
-        return <button key={title.id} type="button" onClick={() => onOpen(title)}
+        return <button key={title.id} type="button" onClick={() => onOpen(title)} {...prefetch(title)}
           className={`astra-dashboard-poster${featured ? " is-featured" : ""}${Math.floor(index / 6) % 2 ? " is-right" : ""}`}
           style={{ animationDelay: `${Math.min(index, 8) * 35}ms` }}
           aria-label={t("Ver ficha de {name}. {type}. {rating}/5.", { name: title.name, type: t(TYPE_LABEL[title.mediaType]), rating })}>

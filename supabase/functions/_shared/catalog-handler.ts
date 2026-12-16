@@ -88,8 +88,10 @@ export function createCatalogHandler(options: { backend: CatalogBackend; fetcher
   const { backend } = options;
   const now = options.now ?? Date.now;
   // Coalesce identical misses within an isolate. DB budgets/backoff also span isolates.
-  const pending = new Map<string, Promise<CacheEntry>>();
-  async function load(request: CatalogRequest, key: string): Promise<CacheEntry> {
+  // `saved` lets the response wait for the cache write alongside title registration instead of after it.
+  type Loaded = { entry: CacheEntry; saved: Promise<void> };
+  const pending = new Map<string, Promise<Loaded>>();
+  async function load(request: CatalogRequest, key: string): Promise<Loaded> {
     const retry = await backend.takeBudget(`provider:${request.provider}`);
     if (retry > 0) throw new CatalogError(429, "provider_rate_limited", "El catálogo está ocupado. Espera antes de reintentar.", retry);
     let data: CatalogData;
@@ -102,8 +104,9 @@ export function createCatalogHandler(options: { backend: CatalogBackend; fetcher
     // Schedules change with broadcasts and delays: refresh them more often than title details.
     const ttl = data.action === "detail" || data.action === "season" ? 21600 : data.action === "schedule" ? 10800 : !data.items.length ? 300 : data.action === "discover" ? 1800 : 900;
     const entry = { payload: data, expiresAt: new Date(created + ttl * 1000).toISOString() };
-    await backend.write(request, key, entry, new Date(created).toISOString());
-    return entry;
+    const saved = backend.write(request, key, entry, new Date(created).toISOString());
+    saved.catch(() => {}); // Every caller awaits it below; this only avoids an unhandled rejection in between.
+    return { entry, saved };
   }
   return async (httpRequest: Request): Promise<Response> => {
     if (httpRequest.method === "OPTIONS") return new Response(null, { status: 204, headers });
@@ -113,11 +116,12 @@ export function createCatalogHandler(options: { backend: CatalogBackend; fetcher
       if (!token) throw new CatalogError(401, "unauthorized", "Inicia sesión para consultar el catálogo.");
       const request = parseCatalogRequest(await readBody(httpRequest));
       const userId = await backend.authenticate(token);
-      const userRetry = await backend.takeBudget(`user:${userId}`);
-      if (userRetry > 0) throw new CatalogError(429, "request_rate_limited", "Has realizado muchas consultas. Espera antes de reintentar.", userRetry);
       const key = catalogCacheKey(request);
-      const cached = await backend.read(request, key);
+      // Only after authentication: the user's budget and the shared cache are read at the same time.
+      const [userRetry, cached] = await Promise.all([backend.takeBudget(`user:${userId}`), backend.read(request, key)]);
+      if (userRetry > 0) throw new CatalogError(429, "request_rate_limited", "Has realizado muchas consultas. Espera antes de reintentar.", userRetry);
       let entry: CacheEntry;
+      let saved: Promise<void> = Promise.resolve();
       let cache: "hit" | "miss" = "hit";
       if (cached && Date.parse(cached.expiresAt) > now()) entry = cached;
       else {
@@ -130,9 +134,10 @@ export function createCatalogHandler(options: { backend: CatalogBackend; fetcher
           promise = load(request, key).finally(() => pending.delete(pendingKey));
           pending.set(pendingKey, promise);
         }
-        entry = await promise;
+        ({ entry, saved } = await promise);
       }
-      const data = entry.payload.action === "detail" ? { ...entry.payload, registration: await backend.register(entry.payload.item) } : entry.payload;
+      const [registration] = await Promise.all([entry.payload.action === "detail" ? backend.register(entry.payload.item) : null, saved]);
+      const data = entry.payload.action === "detail" ? { ...entry.payload, registration: registration! } : entry.payload;
       const result: CatalogResponse = { data, meta: { provider: request.provider, language: request.language, cache, expiresAt: entry.expiresAt } };
       return Response.json(result, { headers });
     } catch (error) {

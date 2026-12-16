@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CatalogRequestError, peekCatalog, requestCatalog, type CatalogRequest, type CatalogTitle } from "@/lib/catalog-client";
+import { CatalogRequestError, catalogTitleKey, peekCatalog, requestCatalog, type CatalogLanguage, type CatalogRequest, type CatalogTitle } from "@/lib/catalog-client";
 import type { CatalogRegistration } from "@/supabase/functions/_shared/catalog-contract";
 import { titleAverage } from "@/lib/personal-collection";
 import { genreLabel } from "@/lib/i18n";
@@ -40,6 +40,20 @@ function Synopsis({ text }: { text: string }) {
   </>;
 }
 
+/** Pide la ficha antes de abrirla (al pasar el ratón, enfocar o tocar un póster), como el original. */
+export function prefetchTitleDetail(item: Pick<CatalogTitle, "provider" | "mediaType" | "externalId">, language: CatalogLanguage) {
+  const client = getSupabaseClient();
+  if (client) void requestCatalog(client, { action: "detail", provider: item.provider, mediaType: item.mediaType, id: item.externalId, language }).catch(() => {});
+}
+/** Props para un póster o botón que abre la ficha: precarga en hover, foco y al empezar a tocar. */
+export function usePrefetchDetail() {
+  const { catalogLanguage } = useT();
+  return (item: Pick<CatalogTitle, "provider" | "mediaType" | "externalId">) => {
+    const prefetch = () => prefetchTitleDetail(item, catalogLanguage);
+    return { onPointerEnter: prefetch, onPointerDown: prefetch, onFocus: prefetch };
+  };
+}
+
 function Skeleton({ style }: { style?: React.CSSProperties }) {
   return <div className="astra-skeleton" style={{ borderRadius: 12, ...style }} />;
 }
@@ -51,8 +65,13 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
   // La última ficha conocida pinta al instante; la consulta la actualiza sin volver al esqueleto.
   const detailRequest = (): CatalogRequest => ({ action: "detail", provider: item.provider, mediaType: item.mediaType, id: item.externalId, language: catalogLanguage });
   const [known] = useState(() => { const value = peekCatalog(detailRequest()); return value?.data.action === "detail" ? value.data : null; });
-  const [registration, setRegistration] = useState<CatalogRegistration | null>(known?.registration ?? null);
+  // Un título de tu colección ya trae su id y su modo de nota: se puede puntuar sin esperar al catálogo.
+  const stored = "id" in item && typeof item.id === "string" ? item as CatalogTitle & { id: string; ratingMode: string }
+    : state.titles.find(row => catalogTitleKey(row) === catalogTitleKey(item));
+  const [registration, setRegistration] = useState<CatalogRegistration | null>(() => known?.registration
+    ?? (stored?.ratingMode === "title" ? { id: stored.id, ratingMode: "title", seasons: [] } : null));
   const [detail, setDetail] = useState<CatalogTitle | null>(known?.item ?? null);
+  const [pending, setPending] = useState(true);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [compact, setCompact] = useState(false);
@@ -68,10 +87,14 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
       .then(result => {
         if (abort.signal.aborted || result.data.action !== "detail") return;
         const found = result.data.registration ?? null;
-        setDetail(result.data.item); setRegistration(found);
+        setDetail(result.data.item); setRegistration(found); setPending(false);
         if (found) controller.remember({ ...result.data.item, id: found.id, ratingMode: found.ratingMode });
       })
-      .catch(reason => { if (!abort.signal.aborted && !known) setError(reason instanceof CatalogRequestError ? reason.message : "No pudimos abrir este título. Inténtalo de nuevo."); });
+      .catch(reason => {
+        if (abort.signal.aborted) return;
+        setPending(false);
+        if (!known) setError(reason instanceof CatalogRequestError ? reason.message : "No pudimos abrir este título. Inténtalo de nuevo.");
+      });
     return () => abort.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- detailRequest/known derive from item and catalogLanguage.
   }, [item.provider, item.mediaType, item.externalId, attempt, catalogLanguage, controller]);
@@ -87,9 +110,14 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
     };
   }, []);
 
-  const title = detail ?? item;
+  const title = detail ?? stored ?? item;
+  // Lo que ya se sabe del título (colección o resultado de búsqueda) se pinta sin esperar.
+  const basics = !!detail || !!stored;
+  const fatal = !!error && !basics;
   const loading = !detail && !error;
-  const id = registration?.id ?? null;
+  const storyLoading = loading && !title.overview;
+  const ratingsLoading = !registration && pending;
+  const id = registration?.id ?? stored?.id ?? null;
   const ratings = id ? state.ratings.filter(row => row.title_id === id) : [];
   const average = id ? titleAverage(state, id) : null;
   const collection = id ? state.states.find(row => row.title_id === id) : undefined;
@@ -123,10 +151,13 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
   const watchState = following ? "watching" : rated ? "watched" : "none";
   const listButton = pickerLists.length > 0;
 
+  const retry = () => { setError(""); setPending(true); setAttempt(value => value + 1); };
   const ratingPanels = <>
               <PersonalFeedback />
-              {loading ? <section className="astra-rating-panel"><Skeleton style={{ height: 64 }} /></section>
-                : !registration ? <section className="astra-rating-panel"><p className="astra-rating-hint">{t("Las acciones personales aún no están disponibles para este título.")}</p></section>
+              {ratingsLoading ? <section className="astra-rating-panel"><Skeleton style={{ height: 64 }} /></section>
+                : !registration ? <section className="astra-rating-panel">{error ? <div className="astra-detail-error" role="alert">
+                    <p>{t(error)}</p><button type="button" className="astra-pressable astra-detail-retry" onClick={retry}>{t("Reintentar título")}</button></div>
+                  : <p className="astra-rating-hint">{t("Las acciones personales aún no están disponibles para este título.")}</p>}</section>
                   : registration.ratingMode === "title" ? <section className="astra-rating-panel" aria-label={t("Tu valoración")}>
                     <div className="astra-rating-panel-head"><h2>{t("Tu valoración")}</h2></div>
                     <RatingCard value={average} label={t("Nota: Mi puntuación")} disabled={disabled} onPick={value => rate(null, value)}
@@ -183,13 +214,13 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
           <h1 tabIndex={-1}>{title.name}</h1>
           <p className="astra-detail-meta">{meta.join(" · ")}</p>
           {title.originalName && title.originalName !== title.name && <p className="astra-detail-byline">{title.originalName}</p>}
-          {loading && <Skeleton style={{ height: 12, width: "58%", marginTop: 9 }} />}
+          {loading && !basics && <Skeleton style={{ height: 12, width: "58%", marginTop: 9 }} />}
         </div>
       </div>
 
-      {error ? <div className="astra-detail-error" role="alert">
+      {fatal ? <div className="astra-detail-error" role="alert">
         <p>{t(error)}</p>
-        <button type="button" className="astra-pressable astra-detail-retry" onClick={() => { setError(""); setAttempt(value => value + 1); }}>{t("Reintentar título")}</button>
+        <button type="button" className="astra-pressable astra-detail-retry" onClick={retry}>{t("Reintentar título")}</button>
       </div> : <>
         {series && <div className="astra-detail-actions">
           <div className="astra-detail-status" data-calendar={false}>
@@ -229,10 +260,10 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
 
             <section className="astra-detail-story">
               <h2>{t("La historia")}</h2>
-              {loading && <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 22 }}>
+              {storyLoading && <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 22 }}>
                 <Skeleton style={{ height: 14, width: "72%" }} /><Skeleton style={{ height: 14, width: "92%" }} /><Skeleton style={{ height: 14, width: "64%" }} />
               </div>}
-              {!loading && <Synopsis key={title.overview || "empty"} text={title.overview || t("Sin sinopsis disponible.")} />}
+              {!storyLoading && <Synopsis key={title.overview || "empty"} text={title.overview || t("Sin sinopsis disponible.")} />}
               {title.genres.length > 0 && <ul className="astra-detail-genres" aria-label={t("Géneros")}>{title.genres.map(genre => <li key={genre}>{genreLabel(lang, genre)}</li>)}</ul>}
             </section>
           </div>
