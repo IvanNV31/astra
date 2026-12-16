@@ -24,7 +24,7 @@ function RetrySources({ errors, busy, onRetry }: { errors: { label: string; mess
     <button type="button" disabled={busy || seconds > 0} onClick={onRetry}>{seconds > 0 ? t("Reintentar en {seconds} s", { seconds }) : t("Reintentar fuentes con error")}</button>
   </div>;
 }
-import { TitleDetail as CatalogInformation } from "./title-detail";
+import { TitleDetail as CatalogInformation, usePrefetchDetail } from "./title-detail";
 export { CatalogInformation };
 
 const KIND_FILTERS = [["all", "Todas"], ["movie", "Películas"], ["series", "Series"], ["anime", "Animes"]] as const;
@@ -43,15 +43,17 @@ const BOOKMARK = "M6.5 4.5A2.5 2.5 0 0 1 9 2h6a2.5 2.5 0 0 1 2.5 2.5V21L12 17.7 
 
 function CatalogCard({ item, index, children, details, open }: { item: CatalogTitle; index: number; children?: ReactNode; details?: ReactNode; open: { label: string; pressed?: boolean; disabled?: boolean; onClick(): void } }) {
   const { t } = useT();
+  const prefetch = usePrefetchDetail()(item);
   return <div className="astra-card" data-selected={open.pressed || undefined}>
-    <div className="astra-card-poster" onClick={open.disabled ? undefined : open.onClick}>
+    <div className="astra-card-poster" onClick={open.disabled ? undefined : open.onClick} {...(open.pressed === undefined ? prefetch : {})}>
       <PosterFill url={item.posterUrl} title={item.name} eager={index < 2} />
       <span className="astra-card-type" data-type={item.mediaType}>{t(LABELS[item.mediaType])}</span>
       {open.pressed && <span className="astra-card-status" data-status="viendo">{t("Seleccionado")}</span>}
       {children}
     </div>
     <div className="astra-card-body">
-      <button type="button" className="astra-card-title" aria-label={open.label} aria-pressed={open.pressed} disabled={open.disabled} onClick={open.onClick}>{item.name}</button>
+      <button type="button" className="astra-card-title" aria-label={open.label} aria-pressed={open.pressed} disabled={open.disabled} onClick={open.onClick}
+        {...(open.pressed === undefined ? prefetch : {})}>{item.name}</button>
       <div className="astra-card-meta">{(item.year ?? "—") + " · " + t(LABELS[item.mediaType])}</div>
       {details}
     </div>

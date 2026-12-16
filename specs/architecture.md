@@ -51,7 +51,7 @@ flowchart LR
   TRANSPORT --> SW
 ```
 
-[Abrir arquitectura final en SVG](../docs/diagrams/architecture.svg). Las flechas muestran dependencias lógicas; el handler compartido se ejecuta dentro del runtime de catálogo/recomendaciones, no en un microservicio separado.
+[Abrir arquitectura final en SVG](../docs/diagrams/architecture.svg). [Diagrama completo con el estilo del original](../docs/diagrams/architecture-high-level.svg). Las flechas muestran dependencias lógicas; el handler compartido se ejecuta dentro del runtime de catálogo/recomendaciones, no en un microservicio separado.
 
 ## Frontend, datos y cachés
 
@@ -90,7 +90,9 @@ flowchart LR
   GATE --> DEPLOY["Publicación deliberada en Vercel"]
 ```
 
-No se ejecutó un equipo de subagentes en paralelo por esta revisión. Las instrucciones markdown/skills complementan los roles y herramientas.
+No se ejecutó un equipo de subagentes en paralelo por esta revisión. Las instrucciones markdown/skills complementan los roles y herramientas. [Modalidad de trabajo y MCP](../docs/ai-workflow.md).
+
+[Abrir ciclo de desarrollo en SVG](../docs/diagrams/architecture-development.svg).
 
 | Entorno | Estado de referencia |
 |---|---|

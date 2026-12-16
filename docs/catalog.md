@@ -4,6 +4,10 @@
 
 El cliente envía su JWT mediante `supabase.functions.invoke`; el SDK coloca la clave publicable en `apikey`. Las variables privilegiadas de la plataforma y `TMDB_API_KEY` (clave v3) solo se usan en la función. AniList permite estas consultas públicas sin OAuth. No se registran tokens, URLs con claves ni cuerpos de errores de los proveedores.
 
+## Estado de referencia · 16 de diciembre de 2026
+
+`catalog` v7 está ACTIVE con JWT en el proyecto de entrega. Las versiones y validaciones citadas más abajo son hitos históricos. La acción `season` de AST-058 recibe TMDB/series, id y número de temporada y devuelve sus episodios; búsqueda, detalle, registro y calendario conservan sus límites de servidor. El cliente añade una caché de metadatos públicos en el dispositivo, separada del service worker, que se limpia al salir. [Contrato actual](../specs/api.md), [arquitectura](../specs/architecture.md) y [aceptación](../specs/acceptance-criteria.md).
+
 ## Contrato
 
 Enviar `POST` JSON, máximo 2048 bytes. Los tipos públicos están en `supabase/functions/_shared/catalog-contract.ts`; importar solo esos tipos desde el cliente. No importar los módulos de servidor a un componente.

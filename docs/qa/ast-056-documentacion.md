@@ -23,7 +23,9 @@ Se incorporó main en la rama documental. Los conflictos de AI Development Log y
 
 ## Validación de esta revisión
 
-Se registran los resultados de enlaces, comandos, ejemplos JSON, diagramas, lint, tipos, unitarias y diff-check después de ejecutarlos. Los conteos de CI anteriores pertenecen a la referencia publicada, no se atribuyen a una nueva ejecución documental.
+Resultados locales de esta revisión, después de conciliar main e2aa721: lint y TypeScript correctos; **133 pruebas unitarias aprobadas**; **99 enlaces relativos** en 23 documentos, **cinco ejemplos JSON** y **21 comandos npm** válidos; **tres diagramas Mermaid** analizados/renderizados a SVG estático e inspeccionados visualmente. `git diff --check` correcto. Se conservaron nombres completos de entidades en el diagrama de datos.
+
+Los conteos 130/333/134 del CI anterior pertenecen a la referencia publicada 44819b1; no se atribuyen a una nueva ejecución documental. El CI completo de este PR se consulta en GitHub.
 
 ## Límites y autorización
 

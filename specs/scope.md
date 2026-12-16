@@ -27,7 +27,7 @@ Episodios, portadas, idiomas, avisos y opciones actuales se incorporaron despué
 - Ritmos para ponerse al día o reprogramación de planes.
 - Amigos/seguidores, feed, publicaciones, perfil público y privacidad social configurable.
 - Estadísticas de comunidad, resumen anual, rankings y tier lists.
-- Administración, importaciones, novedades y configuración avanzada.
+- Administración, importaciones y ajustes adicionales no implementados del diseño original.
 - Plataformas de streaming y TVmaze.
 - Recordatorios arbitrarios, planes de cine y programación personalizada por usuario.
 - Cola de escrituras offline, descarga de contenidos o funcionamiento del catálogo sin red.

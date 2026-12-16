@@ -33,7 +33,7 @@ Este inventario corresponde al alcance confirmado de la aplicación funcional. N
 | PROF-01 | Perfil mínimo | Avatar, nombre, @usuario, configuración y cerrar sesión. | [#30](https://github.com/IvanNV31/astra/issues/30) |
 | PROF-03 | Editar perfil básico | Nombre, usuario y avatar; sin gustos, banner ni bio. | [#31](https://github.com/IvanNV31/astra/issues/31) |
 | SET-01 | Configuración sencilla | Nombre/usuario, Notificaciones, Apariencia, ES/EN, Accesibilidad e Instalar. | [#35](https://github.com/IvanNV31/astra/issues/35) |
-| SET-04 | Tema claro/oscuro | Dos temas neutros y preferencia persistente local. | [#37](https://github.com/IvanNV31/astra/issues/37) |
+| SET-04 | Tema claro/oscuro | Modo claro/oscuro, seis temas y preferencia del dispositivo. | [#37](https://github.com/IvanNV31/astra/issues/37) |
 | SET-06 | Reducir movimiento y acceso por teclado | Opción sencilla dentro de Configuración y validación transversal. | [#39](https://github.com/IvanNV31/astra/issues/39) |
 | CAL-01 | Calendario y agenda | Estrenos reales de títulos seguidos y centro de avisos; sin planes de cine. | [#44](https://github.com/IvanNV31/astra/issues/44) |
 | SYS-02 | Guía de instalación | iOS, Android y escritorio; pasos manuales, prompt disponible e instalado. | [#55](https://github.com/IvanNV31/astra/issues/55) |

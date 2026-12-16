@@ -102,7 +102,7 @@ La publicación deliberada sube únicamente `.vercel/output`, conserva las cabec
 
 ## Responsabilidades
 
-Iván dirige el alcance, aporta feedback y autoriza integraciones. Claude Code trabajó en frontend y ajustes visuales; Codex en planificación, backend, revisión, QA y publicación. Se trabajó por fases: los roles no acreditan subagentes autónomos en paralelo. Las instrucciones markdown/skills y herramientas MCP del entorno apoyan el desarrollo; Gemini se conecta por API desde el backend, no mediante un servidor MCP de Astra. [AI Development Log](specs/ai-log.md).
+Iván dirige el alcance, aporta feedback y autoriza integraciones. Claude Code trabajó en frontend y ajustes visuales; Codex en planificación, backend, revisión, QA y publicación. Se trabajó por fases: los roles no acreditan subagentes autónomos en paralelo. Las instrucciones markdown/skills y herramientas MCP del entorno apoyan el desarrollo; Gemini se conecta por API desde el backend, no mediante un servidor MCP de Astra. [AI Development Log](specs/ai-log.md) y [modalidad de trabajo, markdowns y MCP](docs/ai-workflow.md).
 
 ## Documentación de la entrega
 

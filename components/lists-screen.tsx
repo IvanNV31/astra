@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { PersonalSnapshot, PersonalTitle } from "@/lib/personal-collection";
 import { useDesktopRail } from "./home-dashboard";
 import { ComparisonSheet, PosterRatings, peopleFor, useListComparison } from "./list-comparison";
 import styles from "./lists-overlay.module.css";
 import { useT } from "./i18n";
+import { usePrefetchDetail } from "./title-detail";
 import { getSupabaseClient } from "@/lib/supabase-client";
+import { coverTone } from "@/lib/cover-tone";
 
 // Hub de listas y ficha de una lista.
 // Sin foto de portada se usa el degradado por defecto con el mosaico de pósters.
@@ -57,6 +59,36 @@ export function useListCovers(paths: (string | null | undefined)[]) {
     return () => { alive = false; };
   }, [key]);
   return (path: string | null | undefined) => path ? fresh(path) : null;
+}
+
+// Color dominante de la portada para teñir la cabecera, como un álbum. Se calcula una vez
+// por imagen (sin el token de la URL firmada) y, si la imagen no permite leer píxeles, se
+// queda el degradado por defecto.
+const tones = new Map<string, string | null>();
+export function useCoverTone(url: string | null | undefined) {
+  const key = url?.split("?")[0] ?? "";
+  const [found, setFound] = useState<{ key: string; tone: string | null } | null>(null);
+  useEffect(() => {
+    if (!url || tones.has(key)) return;
+    let alive = true;
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.decoding = "async";
+    const settle = (tone: string | null) => { tones.set(key, tone); if (alive) setFound({ key, tone }); };
+    image.onload = () => {
+      try {
+        const canvas = document.createElement("canvas"); canvas.width = canvas.height = 32;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        if (!context) return settle(null);
+        context.drawImage(image, 0, 0, 32, 32);
+        settle(coverTone(context.getImageData(0, 0, 32, 32).data));
+      } catch { settle(null); }
+    };
+    image.onerror = () => settle(null);
+    image.src = url;
+    return () => { alive = false; };
+  }, [key, url]);
+  return key ? tones.get(key) ?? (found?.key === key ? found.tone : null) : null;
 }
 
 export function CoverArt({ name, posters, photo }: { name: string; posters: string[]; photo?: string | null }) {
@@ -148,6 +180,7 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
   const { t } = useT();
+  const prefetch = usePrefetchDetail();
   const searchButton = useRef<HTMLButtonElement>(null);
   const actions = useRef<HTMLDetailsElement>(null);
   const titles = titlesFor(list.id);
@@ -163,10 +196,14 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
   const comparedTitle = (id: string) => compared?.titles.find(row => row.id === id) ?? null;
   const opened = rating ? comparedTitle(rating) : null;
   const photo = useListCovers([list.cover_path])(list.cover_path);
+  const tone = useCoverTone(photo ?? posters[0]);
 
   return <section aria-label={list.name} className={styles.pageEnter}>
-    <header className={styles.listHeading} data-search={searchOpen} data-comparison={!!compared}>
-      <span className={styles.coverAmbient} aria-hidden="true" style={{ background: photo ? `center / cover no-repeat url("${photo}")` : DEFAULT_COVER }} />
+    <header className={styles.listHeading} data-search={searchOpen} data-comparison={!!compared} data-tone={tone ? "" : undefined}
+      style={tone ? { "--cover-tone": tone } as CSSProperties : undefined}>
+      <span className={styles.coverAmbient} aria-hidden="true" style={{ background: tone
+        ? `linear-gradient(180deg, ${tone}, color-mix(in srgb, ${tone} 60%, transparent) 55%, transparent)`
+        : photo ? `center / cover no-repeat url("${photo}")` : DEFAULT_COVER }} />
       <div className={styles.listTopbar}>
         <button type="button" onClick={onBack} className={styles.listIconButton} aria-label={t("Volver a tus listas")} title={t("Volver")}><ListIcon name="back" /></button>
         {titles.length > 0 && <div className={styles.listSearch} data-open={searchOpen}>
@@ -198,7 +235,7 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
         </div>}
       </div>
       <div className={styles.listMasthead}>
-        <div className={styles.albumCover} style={{ position: "relative", display: "grid", placeItems: "center", width: 176, height: 176, flex: "0 0 auto", overflow: "hidden", borderRadius: 16, color: "#fff", background: DEFAULT_COVER, boxShadow: "0 24px 48px -18px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.22) inset" }}>
+        <div className={styles.albumCover} style={{ position: "relative", display: "grid", placeItems: "center", width: "var(--album-size, 176px)", height: "var(--album-size, 176px)", flex: "0 0 auto", overflow: "hidden", borderRadius: 16, color: "#fff", background: DEFAULT_COVER, boxShadow: "0 24px 48px -18px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.22) inset" }}>
           <CoverArt name={list.name} posters={posters} photo={photo} />
         </div>
         <div>
@@ -220,7 +257,7 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
           <div className={styles.comparisonTile}>
             <div className={styles.comparisonArt}>
               <span className={styles.collectionArtwork} aria-hidden="true"><ListPoster title={title} /></span>
-              <button type="button" className={`${styles.collectionTitle} ${styles.comparisonOpen}`} aria-label={`${t("Ver ficha de {name}", { name: title.name })}${title.year ? `, ${title.year}` : ""}`} onClick={() => onOpenTitle(title)}>
+              <button type="button" className={`${styles.collectionTitle} ${styles.comparisonOpen}`} aria-label={`${t("Ver ficha de {name}", { name: title.name })}${title.year ? `, ${title.year}` : ""}`} onClick={() => onOpenTitle(title)} {...prefetch(title)}>
                 <span className={styles.posterCaption} aria-hidden="true"><strong>{title.name}</strong>{title.year != null && <span className={styles.posterMeta}><span>{title.year}</span></span>}</span>
               </button>
               {canEdit && <button type="button" className="astra-list-remove" disabled={disabled} aria-label={t("Quitar de la lista: {name}", { name: title.name })}
@@ -231,7 +268,7 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
         </article>;
         return <article key={title.id} className={styles.collectionItem}>
           <div className={styles.collectionPoster}>
-            <button type="button" className={styles.collectionTitle} aria-label={`${t("Ver ficha de {name}", { name: title.name })}. ${label}`} onClick={() => onOpenTitle(title)}>
+            <button type="button" className={styles.collectionTitle} aria-label={`${t("Ver ficha de {name}", { name: title.name })}. ${label}`} onClick={() => onOpenTitle(title)} {...prefetch(title)}>
               <span className={styles.collectionArtwork}><ListPoster title={title} /></span>
             </button>
             {canEdit && <button type="button" className="astra-list-remove" disabled={disabled} aria-label={t("Quitar de la lista: {name}", { name: title.name })}

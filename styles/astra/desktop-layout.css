@@ -233,8 +233,10 @@
     margin-top: 32px;
   }
   /* Sin comunidad ni amigos que mostrar, no se reserva una columna vacía. */
-  .astra-detail-columns:has(> .astra-detail-secondary:empty) { grid-template-columns: minmax(0, 1fr); }
-  .astra-detail-columns:has(> .astra-detail-secondary:empty) .astra-detail-ratings { max-width: 720px; }
+  .astra-detail-columns:has(> .astra-detail-secondary:empty),
+  .astra-detail-columns:not(:has(> .astra-detail-secondary)) { grid-template-columns: minmax(0, 1fr); }
+  .astra-detail-columns:has(> .astra-detail-secondary:empty) .astra-detail-ratings,
+  .astra-detail-columns:not(:has(> .astra-detail-secondary)) .astra-detail-ratings { max-width: 720px; }
   .astra-detail-story { max-width: 72ch; }
   .astra-detail-secondary { position: sticky; top: 86px; }
   .astra-detail-related-row { grid-auto-columns: 136px; gap: 14px; }
@@ -261,4 +263,35 @@
   .astra-movie-player .astra-cinema-settings,
   .astra-movie-player .astra-cinema-settings[data-series] { grid-template-columns: minmax(0, 1fr); }
   .astra-movie-player .astra-movie-sources > div { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+/* Descubrir y Listas en PC: aprovechan el ancho entre el riel y el panel, y la
+   búsqueda superior queda alineada con el borde del contenido. */
+@media (min-width: 1024px) {
+  .astra-safe-shell:has(.astra-page-content:is([data-view="descubrir"], [data-view="listas"], [data-view^="lista/"])) {
+    --astra-content-max: 1360px;
+  }
+  .astra-safe-shell:has(.astra-page-content:is([data-view="descubrir"], [data-view="listas"], [data-view^="lista/"])) .astra-main {
+    max-width: var(--astra-content-max) !important;
+  }
+  .astra-safe-shell:has(.astra-page-content[data-view="descubrir"]) .astra-shell-header {
+    padding-inline: max(clamp(24px, 3vw, 40px), calc((100% - var(--astra-content-max)) / 2 + clamp(24px, 3vw, 40px)));
+  }
+  .astra-safe-shell:has(.astra-page-content[data-view="descubrir"]) .astra-shell-header .astra-search {
+    max-width: 720px;
+    margin-inline: 0;
+  }
+
+  /* Cabecera de Descubrir: título a la izquierda, Recomendaciones a la derecha. */
+  .catalog-search:has(> .astra-reco-card) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 460px);
+    column-gap: 32px;
+    align-items: end;
+  }
+  .catalog-search:has(> .astra-reco-card) > * { grid-column: 1 / -1; }
+  .catalog-search:has(> .astra-reco-card) > .astra-screen-head { grid-column: 1; margin-bottom: 26px; }
+  .catalog-search:has(> .astra-reco-card) > .astra-reco-card { grid-column: 2; max-width: none; margin: 0 0 26px; }
+  .catalog-search .astra-search-help { margin-top: 0; }
+  .catalog-search .astra-grid { grid-template-columns: repeat(auto-fill, minmax(184px, 1fr)); gap: 20px; }
 }

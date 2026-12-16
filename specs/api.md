@@ -48,6 +48,7 @@ Registro y confirmación permanecen activados. [Pantallas, plantilla, compatibil
 | discover | page; popularidad del proveedor con los filtros correspondientes |
 | detail | id externo; devuelve item y, al registrar, registration con UUID/unidades de puntuación |
 | schedule | id externo; devuelve id/status/events; no registra un título |
+| season | TMDB/series, id externo y season; devuelve episodios de esa temporada para la hoja de valoración |
 
 Las respuestas usan `{ data, meta }`. `meta` contiene provider, language, cache hit/miss y expiresAt. `CatalogTitle` conserva proveedor, externalId, mediaType, nombre, aliases, formato, metadatos, póster, géneros, nota de proveedor y temporadas. La nota del proveedor no es una nota personal de Astra.
 
