@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } fro
 import type { User } from "@supabase/supabase-js";
 import { AuthController, ProfileLoadError } from "@/lib/auth-controller";
 import { activateAccount, clearPrivateState } from "@/lib/demo-store";
+import { friendsStore } from "@/lib/social";
 import { getSupabaseClient } from "@/lib/supabase-client";
 import { register } from "@/lib/registration";
 import { PersonalCollectionProvider } from "./personal-collection";
@@ -32,7 +33,7 @@ export default function AstraApp() {
   const [confirmationError, setConfirmationError] = useState("");
   const { t } = useT();
   const [controller] = useState(() => new AuthController(getSupabaseClient()?.auth ?? null,
-    { activate, clear: clearPrivateState, identity: async user => {
+    { activate, clear: () => { friendsStore.reset(); clearPrivateState(); }, identity: async user => {
       const result = await getSupabaseClient()!.from("profiles").select("id,username,display_name,avatar_path").eq("id", user.id).maybeSingle();
       if (result.error) throw new ProfileLoadError("unavailable");
       if (!result.data || result.data.id !== user.id) throw new ProfileLoadError("missing");

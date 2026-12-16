@@ -4,13 +4,10 @@ import { useEffect, useState } from "react";
 import { loadTitleSocial, saveReview, SocialError, type TitleSocial } from "@/lib/social";
 import { StarRow } from "./star-row";
 import { useT } from "./i18n";
+import { PersonAvatar } from "./person-avatar";
 
 // AST-059: nota general de Astra (todas las cuentas, sin necesidad de ser amigos), notas y
 // comentarios de tus amigos y tu propio comentario sobre el título.
-export function initials(name: string) {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase() ?? "").join("") || "·";
-}
-
 export function TitleSocialPanel({ titleId, version }: { titleId: string; version: string }) {
   const { t, locale } = useT();
   const fmt = (value: number) => value.toLocaleString(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
@@ -64,7 +61,7 @@ export function TitleSocialPanel({ titleId, version }: { titleId: string; versio
       ? <p className="astra-social-muted">{t("Ninguno de tus amigos la ha puntuado o comentado todavía.")}</p>
       : <ul className="astra-social-friends">
         {data.friends.map(friend => <li key={friend.id}>
-          <span className="astra-social-avatar" aria-hidden="true">{initials(friend.display_name)}</span>
+          <PersonAvatar id={friend.id} name={friend.display_name} />
           <div className="astra-social-body">
             <div className="astra-social-who"><strong>{friend.display_name}</strong><span>@{friend.username}</span></div>
             {friend.score != null && <div className="astra-social-stars"><StarRow value={friend.score} size={15} label={t("Nota de {name}: {score}", { name: friend.display_name, score: fmt(friend.score) })} /><span>{fmt(friend.score)}</span></div>}

@@ -5,15 +5,19 @@ import { usePersonalCollection } from "./personal-collection";
 import { useDesktopRail } from "./home-dashboard";
 import { Modal } from "./ui";
 import { useState } from "react";
-import { OwnAvatar, ProfileForm } from "./profile-editor";
+import { OwnAvatar, OwnBanner, ProfileForm } from "./profile-editor";
 import { AuthShell } from "./auth-shell";
 import loginStyles from "./login.module.css";
 import { useT } from "./i18n";
 import { posterSize } from "@/lib/poster-size";
-import { FriendsSection } from "./friends";
+import { AddFriendIcon, FriendProfile, FriendsScreen, useFriends, type FriendsTab } from "./friends";
+import { PersonAvatar } from "./person-avatar";
+import type { Friend } from "@/lib/social";
 
 // Perfil propio: versión compacta en móvil y de dos columnas en PC.
-// Amigos: notas y comentarios de amistades aceptadas. Feed y publicaciones quedan fuera de la entrega.
+// Amigos como en Astra original: botón para buscar en la portada, contador de amigos,
+// aviso de solicitudes y pantallas propias de amigos y del perfil de cada amigo.
+// Feed y publicaciones quedan fuera de la entrega.
 const BANNER = "linear-gradient(120deg, var(--accent), var(--coral) 58%, var(--amber))";
 const TYPE_LABEL = { movie: "Películas", series: "Series", anime: "Animes" } as const;
 
@@ -34,6 +38,9 @@ export function AccountProfile({ name, username, onSettings, onOpenFavorites, on
   const { t, locale } = useT();
   const fmt = (value: number) => value.toLocaleString(locale, { maximumFractionDigits: 1 });
   const [editing, setEditing] = useState(false);
+  const [view, setView] = useState<{ tab: FriendsTab; friend: Friend | null; fromProfile?: boolean } | null>(null);
+  const friends = useFriends();
+  const go = (next: typeof view) => { setView(next); window.scrollTo({ top: 0 }); };
   const editor = editing && <Modal title={t("Editar perfil básico")} onClose={() => setEditing(false)}><ProfileForm avatar /></Modal>;
   const { state } = usePersonalCollection();
   const rated = new Set(state.ratings.map(row => row.title_id));
@@ -51,6 +58,7 @@ export function AccountProfile({ name, username, onSettings, onOpenFavorites, on
   const topType = [...typeStats].sort((a, b) => b.count - a.count)[0] ?? null;
   const slots = Array.from({ length: Math.max(0, 4 - Math.min(4, favorites.length)) });
   const actions = <>
+    <button type="button" className={desktop ? "px-icon-btn astra-pressable" : "pm-glass"} onClick={() => go({ tab: "friends", friend: null })} title={t("Buscar amigos")} aria-label={t("Buscar amigos")}><AddFriendIcon /></button>
     <button type="button" className={desktop ? "px-icon-btn astra-pressable" : "pm-glass"} onClick={onSettings} title={t("Opciones")} aria-label={t("Opciones")}><GearIcon /></button>
   </>;
   const year = <section className="pm-sec">
@@ -74,8 +82,32 @@ export function AccountProfile({ name, username, onSettings, onOpenFavorites, on
     </div>}
   </section>;
 
+  const requests = friends.incoming.length > 0 && <button type="button" className="astra-friends-requests astra-pressable" onClick={() => go({ tab: "requests", friend: null })}>
+    <span className="astra-friends-requests-dot" aria-hidden="true" />
+    {t(friends.incoming.length === 1 ? "{count} solicitud de amistad" : "{count} solicitudes de amistad", { count: friends.incoming.length })}
+    <span aria-hidden="true">›</span>
+  </button>;
+  const friendsPreview = <section className={desktop ? "px-section astra-friends-preview" : "pm-sec astra-friends-preview"}>
+    <div className={desktop ? "px-section-head" : "pm-head"}>
+      <h2 className={desktop ? "px-section-title" : undefined}>{t("Amigos")}</h2>
+      {friends.accepted.length > 0 && <button type="button" className="astra-pressable" onClick={() => go({ tab: "friends", friend: null })}>{t("Ver todos")}</button>}
+    </div>
+    {friends.accepted.length === 0 ? <button type="button" className="astra-friends-invite astra-pressable" onClick={() => go({ tab: "friends", friend: null })}>
+      <span className="astra-friends-empty-icon" aria-hidden="true"><AddFriendIcon /></span>
+      <span><strong>{t("Busca a tus amigos")}</strong><small>{t("Mira qué califican y comentan, y compara notas.")}</small></span>
+      <span className="astra-person-chevron" aria-hidden="true">›</span>
+    </button> : <ul className="astra-friends-strip">{friends.accepted.slice(0, 10).map(friend => <li key={friend.id}>
+      <button type="button" className="astra-pressable" onClick={() => go({ tab: "friends", friend, fromProfile: true })} aria-label={t("Ver el perfil de {name}", { name: friend.display_name })}>
+        <PersonAvatar id={friend.id} name={friend.display_name} size={56} /><span>{friend.display_name.split(" ")[0]}</span>
+      </button>
+    </li>)}</ul>}
+  </section>;
+
+  if (view?.friend) return <FriendProfile key={view.friend.id} friend={view.friend} onBack={() => go(view.fromProfile ? null : { tab: view.tab, friend: null })} />;
+  if (view) return <FriendsScreen ownName={name} ownUsername={username} initialTab={view.tab} onBack={() => go(null)} onOpenFriend={friend => go({ tab: view.tab, friend })} />;
+
   if (!desktop) return <section className="pm-profile account-profile" aria-label={t("Mi perfil")}>
-    <div className="pm-banner" style={{ background: BANNER }}><div className="pm-top">{actions}</div></div>
+    <div className="pm-banner-wrap"><OwnBanner className="pm-banner" background={BANNER} /><div className="pm-top">{actions}</div></div>
     <div className="pm-id">
       <span className="pm-avatar-wrap"><span className="pm-avatar"><OwnAvatar name={name} className="astra-avatar astra-own-avatar-mobile" /></span></span>
       <h1 className="pm-name" tabIndex={-1}>{name}</h1>
@@ -83,10 +115,12 @@ export function AccountProfile({ name, username, onSettings, onOpenFavorites, on
     </div>
     <div className="pm-stats">
       <div><b>{rated.size}</b><span>{t("Puntuadas")}</span></div>
+      <button type="button" onClick={() => go({ tab: "friends", friend: null })}><b>{friends.accepted.length}</b><span>{t("Amigos")}</span></button>
       <button type="button" onClick={onOpenFavorites}><b>{favoriteIds.size}</b><span>{t("Favoritas")}</span></button>
     </div>
     <div className="pm-btns pm-btns-single"><button type="button" onClick={() => setEditing(true)}>{t("Editar perfil")}</button></div>
-    <FriendsSection />
+    {requests}
+    {friendsPreview}
     <section className="pm-sec">
       <div className="pm-head"><h2>{t("Favoritas")}</h2>{favoriteIds.size > 0 && <button type="button" onClick={onOpenFavorites}>{t("Ver todas")}</button>}</div>
       <div className="pm-top4">
@@ -102,7 +136,7 @@ export function AccountProfile({ name, username, onSettings, onOpenFavorites, on
 
   return <section className="px-profile account-profile" aria-label={t("Mi perfil")}>
     <section className="px-identity">
-      <div className="px-cover" style={{ background: BANNER }} />
+      <OwnBanner className="px-cover" background={BANNER} />
       <div className="px-top-actions">{actions}</div>
       <div className="px-avatar-row">
         <span className="px-avatar-ring"><OwnAvatar name={name} className="astra-avatar astra-own-avatar-desktop" /></span>
@@ -114,10 +148,12 @@ export function AccountProfile({ name, username, onSettings, onOpenFavorites, on
       </div>
       <div className="px-stats">
         <div className="px-stat"><span>{rated.size}</span><span>{t("Puntuadas")}</span></div>
+        <button type="button" className="px-stat astra-pressable" onClick={() => go({ tab: "friends", friend: null })}><span>{friends.accepted.length}</span><span>{t("Amigos")}</span></button>
         <button type="button" className="px-stat astra-pressable" onClick={onOpenFavorites}><span>{favoriteIds.size}</span><span>{t("Favoritas")}</span></button>
       </div>
+      {requests}
     </section>
-    <FriendsSection />
+    {friendsPreview}
     <section className="px-section">
       <div className="px-section-head"><h2 className="px-section-title">{t("Favoritas")}</h2>{favoriteIds.size > 0 && <button type="button" className="astra-pressable" onClick={onOpenFavorites}>{t("Ver todas")}</button>}</div>
       {favorites.length ? <div className="px-favorites-row">{favorites.slice(0, 4).map(title => <button type="button" key={title.id} onClick={onOpenFavorites}>

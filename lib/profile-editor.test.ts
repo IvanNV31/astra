@@ -42,3 +42,11 @@ test("a stale profile read cannot overwrite a newer confirmed identity",async()=
   gates[1]({data:{...initial,username:"updated"},error:null});await second;gates[0]({data:initial,error:null});await first;
   assert.equal(controller.getSnapshot().profile.username,"updated");assert.deepEqual(activated,["updated"]);
 });
+
+test("GIF avatars and covers are accepted up to 5 MiB only when allowed",async()=>{
+  const gif=(size?:number)=>({size:size ?? 10,type:"image/gif",arrayBuffer:async()=>new Uint8Array(Array.from("GIF89a....",c=>c.charCodeAt(0))).buffer});
+  assert.equal(await validateAvatar(gif(),undefined,true),null);
+  assert.match((await validateAvatar(gif(),undefined,false))!,/válida/);
+  assert.match((await validateAvatar(gif(5242881),undefined,true))!,/5 MiB/);
+  assert.match((await validateAvatar({size:10,type:"image/gif",arrayBuffer:async()=>new Uint8Array([1,2,3,4,5,6]).buffer},undefined,true))!,/GIF válida/);
+});

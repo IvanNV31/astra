@@ -409,6 +409,7 @@ export type Database = {
             "profiles": {
                 Row: {
                     "avatar_path": string | null;
+                    "banner_path": string | null;
                     "created_at": string;
                     "display_name": string;
                     "id": string;
@@ -418,6 +419,7 @@ export type Database = {
                 ComputedFields: never;
                 Insert: {
                     "avatar_path"?: string | null;
+                    "banner_path"?: string | null;
                     "created_at"?: string;
                     "display_name": string;
                     "id": string;
@@ -426,6 +428,7 @@ export type Database = {
                 };
                 Update: {
                     "avatar_path"?: string | null;
+                    "banner_path"?: string | null;
                     "created_at"?: string;
                     "display_name"?: string;
                     "id"?: string;
@@ -849,6 +852,12 @@ export type Database = {
                 };
                 Returns: string;
             };
+            "request_friend_by_id": {
+                Args: {
+                    "p_user": string;
+                };
+                Returns: string;
+            };
             "respond_friend": {
                 Args: {
                     "p_accept": boolean;
@@ -876,6 +885,12 @@ export type Database = {
                 };
                 Returns: undefined;
             };
+            "search_people": {
+                Args: {
+                    "p_query": string;
+                };
+                Returns: Json;
+            };
             "set_episode_rating": {
                 Args: {
                     "p_episode": number;
@@ -901,6 +916,12 @@ export type Database = {
                 };
                 Returns: undefined;
             };
+            "update_own_banner": {
+                Args: {
+                    "p_banner"?: string;
+                };
+                Returns: string;
+            };
             "update_own_profile": {
                 Args: {
                     "p_avatar"?: string;
@@ -910,6 +931,7 @@ export type Database = {
                 };
                 Returns: {
                     "avatar_path": string | null;
+                    "banner_path": string | null;
                     "created_at": string;
                     "display_name": string;
                     "id": string;
