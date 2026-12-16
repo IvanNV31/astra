@@ -22,7 +22,7 @@ test.beforeAll(async () => {
 test.beforeEach(async () => {
   const ids = fixtures.map(value => value.registration.id);
   for (const table of ["ratings", "collection_states", "favorites", "list_items"]) expect((await admin.from(table).delete().in("title_id", ids)).error).toBeNull();
-  for (const name of ["Películas QA reales%", "Selección de borrador%", "Picker %", "Acceso compartido%"])
+  for (const name of ["Películas QA reales%", "Selección de borrador%", "Picker %", "Acceso compartido%", "Portada QA%"])
     expect((await admin.from("lists").delete().like("name", name)).error).toBeNull();
 });
 test.afterAll(async () => { for (const value of fixtures) expect((await admin.from("titles").delete().eq("id", value.registration.id)).error).toBeNull(); });
@@ -533,6 +533,58 @@ test("exact username invitations, acceptance, shared editing, downgrade and revo
     await dialog.getByRole("button", { name: `Retirar acceso a @${member.data!.username}`, exact: true }).click();
     await expect(dialog.getByText(`@${member.data!.username}`, { exact: true })).toHaveCount(0);
     await other.reload(); await expect(other.getByRole("heading", { name: "Esta lista no está disponible", exact: true })).toBeVisible();
+  } finally { await context.close(); }
+});
+
+// PNG 1×1 válido: la portada se valida por firma y tipo antes de subirla.
+const COVER_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+test("owner list cover is visible to active participants, who also see each other's scores", async ({ page, browser }) => {
+  await catalog(page); await login(page);
+  const name = `Portada QA ${test.info().project.name}`;
+  const created = await admin.from("lists").insert({ owner_id: process.env.ASTRA_AUTH_A_ID!, name }).select("id").single();
+  expect(created.error).toBeNull(); const listId = created.data!.id;
+  const movie = fixtures[0].registration.id;
+  expect((await admin.from("list_items").insert({ list_id: listId, title_id: movie })).error).toBeNull();
+  expect((await admin.from("list_members").insert({ list_id: listId, user_id: process.env.ASTRA_AUTH_B_ID!, role: "viewer", status: "active" })).error).toBeNull();
+  expect((await admin.from("ratings").insert([{ user_id: process.env.ASTRA_AUTH_A_ID!, title_id: movie, score: 4 },
+    { user_id: process.env.ASTRA_AUTH_B_ID!, title_id: movie, score: 2.5 }])).error).toBeNull();
+  await page.goto(`/#lista/${listId}`);
+  await page.locator("summary[aria-label='Acciones de la lista']").click();
+  await page.getByRole("button", { name: "Editar lista", exact: true }).click();
+  const form = page.getByRole("dialog");
+  await form.getByLabel("Subir foto").setInputFiles({ name: "portada.png", mimeType: "image/png", buffer: COVER_PNG });
+  await expect(form.locator(".astra-list-cover-thumb img")).toHaveAttribute("src", /^blob:/);
+  await form.getByRole("button", { name: "Guardar cambios", exact: true }).click();
+  await expect(form).toHaveCount(0);
+  const saved = await admin.from("lists").select("cover_path").eq("id", listId).single();
+  expect(saved.data?.cover_path).toMatch(new RegExp(`^${listId}/[0-9a-f-]+\\.png$`));
+  await expect(page.locator("header img").first()).toHaveAttribute("src", /\/storage\/v1\/object\/sign\/list-covers\//);
+  const context = await browser.newContext({ baseURL: new URL(page.url()).origin, viewport: page.viewportSize()! });
+  try {
+    const other = await context.newPage(); await catalog(other);
+    await other.goto("/#inicio");
+    await fillSignIn(other, process.env.ASTRA_AUTH_B_EMAIL!, process.env.ASTRA_AUTH_B_PASSWORD!);
+    await expect(other.getByRole("heading", { name: greeting("Bruno") })).toBeVisible();
+    await navigate(other, "Listas");
+    const card = other.getByRole("button", { name: new RegExp(`^${name}`) });
+    await expect(card.locator("img")).toHaveAttribute("src", /\/storage\/v1\/object\/sign\/list-covers\//);
+    await card.click();
+    const notes = other.getByRole("button", { name: /^Notas de la lista: Árbol de prueba/ });
+    await expect(notes).toHaveAccessibleName(/3,3\/5 · 2 de 2 puntuaron/);
+    await notes.click();
+    const sheet = other.getByRole("dialog");
+    await expect(sheet.getByRole("listitem").filter({ hasText: "Ana" })).toContainText("4,0 / 5");
+    await expect(sheet.getByRole("listitem").filter({ hasText: "(tú)" })).toContainText("2,5 / 5");
+    await other.screenshot({ path: test.info().outputPath("list-cover-shared.png"), fullPage: true });
+    await other.keyboard.press("Escape");
+    // Retirar la foto vuelve al mosaico y borra el objeto del bucket.
+    await page.locator("summary[aria-label='Acciones de la lista']").click();
+    await page.getByRole("button", { name: "Editar lista", exact: true }).click();
+    await form.getByRole("button", { name: "Quitar foto", exact: true }).click();
+    await form.getByRole("button", { name: "Guardar cambios", exact: true }).click();
+    await expect(form).toHaveCount(0);
+    expect((await admin.from("lists").select("cover_path").eq("id", listId).single()).data?.cover_path).toBeNull();
+    await expect.poll(async () => (await admin.storage.from("list-covers").list(listId)).data?.length).toBe(0);
   } finally { await context.close(); }
 });
 

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "./database.types.ts";
 import type { CatalogTitle } from "../supabase/functions/_shared/catalog-contract.ts";
+import { validateAvatar } from "./profile-editor.ts";
 
 export type PersonalTitle = CatalogTitle & { id: string; ratingMode: string };
 export type ListInvitation = { list_id: string; name: string; owner_username: string; role: "editor" | "viewer" };
@@ -348,6 +349,33 @@ export class PersonalCollectionController {
       return { error: result.error ?? (result.data ? null : new Error("list_unavailable")) };
     }, "Lista actualizada");
   }
+  /** Portada como en Astra original: foto en el bucket privado de la lista; null la quita. */
+  async setListCover(id: string, cover: File | null) {
+    const list = this.state.lists.find(row => row.id === id && row.owner_id === this.userId);
+    if (!list) return false;
+    if (cover) {
+      const invalid = await validateAvatar(cover, "La portada debe pesar como máximo 2 MiB.");
+      if (invalid) { this.emit({ error: invalid }); return false; }
+    }
+    const previous = list.cover_path ?? null;
+    const bucket = this.client.storage.from("list-covers");
+    let upload: string | null = null;
+    const saved = await this.mutate(async token => {
+      if (cover) {
+        upload = `${id}/${crypto.randomUUID()}.${cover.type === "image/png" ? "png" : cover.type === "image/jpeg" ? "jpg" : "webp"}`;
+        const stored = await bucket.upload(upload, cover, { contentType: cover.type, upsert: false });
+        if (stored.error) return { error: new Error("cover_upload_failed") };
+      }
+      const result = await this.client.from("lists").update({ cover_path: upload }).eq("id", id).eq("owner_id", this.userId)
+        .setHeader("Authorization", `Bearer ${token}`).select("id").maybeSingle();
+      const error = result.error ?? (result.data ? null : new Error("list_unavailable"));
+      if (error && upload) await bucket.remove([upload]);
+      return { error };
+    }, cover ? "Portada actualizada" : "Portada quitada");
+    // Las rutas son inmutables: la foto anterior ya no la usa nadie.
+    if (saved && previous && previous !== upload) void bucket.remove([previous]);
+    return saved;
+  }
 }
 
 
@@ -362,6 +390,8 @@ function mutationMessage(error: unknown): string {
   const specific: Record<string, string> = {
     recipient_unavailable: "No puedes invitar a ese @usuario. Comprueba que exista y que sea otra cuenta.",
     list_forbidden: "Ya no tienes permiso para modificar esta lista.",
+    cover_upload_failed: "No pudimos subir la portada. Tu lista sigue igual; inténtalo de nuevo.",
+    invalid_cover: "No pudimos subir la portada. Tu lista sigue igual; inténtalo de nuevo.",
     "List allows at most five active participants including owner": "La lista ya tiene 5 participantes activos. Pide al propietario que libere un lugar antes de aceptar.",
   };
   return Object.hasOwn(specific, message) ? specific[message] : "No pudimos confirmar el cambio. Reintenta para ver su estado guardado.";

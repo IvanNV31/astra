@@ -6,8 +6,8 @@ export function profileValues(name: string, username: string) {
   const values = { name: name.trim(), username: username.trim().replace(/^@/, "").toLowerCase() };
   return Array.from(values.name).length >= 1 && Array.from(values.name).length <= 40 && /^[a-z0-9_]{3,20}$/.test(values.username) ? values : null;
 }
-export async function validateAvatar(file: Pick<File,"size" | "type" | "arrayBuffer">): Promise<string | null> {
-  if (file.size < 1 || file.size > 2097152) return "El avatar debe pesar como máximo 2 MiB.";
+export async function validateAvatar(file: Pick<File,"size" | "type" | "arrayBuffer">, tooLarge = "El avatar debe pesar como máximo 2 MiB."): Promise<string | null> {
+  if (file.size < 1 || file.size > 2097152) return tooLarge;
   const bytes = new Uint8Array(await file.arrayBuffer());
   const png = [137,80,78,71,13,10,26,10].every((value,index) => bytes[index] === value);
   const jpeg = bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
