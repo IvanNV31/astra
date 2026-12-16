@@ -63,7 +63,7 @@ test("empty success differs from provider failure and retry-after prevents an ea
   const controller = new CatalogSearchController(async request => { calls++; if (request.mediaType === "movie") throw new CatalogRequestError("provider_rate_limited", 60); return response(request, []); }, 0);
   controller.search("Nothing"); await until(() => controller.getSnapshot().status === "ready");
   assert.equal(controller.getSnapshot().items.length, 0); assert.equal(controller.getSnapshot().errors.length, 1);
-  controller.retry(); assert.equal(calls, 3);
+  controller.retry(); assert.equal(calls, 4); // Anime vacío en TMDB también consulta AniList.
   controller.search("Nothing", "anime"); await until(() => controller.getSnapshot().status === "ready");
   assert.equal(controller.getSnapshot().errors.length, 0); assert.equal(controller.getSnapshot().items.length, 0); controller.dispose();
 });
@@ -97,7 +97,7 @@ test("popular discovery and typed search share filters and clear predictably", a
   assert.ok(calls.every(request => request.action === "discover"));
   assert.deepEqual(controller.getSnapshot().history, []);
   controller.search("Story", "anime"); await until(() => controller.getSnapshot().status === "ready");
-  assert.deepEqual(calls[3], { action: "search", provider: "anilist", mediaType: "anime", language: "es-ES", query: "Story", page: 1 });
+  assert.deepEqual(calls[3], { action: "search", provider: "tmdb", mediaType: "anime", language: "es-ES", query: "Story", page: 1 });
   controller.search("", "anime"); await until(() => controller.getSnapshot().status === "ready");
   assert.equal(calls[4].action, "discover");
   assert.equal(calls[4].mediaType, "anime");
@@ -117,4 +117,23 @@ test("combined results prefer AniList for matching animated works but retain liv
   const anime = { ...item({ ...request, provider: "anilist", mediaType: "anime" }), name: "Historia del cielo", aliases: ["Sky-Story"],
     format: "TV", year: 2024 };
   assert.deepEqual(mergeCatalogPages([animated, live, remake, unrelatedMovie, anime, anime]), [live, remake, unrelatedMovie, anime]);
+});
+
+test("anime: si TMDB no encuentra el título, la búsqueda continúa en AniList", async () => {
+  const calls: CatalogRequest[] = [];
+  const anilistOnly = { provider: "anilist", externalId: "9", mediaType: "anime", name: "Solo en AniList", originalName: null, overview: null, posterUrl: null,
+    backdropUrl: null, releaseDate: null, year: 2020, genres: [], providerScore: null, providerVoteCount: null, status: null, episodeCount: 12,
+    seasonCount: null, runtimeMinutes: null, seasons: [], sourceUrl: "https://anilist.co/anime/9", format: "TV" } satisfies CatalogTitle;
+  const controller = new CatalogSearchController(async request => {
+    calls.push(request);
+    if (request.action !== "search") throw new Error("unexpected");
+    const items = request.provider === "anilist" ? [anilistOnly] : [];
+    return { data: { action: "search", items, page: request.page, hasNextPage: request.provider === "anilist" },
+      meta: { provider: request.provider, language: "es-ES", cache: "miss", expiresAt: "2026-12-17T00:00:00Z" } };
+  }, 0);
+  controller.search("Rareza", "anime"); await until(() => controller.getSnapshot().status === "ready");
+  assert.deepEqual(calls.map(call => call.provider), ["tmdb", "anilist"]);
+  assert.deepEqual(controller.getSnapshot().items.map(item => item.externalId), ["9"]);
+  controller.loadMore(); await until(() => controller.getSnapshot().status === "ready" && !controller.getSnapshot().loadingMore);
+  assert.deepEqual(calls.slice(2).map(call => [call.provider, call.action === "search" && call.page]), [["anilist", 2]]);
 });
