@@ -158,7 +158,7 @@ function NotificationScreen({ onClose, onNavigate, releases, pending }: { onClos
             : releases.filter(group => group.entries.length).map(group => <div key={group.label} className="astra-notify-day">
               <h4>{t(group.label)}</h4>
               {group.entries.map(entry => <button key={entry.key} type="button" className="astra-notify-row astra-pressable" onClick={() => onNavigate("calendario")}>
-                <span className="astra-inbox-art" aria-hidden="true"><PosterFill url={entry.title.posterUrl} title={entry.title.name} /></span>
+                <span className="astra-inbox-art" aria-hidden="true"><PosterFill url={entry.title.posterUrl} title={entry.title.name} size="w185" /></span>
                 <span><strong>{entry.title.name}</strong><small>{eventLabel(entry.event, entry.title.mediaType, t)}{entry.time ? ` · ${entry.time}` : ""}</small></span>
               </button>)}
             </div>)}

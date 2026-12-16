@@ -1,7 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "./database.types.ts";
 import type { CatalogTitle } from "../supabase/functions/_shared/catalog-contract.ts";
-import { validateAvatar } from "./profile-editor.ts";
+import { IMMUTABLE, validateAvatar } from "./profile-editor.ts";
+import { shrinkImage } from "./image-shrink.ts";
+// Portada: hasta 1200 px de lado, suficiente para la cabecera en PC con pantalla retina.
+const COVER_SIDE = 1200;
 
 export type PersonalTitle = CatalogTitle & { id: string; ratingMode: string };
 export type ListInvitation = { list_id: string; name: string; owner_username: string; role: "editor" | "viewer" };
@@ -356,6 +359,7 @@ export class PersonalCollectionController {
     if (cover) {
       const invalid = await validateAvatar(cover, "La portada debe pesar como máximo 2 MiB.");
       if (invalid) { this.emit({ error: invalid }); return false; }
+      cover = await shrinkImage(cover, COVER_SIDE);
     }
     const previous = list.cover_path ?? null;
     const bucket = this.client.storage.from("list-covers");
@@ -363,7 +367,7 @@ export class PersonalCollectionController {
     const saved = await this.mutate(async token => {
       if (cover) {
         upload = `${id}/${crypto.randomUUID()}.${cover.type === "image/png" ? "png" : cover.type === "image/jpeg" ? "jpg" : "webp"}`;
-        const stored = await bucket.upload(upload, cover, { contentType: cover.type, upsert: false });
+        const stored = await bucket.upload(upload, cover, { contentType: cover.type, upsert: false, cacheControl: IMMUTABLE });
         if (stored.error) return { error: new Error("cover_upload_failed") };
       }
       const result = await this.client.from("lists").update({ cover_path: upload }).eq("id", id).eq("owner_id", this.userId)

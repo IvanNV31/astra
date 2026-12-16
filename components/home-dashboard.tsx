@@ -63,7 +63,7 @@ export function HomeDashboard({ state, name, rated, favorites, sort, onSort, kin
 
       {latest && <section className="astra-dashboard-section astra-home-latest" aria-labelledby="dashboard-latest">
         <button type="button" className="astra-dashboard-latest" aria-labelledby="dashboard-latest dashboard-latest-title" onClick={() => onOpen(latest)} {...prefetch(latest)}>
-          <span className="astra-dashboard-latest-poster" aria-hidden="true"><PosterFill url={latest.posterUrl} title={latest.name} /></span>
+          <span className="astra-dashboard-latest-poster" aria-hidden="true"><PosterFill url={latest.posterUrl} title={latest.name} size="w185" /></span>
           <span className="astra-latest-copy"><span className="astra-eyebrow" id="dashboard-latest">{t("Lo último que puntuaste")}</span>
             <strong id="dashboard-latest-title">{latest.name}</strong><small>{latest.year ?? "—"}</small>
           </span>
