@@ -1,6 +1,6 @@
 # Recomendaciones personales · AST-015 / AST-026
 
-Descubrir → Recomendaciones permite generar una selección explícitamente, abrir fichas, guardar/quitar Por ver y pedir Otra selección. Se necesitan tres títulos puntuados. Las temporadas de una serie cuentan como un solo título y aportan su promedio personal, sin redondeo previo. Se utilizan también las preferencias negativas.
+Descubrir → Recomendaciones carga la selección al abrir su vista, permite abrir fichas, guardar/quitar Por ver y pedir Otra selección. Se necesitan tres títulos puntuados. Las temporadas de una serie cuentan como un solo título y aportan el promedio de sus filas en `ratings`. Cuando hay episodios, esas filas son la proyección redondeada a media estrella; la comparación de listas y la colección utilizan la media exacta de episodios. Se utilizan también las preferencias negativas.
 
 ## Contrato y datos
 
