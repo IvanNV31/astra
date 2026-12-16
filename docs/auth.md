@@ -4,7 +4,7 @@ Astra usa Supabase Auth con correo/contraseña. Antes de abrir pantallas privada
 
 ## Variables públicas
 
-`NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` se incorporan al compilar. Se admiten `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` como alias de compilación; el comando de publicación exige los nombres `NEXT_PUBLIC_`. Solo esos valores se exportan al navegador.
+`NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` se incorporan al compilar. Se admiten `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` como alias de compilación; el comando de publicación exige los nombres `NEXT_PUBLIC_`. Esos valores y la clave VAPID pública de notificaciones son configuración exportable; los secretos siguen en servidor.
 
 La clave publicable está destinada al cliente. Las claves secretas y los JWT con rol `service_role` se rechazan antes del build. Los secretos de proveedores y administración permanecen en backend. Configuración incompleta mantiene la app bloqueada.
 
@@ -47,7 +47,7 @@ Salir utiliza alcance `local`: retira el acceso y estado privado del navegador y
 - `registration.spec.ts`: registro/correo real local, confirmación, perfil, sesión/restauración, rechazo de reutilización, otro navegador, código incorrecto, reenvío y pérdida de conexión.
 - `delivery.spec.ts`: recorrido continuo con código real local y resto de servicios de prueba.
 - `accessibility.spec.ts`: acceso, registro y confirmación con cielo de día/tarde/noche en móvil/escritorio.
-- Evidencia: [AST-054](qa/ast-054-correo.md). Estas pruebas no acreditan recepción SMTP en un buzón externo ni publicación de la plantilla alojada.
+- Evidencia: [AST-054](qa/ast-054-correo.md). Estas pruebas no acreditan recepción SMTP en un buzón externo. La activación alojada de Confirm signup fue registrada el 12 de diciembre; esta revisión documental no revalida la recepción externa ni el contenido remoto de Reset password.
 
 Referencias: [verifyOtp](https://supabase.com/docs/reference/javascript/auth-verifyotp), [plantillas de correo](https://supabase.com/docs/guides/auth/auth-email-templates), [configuración de plantillas locales](https://supabase.com/docs/guides/local-development/customizing-email-templates).
 

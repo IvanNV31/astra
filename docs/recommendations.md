@@ -1,6 +1,6 @@
 # Recomendaciones personales · AST-015 / AST-026
 
-Descubrir → Recomendaciones permite generar una selección explícitamente, abrir fichas, guardar/quitar Por ver y pedir Otra selección. Se necesitan tres títulos puntuados. Las temporadas de una serie cuentan como un solo título y aportan su promedio personal, sin redondeo previo. Se utilizan también las preferencias negativas.
+Descubrir → Recomendaciones carga la selección al abrir su vista, permite abrir fichas, guardar/quitar Por ver y pedir Otra selección. Se necesitan tres títulos puntuados. Las temporadas de una serie cuentan como un solo título y aportan el promedio de sus filas en `ratings`. Cuando hay episodios, esas filas son la proyección redondeada a media estrella; la comparación de listas y la colección utilizan la media exacta de episodios. Se utilizan también las preferencias negativas.
 
 ## Contrato y datos
 
@@ -48,4 +48,6 @@ Referencias: [modelo y soporte de JSON](https://ai.google.dev/gemini-api/docs/mo
 
 `npm run test:auth -- recommendations.spec.ts`: móvil/escritorio, generación explícita, explicación/referencias, teclado/cierre/foco de ficha, Por ver persistido, otra selección, respuesta pendiente al cambiar de cuenta, historial insuficiente, timeout, servicio no configurado, JSON inválido, cuotas y vacío; selección normal al agotarse la cuota, ficha, Por ver y otra selección sin IA. El catálogo y LLM son fixtures. `ASTRA_AUTH_TEST_PORT=4274` permite conservar otro servidor local.
 
-La configuración alojada de `GEMINI_API_KEY` y la comprobación con Gemini real permanecen pendientes. La función permite recomendaciones normales sin clave. No se ha leído ni copiado una credencial, activado facturación ni llamado a un LLM de pago. La migración y función siguen pendientes de publicación; los fixtures no acreditan aceptación en el despliegue.
+Estado al 16 de diciembre: `recommendations` v3 está activa y las catorce migraciones están aplicadas. El 15 se observó en la sesión autorizada una selección alojada marcada «Hecho con IA», con explicación y referencias. No se capturó una traza privada de Gemini ni se revisó facturación. La selección normal sin clave/cuota conserva su identificación. La observación de interfaz y las pruebas con fixtures tienen alcances distintos. [Evidencia y límites](qa/ast-056-documentacion.md).
+
+La versión v3 admite candidatos TMDB/anime; conserva las notas e identidades AniList existentes. Lee la proyección de temporada en `ratings`, sin convertir automáticamente esas identidades.

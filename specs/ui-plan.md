@@ -1,5 +1,8 @@
 # Plan de entrega funcional en dos semanas
 
+> Documento histórico de planificación. El estado actual de las tareas se consulta en GitHub; la entrega implementada se describe en [scope.md](scope.md) y su evidencia en [acceptance-criteria.md](acceptance-criteria.md).
+
+
 **Objetivo: app funcionando con datos reales, pruebas y despliegue al 13 de diciembre de 2026.** El wireframe es una primera actividad; no ocupa todo el calendario. Semanas naturales: 30 de noviembre–6 de diciembre y 7–13 de diciembre, horario de Panamá.
 
 Alcance confirmado: acceso, catálogo, fichas, puntuaciones, listas personales y compartidas, recomendaciones, PWA y calendario; configuración sencilla. [Alcance completo](scope.md).

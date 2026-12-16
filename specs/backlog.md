@@ -1,5 +1,8 @@
 # Backlog de entrega funcional
 
+> Documento histórico de planificación. El estado actual de las tareas se consulta en GitHub; la entrega implementada se describe en [scope.md](scope.md) y su evidencia en [acceptance-criteria.md](acceptance-criteria.md).
+
+
 **40 tareas dentro del alcance y 18 fuera de la entrega.** Se conservan los 58 números existentes, sin crear nuevos issues.
 
 Las dos semanas terminan con la app funcionando con datos reales, pruebas y despliegue. El primer wireframe es un avance parcial. Alcance: acceso, catálogo, notas, listas personales/compartidas, recomendaciones, PWA y calendario.

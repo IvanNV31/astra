@@ -1,14 +1,21 @@
-# Resultado esperado
+# Resultado de entrega · AST-056
 
-Astra permite que una persona registre lo que ve, organice lo pendiente y compare sus opiniones con un grupo pequeño mediante listas compartidas. La entrega debe permitir completar estos recorridos con una cuenta real y datos reales del catálogo.
+Astra reúne películas, series y anime en una colección propia. Permite recordar lo visto, conservar opiniones y pendientes, compartir listas con grupos de hasta cinco participantes y consultar recomendaciones y fechas de los títulos seguidos.
 
-- Registrarse, buscar y puntuar una película o temporada en pocos pasos.
-- Volver en otra sesión y encontrar notas, favoritos y listas conservados.
-- Compartir una lista por @usuario y consultar notas individuales, promedio y desacuerdo.
-- Recibir recomendaciones explicadas basadas en las propias calificaciones.
-- Consultar próximos estrenos de títulos seguidos en el calendario.
-- Instalar la PWA y reconocer con claridad cuándo una operación requiere conexión.
+## Recorridos implementados
 
-La calidad se comprueba con pruebas de reglas de negocio y permisos, E2E del recorrido principal, CI, revisión en móvil/escritorio y la URL desplegada. El trabajo con datos de prueba acredita UI inicial; no demuestra por sí solo estos resultados.
+1. Registrarse y confirmar con un código de ocho dígitos, iniciar/cerrar sesión o recuperar la contraseña por código.
+2. Buscar en TMDB/AniList y guardar una valoración por título, temporada o episodio; recuperar los datos en otra sesión.
+3. Administrar Por ver, Favoritas y seguimiento de calendario.
+4. Crear listas con portadas privadas, invitar por @usuario y consultar una comparación autorizada de las opiniones del grupo.
+5. Recibir recomendaciones basadas en al menos tres títulos puntuados, diferenciando IA y selección por afinidad.
+6. Consultar mes/agenda, avisos y opciones de notificación, idioma, apariencia y accesibilidad.
+7. Instalar la PWA en un dispositivo compatible y reconocer las operaciones que requieren conexión.
 
-La fecha objetivo del plan es el 13 de diciembre de 2026. Alcance y exclusiones: [scope.md](scope.md).
+## Referencia comprobada
+
+[Astra publicada](https://astra-entrega.vercel.app), revisión `b70448dbb4d41e1c2c055f671920f567ad7ff8f5`, verificada el **16 de diciembre de 2026**. [CI](https://github.com/IvanNV31/astra/actions/runs/49904367368): 142 unitarias, 340 aserciones SQL y 134 recorridos E2E aprobados. Catorce migraciones aplicadas en Supabase, incluyendo episodios, push, portadas de listas y compatibilidad TMDB/anime.
+
+La comprobación pública acredita versión/HTTPS/PWA y shell offline. La observación autorizada del 15 de diciembre acredita lectura con sesión, una nota por episodio, calendario y una recomendación identificada como IA. No acredita por sí sola una regresión privada completa, entregabilidad de correo, recepción de push o instalación física.
+
+El plan inicial tenía como objetivo el domingo 13; la entrega académica corresponde al **16 de diciembre de 2026**. [Alcance actual](scope.md), [matriz de aceptación y límites](acceptance-criteria.md), [registro de evidencia](../docs/qa/ast-056-documentacion.md).

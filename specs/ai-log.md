@@ -256,6 +256,29 @@ El CI de `ce3220c` pasó código, SQL y concurrencia, pero detectó una interfer
 - **Límites:** el frontend y la plantilla alojada siguen pendientes de integración/publicación y recepción en buzón externo. No se fusionan PRs ni se atribuyen aprobaciones a Iván.
 
 
+### 2026-12-12 · AST-056 · Documentación y arquitectura de entrega
+
+- **Responsabilidad:** Planificador/QA, trabajo del agente sin subagentes.
+- **Resultado:** README, outcome, scope, reglas, aceptación, API, modelo de datos y arquitectura actualizados contra código/migraciones y release.json observado. Operación local/remota, variables, roles, pruebas, CHANGELOG e índices conservan resultados por hitos y pendientes explícitos.
+- **Correcciones:** se retiran afirmaciones actuales de colección/perfil/listas simuladas o pendientes ya integradas; se documentan Viendo como seguimiento, recommendation_cache sin uso en runtime e invalidación Realtime sin publicar notas.
+- **Evidencia:** versión pública 134720b confirmada el 12 de diciembre, #79 todavía sin fusionar; el código solicitado de AST-054 se documenta como implementación pendiente de publicación. No se inventa feedback o aprobación humana ni aceptación de Gemini/instalación.
+- **Validación:** enlaces relativos, cinco ejemplos JSON, comandos npm y dos diagramas Mermaid comprobados. Diagramas renderizados con Chromium y exportados a SVG, inspeccionados visualmente; lint, TypeScript y diff-check correctos. Herramienta de diagramas instalada solo en carpeta temporal.
+- **Límites:** integración/publicación de los PRs revisada por Iván; recepción de correo y aceptación alojada completa continúan en #54/#58.
+
+
+### 2026-12-12 · Autorización e integración de infraestructura y correo
+
+- Iván respondió «Sí, integra y activa el código» a la petición explícita de integrar #79/#80, publicar el frontend y cambiar únicamente asunto/cuerpo de Confirm signup, preservando SMTP, confirmación, longitud y límites.
+- Se integraron ambos PRs con sus checks completos correctos. Main quedó en ddaf5a259e7198eb03e0388758d7ca568684959b, con su propio CI en ejecución al preparar esta revisión.
+- La revisión automática había rechazado config push contra producción por requerir autorización explícita para Auth/correo. No se ejecutó esa petición rechazada; la autorización posterior habilita el cambio concreto cuando el frontend validado esté publicado.
+- #81 permanece independiente para revisión. La recepción de correo y la aceptación integral requieren evidencia alojada posterior.
+
+
+### 2026-12-12 · Activación alojada de código de correo
+
+- Con autorización explícita de Iván se publicó main ddaf5a2 tras su CI completo y se aplicaron exclusivamente asunto/cuerpo de Confirm signup. Supabase reportó dos propiedades actualizadas, 17 remotas preservadas y ningún secreto enviado. Diff posterior sin cambios declarados.
+- Deployment dpl_GRHwEndATBeTcmYEchi75zogDMch; smoke público de SHA/HTTPS/PWA/offline correcto. La recepción en buzón y la sesión alojada continúan pendientes.
+- Problema material: gh run list/view sin proyección devolvió un error de serialización desde el script. La operación usó JSON explícito y mantuvo SHA/main/checks antes/después de build y antes de subir. #81 conserva esa corrección para los comandos reproducibles; no cambia las reglas de elegibilidad ni el código publicado.
 ### 2026-12-13 · AST-054 · Recuperación de contraseña por código
 
 - **Hallazgo humano real:** Iván no recordaba su contraseña. Su cuenta ya estaba confirmada; el reenvío de confirmación no sustituye la recuperación. La pantalla publicada carecía de esa opción. Consulta acotada de Auth sin leer contraseñas/tokens; no se copia el correo personal a evidencia.
@@ -302,6 +325,17 @@ El CI de `ce3220c` pasó código, SQL y concurrencia, pero detectó una interfer
 - **Resultado:** migración `20261215000100_list_covers.sql`: `lists.cover_path` y bucket privado `list-covers` por lista (sube y borra solo el propietario; leen los participantes activos; una invitación pendiente no da acceso). «Editar lista» y «Nueva lista» permiten subir, cambiar o quitar la foto; sin foto se mantiene el mosaico de pósters. El modo de color del original queda fuera, como el resto de colores avanzados. Las notas de participantes ya funcionaban igual que en el original (solo cuentan quienes aceptaron); se corrigió que la comparación usara la nota redondeada de temporada en lugar de la media exacta de episodios que ve cada persona en su colección.
 - **Validación:** 13 archivos pgTAP (333 aserciones) con la nueva prueba de portadas y precisión de episodios; 130 unitarias, lint y tipos. E2E nueva (móvil/escritorio, Auth/DB/Storage locales): la dueña sube la portada, la invitada activa la ve y ve 4,0 y 2,5 en la hoja de notas, y al quitarla se borra el objeto. La batería de listas, perfil, episodios y semana dos dio 53/54; el caso «Tus listas shows only active sharing…» falla de forma intermitente también sin estos cambios (5/12 en la base), así que no se atribuye a esta entrega. Sin subagentes.
 
+
+### 2026-12-15/16 · AST-056 · Material de entrega y revisión documental final
+
+- **Petición humana real:** Iván compartió la consigna y el diagrama original enviado al profesor; confirmó su nombre y pidió PowerPoint y HTML animado. Autorizó capturas después de iniciar sesión. Más tarde solicitó actualizar el issue #56 y PR #81 a la versión final.
+- **Trabajo del agente:** comparación original React/Vite frente a Next.js estático, guion de exposición y capturas reales. La sesión autorizada permitió observar colección, catálogo, hoja de episodios, calendario y una recomendación marcada como IA con explicación/referencias. No se alteraron notas/listas para fabricar evidencia; no se acredita el recorrido completo de escritura entre dos cuentas ni recepción física.
+- **Responsabilidades:** Iván dirigió el alcance, corrigió la experiencia y autorizó integraciones. Claude Code trabajó en frontend y Codex en planificación/backend/revisión/QA/publicación. Se trabajó por fases; no se atribuye a un equipo de subagentes autónomos un trabajo que no se ejecutó. Herramientas MCP del entorno apoyaron la revisión; Gemini del producto usa HTTPS desde backend.
+- **Publicación real:** Iván pidió aceptar/publicar el PR #89. Se integró con sus tres checks correctos y se aplicó la única migración pendiente de portadas. Main 44819b1 aprobó 130 unitarias, 333 SQL y 134 E2E; se publicó en astra-entrega y el smoke público HTTPS/PWA/offline pasó. Los proveedores de CI son controlados y se distinguen de la observación alojada.
+- **Problema material corregido en documentación:** #81 tenía conflictos con main y aún excluía episodios, push, inglés y portadas implementados después. Se conserva el historial de ambos lados y se actualizan contratos, cachés, RLS/Storage, recuperación, modelo, diagramas y límites. Trece migraciones y tres funciones activas contrastadas sin leer secretos ni datos personales. La revisión no revalida programación/recepción push ni instalación física.
+- **Autorización:** esta petición actualiza el PR existente; no se inventa una aprobación de su integración ni se cierra #56 antes de integrar la documentación.
+
+- **Validación documental final:** tras conciliar main e2aa721, lint/tipos y 133 unitarias locales correctos; 100 enlaces, cinco ejemplos JSON, 21 comandos npm y tres diagramas Mermaid renderizados a SVG estático comprobados, con revisión visual. CI publicado 44819b1 mantiene sus conteos históricos 130/333/134. No se ejecutó otra regresión alojada privada para documentar estos cambios.
 ### 2026-12-16 · AST-058 · Imágenes rápidas, ficha de PC y anime con temporadas
 
 - **Petición humana real:** Iván notó que las fotos de portada y perfil tardaban, pidió cargar las imágenes como Astra original, recuperar la ficha de PC del original y que series de anime como Black Clover salieran en una ficha con temporadas y episodios. Precisó que el anime se busca primero en TMDB y, si no está, en AniList.
@@ -313,3 +347,13 @@ El CI de `ce3220c` pasó código, SQL y concurrencia, pero detectó una interfer
 
 - **Corrección de validación:** el primer CI aprobó 142 unitarias, 340 SQL y 132 E2E; fallaron dos casos porque el proveedor simulado devolvía AniList bajo una petición TMDB/anime. El fixture ahora respeta proveedor y verifica la búsqueda de reserva. Los dos casos pasan localmente en móvil/escritorio (2/2). No cambia el runtime. La limpieza de QA se limita a cuentas de su ejecución.
 - **Bloqueo de integración:** la revisión automática rechazó fusionar #90 por CI fallido y ausencia de autorización explícita para esa fusión. No se ejecutó la fusión ni se publica por una vía alternativa. La corrección se sube a la rama para nueva comprobación y revisión de Iván.
+
+### 2026-12-16 · AST-056 · Actualización y autorización de integración documental
+
+- **Petición humana real:** Iván pidió «actualiza la documentación con estos últimos cambios e integra el PR #81 para cerrar el issue #56» y preguntó si la documentación debe estar en GitHub. La consigna requiere los entregables documentales y el repositorio; conservarlos versionados juntos es la forma de entrega elegida, sin inventar la exigencia de un informe Word/PDF.
+- **Resultado:** conciliación de main b70448d en la rama existente de #81, conservando ambos historiales. Documentación de anime TMDB con reserva AniList acotada, identidades existentes, compresión/pósters, firmas privadas de 24 horas, ficha de escritorio y foco; actualización de contratos, modelo, diagramas y operación. Catorce migraciones, catalog v9/recommendations v3 y notifications v1 contrastados por metadatos sin leer secretos.
+- **Evidencia actual:** b70448d está publicado; su CI completo aprobó 142 unitarias, 340 SQL y 134 E2E. El smoke público del 16, 16:22 Panamá, verificó SHA, HTTPS, PWA y shell offline. La primera comprobación detectó que el dominio acababa de pasar de 4bf3c82 a b70448d; se repitió con el SHA realmente publicado. No se modificaron datos de Iván ni se ejecutaron subagentes.
+- **Contexto de integración anterior:** tras el bloqueo automático de #90, Iván autorizó expresamente fusionar/publicar sin esperar otro CI completo; se publicó con la validación combinada documentada. La referencia actual cuenta con CI completo correcto. Este registro conserva el bloqueo original como un hito histórico, no como el estado vigente.
+- **Límites:** no se presenta la prueba con proveedores controlados como búsqueda real de anime alojada, entregabilidad externa, recepción push ni instalación física. La autorización de integración de #81 sí consta en la petición actual; el resultado de fusión y cierre se comprueba en GitHub.
+
+- **Validación documental actual:** lint/tipos y 142 unitarias locales correctos; 103 enlaces relativos en 24 documentos, cinco ejemplos JSON, 21 comandos npm y tres Mermaid/SVG estáticos comprobados; revisión visual y diff sin espacios defectuosos.
