@@ -23,7 +23,7 @@ test.beforeEach(async () => {
   const ids = fixtures.map(value => value.registration.id);
   for (const table of ["ratings", "collection_states", "favorites", "list_items"]) expect((await admin.from(table).delete().in("title_id", ids)).error).toBeNull();
   for (const name of ["Películas QA reales%", "Selección de borrador%", "Picker %", "Acceso compartido%", "Portada QA%"])
-    expect((await admin.from("lists").delete().like("name", name)).error).toBeNull();
+    expect((await admin.from("lists").delete().like("name", name).in("owner_id", ids)).error).toBeNull();
 });
 test.afterAll(async () => { for (const value of fixtures) expect((await admin.from("titles").delete().eq("id", value.registration.id)).error).toBeNull(); });
 async function login(page: Page, account = "A") {
@@ -33,11 +33,14 @@ async function login(page: Page, account = "A") {
   await expect(page.getByRole("heading", { name: "Aún no has puntuado nada", exact: true })).toBeVisible();
 }
 async function catalog(page: Page) {
+  const calls: { provider: string; mediaType: string; action: string }[] = [];
   await page.route(url => url.pathname === "/functions/v1/catalog", async route => {
     const request = route.request().postDataJSON();
-    const match = fixtures.find(value => value.item.mediaType === request.mediaType && value.item.externalId === request.id);
-    await route.fulfill({ json: { data: request.action === "schedule" ? schedule(request.mediaType, request.id) : request.action === "detail" ? { action: "detail", ...match } : { action: request.action, items: fixtures.filter(value => value.item.mediaType === request.mediaType).map(value => value.item), page: request.page, hasNextPage: false }, meta: { provider: request.provider, language: request.language, cache: "miss", expiresAt: "2026-12-05T00:00:00Z" } } });
+    calls.push(request);
+    const match = fixtures.find(value => value.item.provider === request.provider && value.item.mediaType === request.mediaType && value.item.externalId === request.id);
+    await route.fulfill({ json: { data: request.action === "schedule" ? schedule(request.mediaType, request.id) : request.action === "detail" ? { action: "detail", ...match } : { action: request.action, items: fixtures.filter(value => value.item.provider === request.provider && value.item.mediaType === request.mediaType).map(value => value.item), page: request.page, hasNextPage: false }, meta: { provider: request.provider, language: request.language, cache: "miss", expiresAt: "2026-12-05T00:00:00Z" } } });
   });
+  return calls;
 }
 // Horarios simulados del proxy: la serie tiene episodio próximo, el resto no publica fechas.
 function schedule(mediaType: string, id: string) {
@@ -152,7 +155,7 @@ test("movie rating, Favorite, watchlist and real lists survive reload; removal u
   await page.screenshot({ path: test.info().outputPath("personal-empty.png"), fullPage: true });
 });
 test("TV seasons average only saved notes; anime uses its real entry without a fabricated number", async ({ page }) => {
-  await catalog(page); await login(page); await open(page, 1);
+  const calls = await catalog(page); await login(page); await open(page, 1);
   await rate(page, "Temporada 1", 3.5); await expect(average(page)).toHaveText("3,5");
   await rate(page, "Temporada 2", 5); await expect(average(page)).toHaveText("4,3");
   const watching = page.getByRole("button", { name: "Viendo", exact: true });
@@ -162,6 +165,8 @@ test("TV seasons average only saved notes; anime uses its real entry without a f
   await rate(page, "Temporada 2", 5);
   await expect(average(page)).toHaveText("3,5");
   await close(page); await open(page, 2);
+  expect(calls.some(call => call.action === "search" && call.mediaType === "anime" && call.provider === "tmdb")).toBe(true);
+  expect(calls.some(call => call.action === "search" && call.mediaType === "anime" && call.provider === "anilist")).toBe(true);
   await ratings(page);
   await expect(detail(page).getByText(/Valoras esta entrega tal como aparece en AniList/)).toBeVisible();
   await expect(detail(page).getByText(/Temporada [0-9]/)).toHaveCount(0);

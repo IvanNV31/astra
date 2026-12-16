@@ -51,7 +51,7 @@ export function createRecommendationHandler(options: { backend: RecommendationBa
       // One opinion per title. Bound prompt size; keep ALL rated identities for exclusion.
       const preferences = [...history].sort((a, b) => b.score - a.score || titleKey(a.title).localeCompare(titleKey(b.title))).slice(0, 40);
       const kinds = [...new Set(preferences.map(row => row.title.mediaType))];
-      const results = await Promise.all(kinds.map(mediaType => backend.discover({ action: "discover", provider: mediaType === "anime" ? "anilist" : "tmdb", mediaType, language: "es-ES", page }, token)));
+      const results = await Promise.all(kinds.map(mediaType => backend.discover({ action: "discover", provider: "tmdb", mediaType, language: "es-ES", page }, token)));
       const excluded = new Set(history.map(row => titleKey(row.title)));
       const candidates = [...new Map(results.flat().filter(item => !excluded.has(titleKey(item))).map(item => [titleKey(item), item])).values()]
         .sort((a, b) => affinity(b, preferences) - affinity(a, preferences) || titleKey(a).localeCompare(titleKey(b))).slice(0, 24);

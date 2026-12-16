@@ -89,7 +89,9 @@ function tmdbAnimated(item: ObjectValue): boolean {
   return (Array.isArray(item.genre_ids) && item.genre_ids.includes(TMDB_ANIMATION))
     || (Array.isArray(item.genres) && item.genres.some(genre => object(genre).id === TMDB_ANIMATION));
 }
-function routesToAniList(item: ObjectValue): boolean {
+// AST-058: como Astra original, el anime es una serie TMDB (temporadas y episodios en una
+// sola ficha). Estos indicadores de origen separan el anime de la animación occidental.
+function isAnime(item: ObjectValue): boolean {
   const countries = Array.isArray(item.origin_country) ? item.origin_country : [];
   return tmdbAnimated(item) && (item.original_language === "ja" || countries.includes("JP")
     || (item.original_language === "ko" && countries.includes("KR"))
@@ -99,7 +101,7 @@ function routesToAniList(item: ObjectValue): boolean {
 function tmdbTitle(value: unknown, request: CatalogRequest): CatalogTitle {
   const item = object(value);
   const externalId = id(item.id);
-  const series = request.mediaType === "series";
+  const series = request.mediaType !== "movie";
   const name = text(series ? item.name : item.title);
   if (!name || item.adult === true) throw unavailable();
   const releaseDate = date(series ? item.first_air_date : item.release_date);
@@ -255,15 +257,22 @@ export async function fetchCatalog(request: CatalogRequest, options: { fetcher?:
   if (request.action === "schedule") return fetchSchedule(request, { fetcher, tmdbKey: options.tmdbKey, timeoutMs, now: (options.now ?? Date.now)() });
   if (request.provider === "tmdb") {
     if (!options.tmdbKey) throw new CatalogError(503, "provider_not_configured", "El catálogo de películas y series aún no está configurado.");
-    const media = request.mediaType === "series" ? "tv" : "movie";
+    const media = request.mediaType === "movie" ? "movie" : "tv";
+    const anime = request.mediaType === "anime";
     const path = request.action === "detail" ? `${media}/${request.id}`
-      : request.action === "search" ? `search/${media}` : `${media}/popular`;
+      : request.action === "search" ? `search/${media}` : anime ? "discover/tv" : `${media}/popular`;
     const url = new URL(`https://api.themoviedb.org/3/${path}`);
     url.searchParams.set("api_key", options.tmdbKey);
     url.searchParams.set("language", request.language);
     if (request.action !== "detail") url.searchParams.set("page", String(request.page));
     if (request.action === "search") {
       url.searchParams.set("query", request.query);
+      url.searchParams.set("include_adult", "false");
+    }
+    if (anime && request.action === "discover") {
+      url.searchParams.set("with_genres", String(TMDB_ANIMATION));
+      url.searchParams.set("with_original_language", "ja");
+      url.searchParams.set("sort_by", "popularity.desc");
       url.searchParams.set("include_adult", "false");
     }
     const body = object(await providerJson(fetcher, url, { headers: { accept: "application/json" } }, timeoutMs));
@@ -276,7 +285,8 @@ export async function fetchCatalog(request: CatalogRequest, options: { fetcher?:
     if (body.page !== request.page || count(body.total_pages) === null) throw unavailable();
     const items = array(body.results).filter(value => {
       const item = object(value);
-      return item.adult !== true && !routesToAniList(item);
+      // Series excluye el anime y Animes solo lo conserva; las películas de anime siguen en Películas.
+      return item.adult !== true && (request.mediaType === "movie" || isAnime(item) === anime);
     }).map(value => tmdbTitle(value, request));
     return { action: request.action, items,
       page: request.page, hasNextPage: request.page < Math.min(Number(body.total_pages), 500) };

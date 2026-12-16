@@ -25,7 +25,7 @@ export function parseCatalogRequest(value: unknown): CatalogRequest {
   const body = value as Record<string, unknown>;
   const { provider, mediaType, action } = body;
   const language = body.language ?? "es-ES";
-  if (!((provider === "tmdb" && (mediaType === "movie" || mediaType === "series")) || (provider === "anilist" && mediaType === "anime"))) invalid();
+  if (!((provider === "tmdb" && (mediaType === "movie" || mediaType === "series" || mediaType === "anime")) || (provider === "anilist" && mediaType === "anime"))) invalid();
   if (language !== "es-ES" && language !== "en-US") invalid();
   const allowed = ["provider", "mediaType", "action", "language"];
   if (action === "search") allowed.push("query", "page");
@@ -45,7 +45,7 @@ export function parseCatalogRequest(value: unknown): CatalogRequest {
     return { action, provider, mediaType, language, query, page: Number(page) };
   }
   if (action === "season") {
-    if (provider !== "tmdb" || mediaType !== "series" || typeof body.id !== "string" || !/^[1-9][0-9]{0,9}$/.test(body.id)
+    if (provider !== "tmdb" || (mediaType !== "series" && mediaType !== "anime") || typeof body.id !== "string" || !/^[1-9][0-9]{0,9}$/.test(body.id)
       || Number(body.id) > 2147483647 || !Number.isInteger(body.season) || Number(body.season) < 0 || Number(body.season) > 1000) invalid();
     return { action, provider, mediaType, language, id: body.id, season: Number(body.season) };
   }

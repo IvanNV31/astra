@@ -12,6 +12,7 @@ import { StarRow } from "./star-row";
 import { useT } from "./i18n";
 import { RatingCard, SeriesRatingsPanel } from "./series-ratings";
 import { RatingSheet } from "./rating-sheet";
+import { posterSize } from "@/lib/poster-size";
 
 // Ficha a pantalla completa: barra superior, fondo, identidad,
 // estado de visionado, panel de puntuación, historia y barra inferior en móvil.
@@ -140,7 +141,7 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
     [t("Tipo"), t(TYPE_LABEL[title.mediaType])],
     [t("Estreno"), released],
     [t("Duración"), title.mediaType === "movie" && title.runtimeMinutes ? `${title.runtimeMinutes} min` : null],
-    [t("Temporadas"), series && title.mediaType === "series" && title.seasonCount ? String(title.seasonCount) : null],
+    [t("Temporadas"), series && title.provider === "tmdb" && title.seasonCount ? String(title.seasonCount) : null],
     [t("Episodios"), series && title.episodeCount ? String(title.episodeCount) : null],
     [t("Título original"), title.originalName && title.originalName !== title.name ? title.originalName : null],
   ] as const).filter((row): row is readonly [string, string] => !!row[1]);
@@ -206,7 +207,7 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
     </div>
     <div className="astra-detail-backdrop">
       {/* eslint-disable @next/next/no-img-element */}
-      {title.posterUrl && <img src={title.posterUrl} alt="" className="astra-detail-backdrop-fallback" />}
+      {title.posterUrl && <img src={posterSize(title.posterUrl, "w185")} alt="" className="astra-detail-backdrop-fallback" decoding="async" />}
       {title.backdropUrl && <img src={title.backdropUrl} alt="" className="astra-detail-backdrop-image" fetchPriority="high" />}
       {/* eslint-enable @next/next/no-img-element */}
       <div className="astra-detail-shade" />
@@ -233,6 +234,18 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
         <button type="button" className="astra-pressable astra-detail-retry" onClick={retry}>{t("Reintentar título")}</button>
       </div> : <>
         {series && <div className="astra-detail-actions">
+          <div className="astra-detail-status" data-calendar={false}>
+            <div className="astra-detail-segment" role="group" aria-label={t("Estado de visionado")}>
+              <button type="button" className="astra-detail-action astra-pressable" aria-pressed={following} disabled={disabled} onClick={toggleFollowing}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{EYE}</svg>
+                <span>{t("Viendo")}</span>
+              </button>
+              <button type="button" className="astra-detail-action astra-pressable" aria-pressed={rated} disabled={!id} onClick={focusRating}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                <span>{t("Visto")}</span>
+              </button>
+            </div>
+          </div>
           <div className="astra-watchstate" data-state={watchState}>
             <div className="astra-watchstate-track" role="group" aria-label={t("Estado de visionado (móvil)")}>
               <span className="astra-watchstate-thumb" aria-hidden="true" />
@@ -252,6 +265,11 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
 
         <div className="astra-detail-columns">
           <div className="astra-detail-primary">
+            {/* Como en Astra original: tu valoración (y temporadas) encabeza la columna principal en PC.
+                En móvil vive en la barra inferior y su hoja. */}
+            <div className="astra-detail-ratings" ref={ratingRef}>
+              {!rateOpen && ratingPanels}
+            </div>
 
             <section className="astra-detail-story">
               <h2>{t("La historia")}</h2>
@@ -261,33 +279,18 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
               {!storyLoading && <Synopsis key={title.overview || "empty"} text={title.overview || t("Sin sinopsis disponible.")} />}
               {title.genres.length > 0 && <ul className="astra-detail-genres" aria-label={t("Géneros")}>{title.genres.map(genre => <li key={genre}>{genreLabel(lang, genre)}</li>)}</ul>}
             </section>
-            {facts.length > 0 && <section className="astra-detail-facts" aria-labelledby="astra-detail-facts-heading">
+          </div>
+          {/* Solo en PC: datos del título en la columna lateral fija. */}
+          {facts.length > 0 && <aside className="astra-detail-secondary astra-detail-aside" aria-label={t("Datos")}>
+            <section className="astra-detail-facts" aria-labelledby="astra-detail-facts-heading">
               <h2 id="astra-detail-facts-heading">{t("Datos")}</h2>
               <dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
               <a className="astra-detail-source" href={title.sourceUrl} target="_blank" rel="noreferrer noopener">
                 {t("Ver en {source}", { source: title.provider === "anilist" ? "AniList" : "TMDB" })}
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
               </a>
-            </section>}
-          </div>
-          {/* Solo en PC: estado y valoración en una columna lateral fija. En móvil viven en la barra inferior y su hoja. */}
-          <aside className="astra-detail-secondary astra-detail-aside" aria-label={t("Tu valoración")}>
-            {series && <div className="astra-detail-status" data-calendar={false}>
-              <div className="astra-detail-segment" role="group" aria-label={t("Estado de visionado")}>
-                <button type="button" className="astra-detail-action astra-pressable" aria-pressed={following} disabled={disabled} onClick={toggleFollowing}>
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{EYE}</svg>
-                  <span>{t("Viendo")}</span>
-                </button>
-                <button type="button" className="astra-detail-action astra-pressable" aria-pressed={rated} disabled={!id} onClick={focusRating}>
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-                  <span>{t("Visto")}</span>
-                </button>
-              </div>
-            </div>}
-            <div className="astra-detail-ratings" ref={ratingRef}>
-              {!rateOpen && ratingPanels}
-            </div>
-          </aside>
+            </section>
+          </aside>}
         </div>
       </>}
     </div>
