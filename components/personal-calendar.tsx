@@ -53,7 +53,7 @@ export function PersonalCalendar({ navigate }: { navigate: (view: string) => voi
 
   const renderEntry = ({ key, title, event, time }: AgendaEntry<PersonalTitle>) => <article className={`ac-entry${title.mediaType === "movie" ? " is-movie" : ""}`} key={key}>
     <button type="button" className="ac-entry-open" onClick={() => setOpened(title)} aria-label={`${t("Ver ficha de {name}", { name: title.name })} · ${eventLabel(event, title.mediaType, t)}`}>
-      <span className="ac-poster" aria-hidden="true"><PosterFill url={title.posterUrl} title={title.name} /></span>
+      <span className="ac-poster" aria-hidden="true"><PosterFill url={title.posterUrl} title={title.name} size="w185" /></span>
       <span className="ac-entry-copy">
         <span className="ac-entry-meta"><span className="ac-episode-tag">{eventLabel(event, title.mediaType, t)}</span><span>{t(kindLabel(title))}</span>{time && <time dateTime={event.airingAt ?? undefined}>{time}</time>}</span>
         <strong>{title.name}</strong>
