@@ -105,3 +105,14 @@ dialog .astra-notice-toast { bottom: 24px; }
 :root[data-astra-reduce-motion="true"] .astra-notify-screen { animation: none; }
 /* Campana como la del original: botón redondo con contador. */
 .astra-bell-dot { top: -3px; right: -3px; min-width: 19px; height: 19px; padding: 0 5px; border: 2px solid var(--bg); font-size: 9.5px; line-height: 15px; }
+/* AST-058: la campana del riel solo existe en PC. */
+@media (max-width: 1023px) { .astra-nav-bell { display: none; } }
+/* En PC las notificaciones se abren como panel lateral derecho, sin tapar toda la app. */
+@media (min-width: 1024px) {
+  .astra-notify-screen { inset: 0 0 0 auto; width: min(460px, 100vw); border-left: 1px solid var(--border); box-shadow: -24px 0 60px #170f1b2e; animation: astra-notify-panel-in .2s ease-out; }
+  .astra-notify-screen::backdrop { background: #170f1b52; }
+  .astra-notify-content { width: 100%; }
+}
+@keyframes astra-notify-panel-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .astra-notify-screen { animation: none !important; } }
+:root[data-astra-reduce-motion="true"] .astra-notify-screen { animation: none !important; }

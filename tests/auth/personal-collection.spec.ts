@@ -111,6 +111,14 @@ async function expectSort(page: Page, label: string) {
   else await expect(page.getByRole("button", { name: `Ordenar por: ${label}`, exact: true })).toBeVisible();
 }
 
+// AST-058: quitar un título de una lista pide confirmación.
+async function confirmRemoval(page: Page) {
+  const dialog = page.getByRole("dialog", { name: "¿Quitar de la lista?", exact: true });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Quitar", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+}
+
 test("movie rating, Favorite, watchlist and real lists survive reload; removal updates collection", async ({ page }) => {
   const listName = `Películas QA reales ${test.info().project.name}`;
   await catalog(page); await login(page);
@@ -268,6 +276,7 @@ test("Por ver and Favoritas persist after reload, update cards and stay private"
   const heart = page.getByRole("button", { name: "Quitar de Favoritas: Árbol de prueba", exact: true });
   await expect(heart).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Quitar de la lista: Árbol de prueba", exact: true }).click();
+  await confirmRemoval(page);
   await expect(page.getByRole("heading", { name: "Tu lista está vacía" })).toBeVisible();
   await logout(page);
   await login(page, "B"); await navigate(page, "Favoritas");
@@ -301,6 +310,7 @@ test("Viendo and calendar share real following independently of Por ver and rati
   await page.screenshot({ path: test.info().outputPath("calendario-seguimiento.png"), fullPage: true });
   await page.getByRole("button", { name: /^Viendo ahora/ }).click();
   await page.getByRole("button", { name: "Quitar de la lista: Serie de prueba", exact: true }).click();
+  await confirmRemoval(page);
   await expect(page.getByRole("heading", { name: "No tienes nada en progreso" })).toBeVisible();
   await page.getByRole("button", { name: "Ver calendario", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Tu calendario está vacío" })).toBeVisible();
@@ -454,7 +464,14 @@ test("list draft selection and adding/removing titles preserve personal ratings"
   await expect(page.getByRole("button", { name: "Añadir títulos", exact: true })).toBeFocused();
   await tile(page, "Árbol de prueba").click();
   await rate(page, "Mi puntuación", 4.5); await close(page);
-  await page.getByRole("button", { name: "Quitar de la lista: Árbol de prueba", exact: true }).click();
+  const removeTree = page.getByRole("button", { name: "Quitar de la lista: Árbol de prueba", exact: true });
+  await removeTree.click();
+  // Cancelar no quita nada y devuelve el foco a la X.
+  await page.getByRole("dialog", { name: "¿Quitar de la lista?", exact: true }).getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(tile(page, "Árbol de prueba")).toHaveCount(1);
+  await expect(removeTree).toBeFocused();
+  await removeTree.click();
+  await confirmRemoval(page);
   await expect(tile(page, "Árbol de prueba")).toHaveCount(0);
   const score = await admin.from("ratings").select("score").eq("user_id", process.env.ASTRA_AUTH_A_ID!).eq("title_id", fixtures[0].registration.id);
   expect(score.data).toEqual([{ score: 4.5 }]);

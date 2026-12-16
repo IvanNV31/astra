@@ -50,6 +50,16 @@
   }
   .astra-tab-bar .astra-nav-label { display: none !important; }
   .astra-tab-bar .astra-nav-button:last-child { margin-top: auto; }
+  /* Campana en el riel, justo encima del perfil, con el mismo tamaño que los botones. */
+  .astra-nav-bell { display: grid; place-items: center; margin-top: auto; }
+  .astra-nav-bell ~ .astra-nav-button:last-child { margin-top: 0; }
+  .astra-nav-bell .astra-bell { width: 50px; height: 50px; border: 0; border-radius: 16px; background: transparent; color: var(--muted); box-shadow: none; }
+  .astra-nav-bell .astra-bell:hover { background: var(--accent-soft); color: var(--text); }
+  .astra-nav-bell .astra-bell[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent); }
+  .astra-nav-bell .astra-bell svg { width: 22px; height: 22px; }
+  .astra-nav-bell .astra-bell-dot { top: 5px; right: 5px; }
+  /* La cabecera de Inicio solo llevaba la campana: en PC sobra la franja vacía. */
+  .astra-home-header { display: none !important; }
 
   /* Con "mostrar etiquetas" activado, el nombre va bajo el ícono. */
   .astra-tab-bar[data-all-labels="true"] .astra-nav-button {
@@ -273,6 +283,10 @@
   }
   .astra-detail-source:hover { text-decoration: underline; text-underline-offset: 3px; }
   .astra-detail-related-row { grid-auto-columns: 136px; gap: 14px; }
+  /* En PC el reparto se reparte en filas en lugar de desplazarse de lado. */
+  .astra-detail-credits { margin-top: 44px; }
+  .astra-credit-row { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 22px 16px; overflow: visible; }
+  .astra-credit-photo { width: 96px; height: 96px; }
   /* Temporadas como lista: una fila por temporada (nombre, estrellas y botón en línea); la
      abierta despliega debajo sus episodios repartidos en columnas. */
   .astra-detail-seasons { display: grid; grid-template-columns: minmax(0, 1fr); }

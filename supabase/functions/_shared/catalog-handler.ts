@@ -54,7 +54,7 @@ export function parseCatalogRequest(value: unknown): CatalogRequest {
 }
 export function catalogCacheKey(request: CatalogRequest): string {
   // Namespace and version prevent movie/TV/GraphQL collisions. Language is a separate PK column.
-  if (request.action === "detail") return `v2:detail:${request.mediaType}:${request.id}`;
+  if (request.action === "detail") return `v3:detail:${request.mediaType}:${request.id}`; // v3: incluye reparto y equipo.
   if (request.action === "schedule") return `v1:schedule:${request.mediaType}:${request.id}`;
   if (request.action === "season") return `v1:season:${request.mediaType}:${request.id}:${request.season}`;
   if (request.action === "discover") return `v1:discover:${request.mediaType}:${request.page}`;

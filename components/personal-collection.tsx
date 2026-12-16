@@ -188,6 +188,8 @@ export function PersonalCollection({ view, name, query = "", onQuery, navigate }
   const [selected, setSelected] = useState<PersonalTitle | null>(null);
   const [form, setForm] = useState<"create" | "edit" | "titles" | "access" | null>(null);
   const [idea, setIdea] = useState("");
+  // Quitar un título de una lista pide confirmación antes de guardar el cambio.
+  const [removing, setRemoving] = useState<{ title: PersonalTitle; from: string; remove(): void } | null>(null);
   useEffect(() => {
     const close = () => { setSelected(null); setForm(null); };
     window.addEventListener("popstate", close);
@@ -232,6 +234,14 @@ export function PersonalCollection({ view, name, query = "", onQuery, navigate }
       onSaved={id => { setForm(null); if (form === "create") navigate(`lista/${id}`); }} />}
     {form === "titles" && list && canEdit && <Modal title={t("Añadir títulos a la lista")} onClose={() => setForm(null)} wide><ListTitleSearch listId={list.id} /></Modal>}
     {form === "access" && list && ownsList && <ListAccessDialog listId={list.id} onClose={() => setForm(null)} />}
+    {removing && <Modal title={t("¿Quitar de la lista?")} onClose={() => setRemoving(null)}>
+      <p className="astra-sheet-text">{t("«{title}» saldrá de «{list}». Tus notas y tus otras listas no cambian.", { title: removing.title.name, list: removing.from })}</p>
+      <div className="astra-sheet-actions">
+        <button type="button" className="astra-sheet-secondary astra-pressable" onClick={() => setRemoving(null)}>{t("Cancelar")}</button>
+        <button type="button" className="astra-sheet-primary astra-pressable" disabled={disabled}
+          onClick={() => { const { remove } = removing; setRemoving(null); remove(); }}>{t("Quitar")}</button>
+      </div>
+    </Modal>}
   </>;
   if (view === "inicio") return <section className="personal-collection" aria-label={t("Mi colección")} aria-busy={state.busy}>
     <PersonalFeedback />
@@ -251,7 +261,7 @@ export function PersonalCollection({ view, name, query = "", onQuery, navigate }
       onOpenList={id => navigate(`lista/${id}`)} onOpenSystem={navigate} />}
     {ready && detail && (list ? <ListDetail key={list.id} list={list} state={state} userId={controller.userId} titlesFor={titlesFor}
       score={score} disabled={disabled} onBack={() => navigate("listas")} onEdit={() => setForm("edit")} onOpenTitle={setSelected}
-      onAddTitles={() => setForm("titles")} onShare={() => setForm("access")} onRemoveTitle={title => void controller.listItem(title.id, list.id, false)} />
+      onAddTitles={() => setForm("titles")} onShare={() => setForm("access")} onRemoveTitle={title => setRemoving({ title, from: list.name, remove: () => void controller.listItem(title.id, list.id, false) })} />
       : <EmptyState title={t("Esta lista no está disponible")} text={t("Vuelve a Tus listas para consultar las que puedes abrir.")}
         action={<button type="button" className="astra-pressable astra-back-pill" onClick={() => navigate("listas")}>{t("Volver a tus listas")}</button>} />)}
     {ready && cardScreen && <TitleCardScreen screen={cardScreen} titles={selectPersonalTitles(state, ids, query, kind, sort)} score={score} filtered={!!query || kind !== "all"}
@@ -259,7 +269,8 @@ export function PersonalCollection({ view, name, query = "", onQuery, navigate }
       onReset={() => { setKinds(previous => ({ ...previous, [view]: "all" })); onQuery?.(""); }}
       favorites={favorites} watchlist={watchlist} following={following} disabled={disabled}
       onBack={() => navigate("listas")} onOpen={setSelected} onFavorite={title => void controller.favorite(title.id)}
-      onRemove={title => void controller.collection(title.id, cardScreen === "viendo" ? "is_following" : "in_watchlist", false)}
+      onRemove={title => setRemoving({ title, from: t(cardScreen === "viendo" ? "Viendo ahora" : "Por ver"),
+        remove: () => void controller.collection(title.id, cardScreen === "viendo" ? "is_following" : "in_watchlist", false) })}
       onCalendar={() => navigate("calendario")} />}
     {overlays}
   </section>;

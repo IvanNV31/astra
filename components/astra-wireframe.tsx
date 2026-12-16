@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { CalendarDays, Check, Compass, Home, List, UserRound, X } from "lucide-react";
 import { dispatch, getSnapshot, serverState, subscribe } from "@/lib/demo-store";
 import { type Action } from "@/lib/wireframe-state";
@@ -108,7 +108,7 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
   return <div className="astra astra-safe-shell" data-surface="account" data-theme={state.preferences.theme} data-reduced-motion={state.preferences.reducedMotion}>
     <a href="#main-content" className="skip-link" onClick={e => { e.preventDefault(); mainRef.current?.focus(); }}>{t("Saltar al contenido")}</a>
     {view === "login" ? <SessionPanel name={state.preferences.name} onBack={() => navigate("inicio")} onSignOut={onSignOut} /> : <>
-      {home && <header className="astra-shell-header">
+      {home && <header className="astra-shell-header astra-home-header">
         <BrandStars /><a href="#inicio" className="astra-brand" onClick={e => { e.preventDefault(); navigate("inicio"); }}>
           <span className="astra-brand-tile"><span className="astra-logo-img" aria-hidden="true" /></span>
           <span className="astra-brand-wordmark">Astra</span>
@@ -132,7 +132,7 @@ export default function AstraWireframe({ onSignOut }: { onSignOut: () => void })
             navigate={navigate} onSave={value => update({ type: "preferences", value }, "Configuración guardada")} onSignOut={onSignOut} />}
         </div>
       </main>
-      <AstraTabBar active={navActive} name={state.preferences.name} onChange={navigate} />
+      <AstraTabBar active={navActive} name={state.preferences.name} onChange={navigate} bell={<NotificationBell navigate={navigate} />} />
       <DesktopSidePanel onOpenCalendar={() => navigate("calendario")} />
     </>}
     <PersonalNoticeToast />
@@ -157,18 +157,21 @@ const NAV_ICONS: Record<string, ReactNode> = {
   descubrir: <><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5z" /></>,
   perfil: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="9.5" r="2.6" /><path d="M6.5 18.5a5.5 5.5 0 0 1 11 0" /></>,
 };
-function AstraTabBar({ active, name, onChange }: { active: string; name: string; onChange: (view: string) => void }) {
+function AstraTabBar({ active, name, onChange, bell }: { active: string; name: string; onChange: (view: string) => void; bell: ReactNode }) {
   const { t } = useT();
   const { showTabLabels } = useDevicePreferences();
   return <nav className="astra-tab-bar" data-all-labels={showTabLabels} aria-label={t("Navegación principal")}>
     <span className="astra-nav-brand" aria-hidden="true"><span className="astra-logo-img" style={{ width: 46, height: 46 }} /></span>
-    {NAV.map(({ id, label: source }) => { const label = t(source); return <button key={id} type="button" className="astra-nav-button" title={label}
+    {NAV.map(({ id, label: source }) => { const label = t(source); return <Fragment key={id}>
+      {/* En PC la campana vive en el riel, sobre el perfil; en móvil sigue en la cabecera de Inicio. */}
+      {id === "perfil" && <span className="astra-nav-bell">{bell}</span>}
+      <button type="button" className="astra-nav-button" title={label}
       aria-current={active === id ? "page" : undefined} onClick={() => onChange(id)}>
       <span className="astra-nav-icon">{id === "perfil"
         ? <span className="astra-nav-avatar"><OwnAvatar name={name} className="astra-avatar astra-own-avatar-nav" decorative /></span>
         : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">{NAV_ICONS[id]}</svg>}</span>
       <span className="sr-only">{label}</span><span className="astra-nav-label" aria-hidden="true">{label}</span>
-    </button>; })}
+    </button></Fragment>; })}
   </nav>;
 }
 

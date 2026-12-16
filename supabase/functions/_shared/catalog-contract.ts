@@ -31,7 +31,14 @@ export interface CatalogTitle {
   runtimeMinutes: number | null;
   seasons: { externalId: string; number: number; name: string; episodeCount: number | null }[];
   sourceUrl: string;
+  credits?: CatalogCredits; // Only on detail responses.
 }
+// AST-058: cast and main crew of a title. Anime from AniList lists characters (photo of the
+// character) with their Japanese voice actor as `person`.
+export type CatalogCrewJob = "creator" | "director" | "writer" | "original" | "music" | "photography" | "producer" | "editor" | "design";
+export interface CatalogCastMember { name: string; character: string | null; person: string | null; photoUrl: string | null }
+export interface CatalogCrewMember { name: string; jobs: CatalogCrewJob[]; photoUrl: string | null }
+export interface CatalogCredits { cast: CatalogCastMember[]; crew: CatalogCrewMember[] }
 export interface CatalogRegistration {
   id: string;
   ratingMode: "title" | "season";

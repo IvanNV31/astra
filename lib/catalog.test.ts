@@ -369,3 +369,43 @@ test("public catalog answers survive a reload on this device and sign-out forget
     assert.equal(data.has("astra-catalog-cache-v1"), false);
   } finally { Reflect.deleteProperty(globalThis, "localStorage"); }
 });
+
+test("AST-058: la ficha trae reparto y equipo con foto de TMDB y personajes con seiyū de AniList", async () => {
+  let asked = "";
+  const credits = { cast: [{ name: "Natalya Bondarchuk", character: "Hari", profile_path: "/hari.jpg" }, { name: "", character: "x" }],
+    crew: [{ name: "Andrei Tarkovsky", job: "Director", profile_path: "/at.jpg" }, { name: "Andrei Tarkovsky", job: "Screenplay", profile_path: "/at.jpg" },
+      { name: "Eduard Artemyev", job: "Original Music Composer", profile_path: null }, { name: "Grip", job: "Key Grip", profile_path: null }] };
+  const result = await fetchCatalog({ action: "detail", provider: "tmdb", mediaType: "movie", id: "593", language: "es-ES" }, { tmdbKey: "k",
+    fetcher: async input => { asked = String(input); return Response.json({ ...movie, credits }); } });
+  assert.equal(new URL(asked).searchParams.get("append_to_response"), "credits");
+  assert.ok(result.action === "detail");
+  if (result.action !== "detail") return;
+  assert.deepEqual(result.item.credits?.cast, [{ name: "Natalya Bondarchuk", character: "Hari", person: null, photoUrl: "https://image.tmdb.org/t/p/w185/hari.jpg" }]);
+  assert.deepEqual(result.item.credits?.crew, [
+    { name: "Andrei Tarkovsky", jobs: ["director", "writer"], photoUrl: "https://image.tmdb.org/t/p/w185/at.jpg" },
+    { name: "Eduard Artemyev", jobs: ["music"], photoUrl: null }]);
+
+  const series = await fetchCatalog({ action: "detail", provider: "tmdb", mediaType: "anime", id: "73223", language: "es-ES" }, { tmdbKey: "k",
+    fetcher: async input => { asked = String(input); return Response.json({ id: 73223, name: "Black Clover", seasons: [],
+      created_by: [{ name: "Yūki Tabata", profile_path: "/yt.jpg" }],
+      aggregate_credits: { cast: [{ name: "Gakuto Kajiwara", roles: [{ character: "Asta" }], profile_path: "/gk.jpg" }],
+        crew: [{ name: "Tatsuya Yoshihara", jobs: [{ job: "Director" }], profile_path: null }] } }); } });
+  assert.equal(new URL(asked).searchParams.get("append_to_response"), "aggregate_credits");
+  assert.ok(series.action === "detail");
+  if (series.action !== "detail") return;
+  assert.equal(series.item.credits?.cast[0].character, "Asta");
+  assert.deepEqual(series.item.credits?.crew.map(person => [person.name, person.jobs]), [["Yūki Tabata", ["creator"]], ["Tatsuya Yoshihara", ["director"]]]);
+
+  const photo = "https://s4.anilist.co/file/anilistcdn/character/medium/1.png";
+  const media = { ...anime, characters: { edges: [{ role: "MAIN", node: { name: { full: "Spike Spiegel" }, image: { medium: photo } }, voiceActors: [{ name: { full: "Kōichi Yamadera" } }] },
+    { role: "MAIN", node: { name: { full: "Faye" }, image: { medium: "https://evil.example/x.png" } }, voiceActors: [] }] },
+    staff: { edges: [{ role: "Director", node: { name: { full: "Shinichirō Watanabe" }, image: { medium: null } } }, { role: "Music (OP)", node: { name: { full: "Yoko Kanno" }, image: { medium: null } } },
+      { role: "In-Between Animation", node: { name: { full: "Nadie" }, image: { medium: null } } }] } };
+  const anilist = await fetchCatalog({ action: "detail", provider: "anilist", mediaType: "anime", id: "1", language: "es-ES" }, { fetcher: async () => Response.json({ data: { Media: media } }) });
+  assert.ok(anilist.action === "detail");
+  if (anilist.action !== "detail") return;
+  assert.deepEqual(anilist.item.credits?.cast, [
+    { name: "Spike Spiegel", character: null, person: "Kōichi Yamadera", photoUrl: photo },
+    { name: "Faye", character: null, person: null, photoUrl: null }]);
+  assert.deepEqual(anilist.item.credits?.crew.map(person => [person.name, person.jobs]), [["Shinichirō Watanabe", ["director"]], ["Yoko Kanno", ["music"]]]);
+});

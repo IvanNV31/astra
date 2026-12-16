@@ -104,6 +104,8 @@ function NotificationScreen({ onClose, onNavigate, releases, pending }: { onClos
 
   return <dialog ref={dialog} className="astra-notify-screen" aria-labelledby="notifications-title"
     onCancel={event => { event.preventDefault(); closeRef.current(); }}
+    // En PC es un panel lateral: un clic fuera (en el fondo) lo cierra.
+    onClick={event => { if (event.target === event.currentTarget) closeRef.current(); }}
     onKeyDown={event => {
       if (event.key !== "Tab") return;
       const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("button,a[href],input,select,textarea,[tabindex]"))

@@ -1,4 +1,4 @@
-import type { CatalogData, CatalogRequest, CatalogScheduleEvent, CatalogTitle } from "./catalog-contract.ts";
+import type { CatalogCastMember, CatalogCredits, CatalogCrewJob, CatalogCrewMember, CatalogData, CatalogRequest, CatalogScheduleEvent, CatalogTitle } from "./catalog-contract.ts";
 
 export class CatalogError extends Error {
   status: number;
@@ -98,6 +98,86 @@ function isAnime(item: ObjectValue): boolean {
     || (item.original_language === "zh" && countries.includes("CN")));
 }
 
+// Los créditos son opcionales: si faltan o vienen mal formados, la ficha carga sin ellos.
+function loose(value: unknown): ObjectValue {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as ObjectValue : {};
+}
+function list(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+// AST-058: reparto y equipo principal. Se limita la cantidad para que la ficha cargue rápido.
+const CAST_LIMIT = 24;
+const CREW_LIMIT = 12;
+const CREW_ORDER: CatalogCrewJob[] = ["creator", "original", "director", "writer", "music", "photography", "design", "producer", "editor"];
+const TMDB_JOBS: Record<string, CatalogCrewJob> = {
+  Director: "director", Screenplay: "writer", Writer: "writer", "Series Composition": "writer", Novel: "original", Story: "original",
+  "Original Music Composer": "music", Music: "music", "Director of Photography": "photography", Producer: "producer", "Executive Producer": "producer", Editor: "editor",
+};
+function crewList(entries: { name: string; job: CatalogCrewJob; photoUrl: string | null }[]): CatalogCrewMember[] {
+  const people = new Map<string, CatalogCrewMember>();
+  for (const entry of entries) {
+    const person = people.get(entry.name) ?? { name: entry.name, jobs: [], photoUrl: entry.photoUrl };
+    if (!person.jobs.includes(entry.job)) person.jobs.push(entry.job);
+    person.photoUrl ??= entry.photoUrl;
+    people.set(entry.name, person);
+  }
+  const rank = (person: CatalogCrewMember) => Math.min(...person.jobs.map(job => CREW_ORDER.indexOf(job)));
+  // Por puesto; con muchos productores solo quedan los primeros para no tapar al resto.
+  const sorted = [...people.values()].map(person => ({ ...person, jobs: [...person.jobs].sort((a, b) => CREW_ORDER.indexOf(a) - CREW_ORDER.indexOf(b)) }))
+    .sort((a, b) => rank(a) - rank(b));
+  let producers = 0;
+  return sorted.filter(person => person.jobs[0] !== "producer" || ++producers <= 3).slice(0, CREW_LIMIT);
+}
+function tmdbCredits(item: ObjectValue, series: boolean): CatalogCredits {
+  const source = loose(series ? item.aggregate_credits : item.credits);
+  const cast: CatalogCastMember[] = list(source.cast).flatMap(value => {
+    const member = loose(value);
+    const name = text(member.name);
+    if (!name) return [];
+    const roles = list(member.roles).map(role => loose(role));
+    const character = series ? text(roles[0]?.character) : text(member.character);
+    return [{ name, character, person: null, photoUrl: image(member.profile_path, "tmdb", "w185") }];
+  }).slice(0, CAST_LIMIT);
+  const entries: { name: string; job: CatalogCrewJob; photoUrl: string | null }[] = [];
+  for (const value of list(item.created_by)) {
+    const creator = loose(value); const name = text(creator.name);
+    if (name) entries.push({ name, job: "creator", photoUrl: image(creator.profile_path, "tmdb", "w185") });
+  }
+  for (const value of list(source.crew)) {
+    const member = loose(value); const name = text(member.name);
+    const jobs = series ? list(member.jobs).map(job => text(loose(job).job)) : [text(member.job)];
+    for (const job of jobs) {
+      const mapped = job ? TMDB_JOBS[job] : undefined;
+      if (name && mapped) entries.push({ name, job: mapped, photoUrl: image(member.profile_path, "tmdb", "w185") });
+    }
+  }
+  return { cast, crew: crewList(entries) };
+}
+function anilistJob(role: string): CatalogCrewJob | null {
+  const value = role.replace(/\s*\(.*\)\s*$/, "").trim();
+  if (value === "Director") return "director";
+  if (value === "Original Creator" || value === "Original Story" || value === "Original Work") return "original";
+  if (value === "Series Composition" || value === "Script" || value === "Screenplay") return "writer";
+  if (value === "Music") return "music";
+  if (value === "Character Design") return "design";
+  if (value === "Director of Photography") return "photography";
+  return null;
+}
+function anilistCredits(item: ObjectValue): CatalogCredits {
+  const cast: CatalogCastMember[] = list(loose(item.characters).edges).flatMap(value => {
+    const edge = loose(value); const node = loose(edge.node);
+    const name = text(loose(node.name).full);
+    if (!name) return [];
+    const actor = loose(list(edge.voiceActors)[0]);
+    return [{ name, character: null, person: text(loose(actor.name).full), photoUrl: image(loose(node.image).medium, "anilist") }];
+  }).slice(0, CAST_LIMIT);
+  const entries = list(loose(item.staff).edges).flatMap(value => {
+    const edge = loose(value); const node = loose(edge.node);
+    const name = text(loose(node.name).full); const job = anilistJob(text(edge.role) ?? "");
+    return name && job ? [{ name, job, photoUrl: image(loose(node.image).medium, "anilist") }] : [];
+  });
+  return { cast, crew: crewList(entries) };
+}
 function tmdbTitle(value: unknown, request: CatalogRequest): CatalogTitle {
   const item = object(value);
   const externalId = id(item.id);
@@ -132,7 +212,9 @@ export const ANILIST_SEARCH = `query AstraSearch($query: String!, $page: Int!) {
 export const ANILIST_DISCOVER = `query AstraDiscover($page: Int!) {
   Page(page: $page, perPage: 20) { pageInfo { hasNextPage } media(type: ANIME, isAdult: false, sort: TRENDING_DESC) { ${ANILIST_FIELDS} } }
 }`;
-export const ANILIST_DETAIL = `query AstraDetail($id: Int!) { Media(id: $id, type: ANIME, isAdult: false) { ${ANILIST_FIELDS} } }`;
+const ANILIST_CREDITS = `characters(sort: [ROLE, RELEVANCE, ID], perPage: 24) { edges { role node { name { full } image { medium } } voiceActors(language: JAPANESE, sort: [RELEVANCE, ID]) { name { full } } } }
+  staff(sort: [RELEVANCE, ID], perPage: 25) { edges { role node { name { full } image { medium } } } }`;
+export const ANILIST_DETAIL = `query AstraDetail($id: Int!) { Media(id: $id, type: ANIME, isAdult: false) { ${ANILIST_FIELDS} ${ANILIST_CREDITS} } }`;
 function anilistTitle(value: unknown): CatalogTitle {
   const item = object(value);
   const externalId = id(item.id);
@@ -264,6 +346,7 @@ export async function fetchCatalog(request: CatalogRequest, options: { fetcher?:
     const url = new URL(`https://api.themoviedb.org/3/${path}`);
     url.searchParams.set("api_key", options.tmdbKey);
     url.searchParams.set("language", request.language);
+    if (request.action === "detail") url.searchParams.set("append_to_response", media === "tv" ? "aggregate_credits" : "credits");
     if (request.action !== "detail") url.searchParams.set("page", String(request.page));
     if (request.action === "search") {
       url.searchParams.set("query", request.query);
@@ -278,7 +361,7 @@ export async function fetchCatalog(request: CatalogRequest, options: { fetcher?:
     const body = object(await providerJson(fetcher, url, { headers: { accept: "application/json" } }, timeoutMs));
     if (request.action === "detail") {
       if (body.adult === true) throw new CatalogError(404, "title_not_found", "No encontramos ese título en el catálogo.");
-      const item = tmdbTitle(body, request);
+      const item = { ...tmdbTitle(body, request), credits: tmdbCredits(body, media === "tv") };
       if (item.externalId !== request.id) throw unavailable();
       return { action: "detail", item };
     }
@@ -303,7 +386,7 @@ export async function fetchCatalog(request: CatalogRequest, options: { fetcher?:
   const data = object(body.data);
   if (request.action === "detail") {
     if (data.Media === null) throw new CatalogError(404, "title_not_found", "No encontramos ese anime en el proveedor.");
-    const item = anilistTitle(data.Media);
+    const item = { ...anilistTitle(data.Media), credits: anilistCredits(loose(data.Media)) };
     if (item.externalId !== request.id) throw unavailable();
     return { action: "detail", item };
   }

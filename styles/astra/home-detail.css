@@ -513,6 +513,15 @@
 .astra-credit-group.is-cast ul { display: flex; flex-wrap: wrap; gap: 8px; }
 .astra-credit-group.is-cast li { padding: 8px 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); }
 @media (max-width: 480px) { .astra-credits { grid-template-columns: minmax(0, 1fr); } }
+/* AST-058: reparto y equipo en una fila desplazable con foto redonda. */
+.astra-detail-credits { margin-top: 30px; }
+.astra-detail-credits h2 { margin: 0 0 12px; color: var(--text); font-size: var(--title-section); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1.2; }
+.astra-credit-row { display: grid; grid-auto-flow: column; grid-auto-columns: 96px; gap: 14px; margin: 0 -4px; padding: 4px 4px 10px; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; }
+.astra-credit { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; scroll-snap-align: start; }
+.astra-credit-photo { display: grid; place-items: center; width: 84px; height: 84px; margin-bottom: 8px; overflow: hidden; border-radius: 50%; background: var(--poster-a); color: var(--muted); font-size: 1.1rem; font-weight: 800; box-shadow: inset 0 0 0 1px var(--border); }
+.astra-credit-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+.astra-credit strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: .8125rem; font-weight: 750; line-height: 1.25; overflow-wrap: anywhere; }
+.astra-credit small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 3px; color: var(--muted); font-size: .75rem; line-height: 1.25; overflow-wrap: anywhere; }
 .astra-detail-related { margin-top: 22px; }
 .astra-detail-related-row { display: grid; grid-auto-flow: column; grid-auto-columns: 116px; align-items: start; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; padding: 4px 4px 8px; margin-inline: -4px; scrollbar-width: thin; }
 .astra-detail-related-item { min-width: 0; padding: 0; border: 0; background: transparent; color: var(--text); text-align: start; font: inherit; cursor: pointer; }

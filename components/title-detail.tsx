@@ -13,6 +13,7 @@ import { useT } from "./i18n";
 import { RatingCard, SeriesRatingsPanel } from "./series-ratings";
 import { RatingSheet } from "./rating-sheet";
 import { posterSize } from "@/lib/poster-size";
+import { TitleCredits } from "./title-credits";
 
 // Ficha a pantalla completa: barra superior, fondo, identidad,
 // estado de visionado, panel de puntuación, historia y barra inferior en móvil.
@@ -279,16 +280,13 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
               {!storyLoading && <Synopsis key={title.overview || "empty"} text={title.overview || t("Sin sinopsis disponible.")} />}
               {title.genres.length > 0 && <ul className="astra-detail-genres" aria-label={t("Géneros")}>{title.genres.map(genre => <li key={genre}>{genreLabel(lang, genre)}</li>)}</ul>}
             </section>
+            <TitleCredits credits={detail?.credits} anime={title.provider === "anilist"} />
           </div>
           {/* Solo en PC: datos del título en la columna lateral fija. */}
           {facts.length > 0 && <aside className="astra-detail-secondary astra-detail-aside" aria-label={t("Datos")}>
             <section className="astra-detail-facts" aria-labelledby="astra-detail-facts-heading">
               <h2 id="astra-detail-facts-heading">{t("Datos")}</h2>
               <dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-              <a className="astra-detail-source" href={title.sourceUrl} target="_blank" rel="noreferrer noopener">
-                {t("Ver en {source}", { source: title.provider === "anilist" ? "AniList" : "TMDB" })}
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
-              </a>
             </section>
           </aside>}
         </div>

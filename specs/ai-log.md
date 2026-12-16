@@ -357,3 +357,9 @@ El CI de `ce3220c` pasó código, SQL y concurrencia, pero detectó una interfer
 - **Límites:** no se presenta la prueba con proveedores controlados como búsqueda real de anime alojada, entregabilidad externa, recepción push ni instalación física. La autorización de integración de #81 sí consta en la petición actual; el resultado de fusión y cierre se comprueba en GitHub.
 
 - **Validación documental actual:** lint/tipos y 142 unitarias locales correctos; 103 enlaces relativos en 24 documentos, cinco ejemplos JSON, 21 comandos npm y tres Mermaid/SVG estáticos comprobados; revisión visual y diff sin espacios defectuosos.
+
+### 2026-12-16 · AST-058 · Reparto y equipo, campana en PC y confirmación al quitar
+
+- **Petición humana real:** Iván pidió quitar «Ver en TMDB/AniList», añadir reparto y equipo con fotos, corregir la campana de notificaciones en computadora y confirmar antes de quitar un título de una lista.
+- **Resultado:** la ficha muestra reparto (TMDB `credits`/`aggregate_credits`; personajes con su seiyū en AniList) y equipo principal agrupado por persona, con foto o iniciales; caché de detalle `v3`. En PC la campana pasa al riel sobre el perfil y las notificaciones se abren como panel lateral (Escape, Volver o clic fuera). Quitar de una lista, Por ver o Viendo ahora pide confirmación con Cancelar/Quitar.
+- **Validación:** 143 unitarias, lint y tipos. Consulta real a AniList (Black Clover: 24 personajes y 4 personas de equipo con foto); TMDB solo con fixtures, sin clave local. Navegador local a 1440 y 390 px. E2E de listas y navegación 45/46: el caso «Tus listas shows only active sharing…» falla también sin estos cambios (3/8 en main). Sin subagentes.
