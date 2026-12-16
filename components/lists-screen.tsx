@@ -7,6 +7,7 @@ import { useDesktopRail } from "./home-dashboard";
 import { ComparisonSheet, PosterRatings, peopleFor, useListComparison } from "./list-comparison";
 import styles from "./lists-overlay.module.css";
 import { useT } from "./i18n";
+import { usePrefetchDetail } from "./title-detail";
 import { getSupabaseClient } from "@/lib/supabase-client";
 
 // Hub de listas y ficha de una lista.
@@ -148,6 +149,7 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
   const { t } = useT();
+  const prefetch = usePrefetchDetail();
   const searchButton = useRef<HTMLButtonElement>(null);
   const actions = useRef<HTMLDetailsElement>(null);
   const titles = titlesFor(list.id);
@@ -220,7 +222,7 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
           <div className={styles.comparisonTile}>
             <div className={styles.comparisonArt}>
               <span className={styles.collectionArtwork} aria-hidden="true"><ListPoster title={title} /></span>
-              <button type="button" className={`${styles.collectionTitle} ${styles.comparisonOpen}`} aria-label={`${t("Ver ficha de {name}", { name: title.name })}${title.year ? `, ${title.year}` : ""}`} onClick={() => onOpenTitle(title)}>
+              <button type="button" className={`${styles.collectionTitle} ${styles.comparisonOpen}`} aria-label={`${t("Ver ficha de {name}", { name: title.name })}${title.year ? `, ${title.year}` : ""}`} onClick={() => onOpenTitle(title)} {...prefetch(title)}>
                 <span className={styles.posterCaption} aria-hidden="true"><strong>{title.name}</strong>{title.year != null && <span className={styles.posterMeta}><span>{title.year}</span></span>}</span>
               </button>
               {canEdit && <button type="button" className="astra-list-remove" disabled={disabled} aria-label={t("Quitar de la lista: {name}", { name: title.name })}
@@ -231,7 +233,7 @@ export function ListDetail({ list, state, userId, titlesFor, score, disabled, on
         </article>;
         return <article key={title.id} className={styles.collectionItem}>
           <div className={styles.collectionPoster}>
-            <button type="button" className={styles.collectionTitle} aria-label={`${t("Ver ficha de {name}", { name: title.name })}. ${label}`} onClick={() => onOpenTitle(title)}>
+            <button type="button" className={styles.collectionTitle} aria-label={`${t("Ver ficha de {name}", { name: title.name })}. ${label}`} onClick={() => onOpenTitle(title)} {...prefetch(title)}>
               <span className={styles.collectionArtwork}><ListPoster title={title} /></span>
             </button>
             {canEdit && <button type="button" className="astra-list-remove" disabled={disabled} aria-label={t("Quitar de la lista: {name}", { name: title.name })}

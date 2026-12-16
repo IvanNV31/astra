@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CatalogRequest, CatalogResponse, CatalogScheduleEvent, CatalogTitle } from "../supabase/functions/_shared/catalog-contract.ts";
 
-export type { CatalogRequest, CatalogResponse, CatalogScheduleEvent, CatalogTitle } from "../supabase/functions/_shared/catalog-contract.ts";
+export type { CatalogLanguage, CatalogRequest, CatalogResponse, CatalogScheduleEvent, CatalogTitle } from "../supabase/functions/_shared/catalog-contract.ts";
 const MESSAGES: Record<string, string> = { unauthorized: "Tu sesión ha caducado. Vuelve a iniciar sesión.", invalid_request: "Revisa el texto de la búsqueda.",
   provider_not_configured: "El catálogo de películas y series no está disponible ahora.", title_not_found: "Este título ya no está disponible.",
   provider_timeout: "La consulta tardó demasiado. Puedes volver a intentarlo.", provider_rate_limited: "El proveedor alcanzó su límite temporal.",

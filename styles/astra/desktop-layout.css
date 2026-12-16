@@ -233,8 +233,10 @@
     margin-top: 32px;
   }
   /* Sin comunidad ni amigos que mostrar, no se reserva una columna vacía. */
-  .astra-detail-columns:has(> .astra-detail-secondary:empty) { grid-template-columns: minmax(0, 1fr); }
-  .astra-detail-columns:has(> .astra-detail-secondary:empty) .astra-detail-ratings { max-width: 720px; }
+  .astra-detail-columns:has(> .astra-detail-secondary:empty),
+  .astra-detail-columns:not(:has(> .astra-detail-secondary)) { grid-template-columns: minmax(0, 1fr); }
+  .astra-detail-columns:has(> .astra-detail-secondary:empty) .astra-detail-ratings,
+  .astra-detail-columns:not(:has(> .astra-detail-secondary)) .astra-detail-ratings { max-width: 720px; }
   .astra-detail-story { max-width: 72ch; }
   .astra-detail-secondary { position: sticky; top: 86px; }
   .astra-detail-related-row { grid-auto-columns: 136px; gap: 14px; }

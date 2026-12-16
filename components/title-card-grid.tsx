@@ -4,6 +4,7 @@ import type { PersonalTitle } from "@/lib/personal-collection";
 import { BackButton, EmptyState, PosterFill } from "./ui";
 import { StarRow } from "./star-row";
 import { useT } from "./i18n";
+import { usePrefetchDetail } from "./title-detail";
 
 // Pantallas Favoritas, Por ver y Viendo: cabecera con «Volver» y la cuadrícula .astra-card.
 const TYPE_LABEL = { movie: "Película", series: "Serie", anime: "Anime" } as const;
@@ -23,6 +24,7 @@ export function TitleCardScreen({ screen, titles, filtered, kind, onKind, onRese
 }) {
   const copy = SCREENS[screen];
   const { t } = useT();
+  const prefetch = usePrefetchDetail();
   return <section aria-label={t(copy.title)}>
     <div className="astra-screen-head">
       <div>
@@ -49,7 +51,7 @@ export function TitleCardScreen({ screen, titles, filtered, kind, onKind, onRese
         const status = following.has(title.id) ? "viendo" : watchlist.has(title.id) ? "porver" : null;
         const removable = (screen === "por-ver" && watchlist.has(title.id)) || (screen === "viendo" && following.has(title.id));
         return <div key={title.id} className="astra-card">
-          <div className="astra-card-poster" onClick={() => onOpen(title)}>
+          <div className="astra-card-poster" onClick={() => onOpen(title)} {...prefetch(title)}>
             <PosterFill url={title.posterUrl} title={title.name} eager={index < 2} />
             <span className="astra-card-type" data-type={title.mediaType}>{t(TYPE_LABEL[title.mediaType])}</span>
             <button type="button" className="astra-card-fav" aria-pressed={favorite} disabled={disabled}
