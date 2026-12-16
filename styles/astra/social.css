@@ -1,0 +1,61 @@
+/* AST-059: nota general de Astra, amigos y comentarios. */
+.astra-social { margin-top: 28px; padding: 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
+.astra-social h2 { margin: 0 0 12px; color: var(--text); font-size: var(--title-section); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1.2; }
+.astra-social h3 { margin: 20px 0 10px; color: var(--muted); font-size: .6875rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.astra-social-score { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; }
+.astra-social-score b { color: var(--star, var(--accent)); font-size: 1.75rem; font-weight: 850; line-height: 1; }
+.astra-social-score span, .astra-social-muted { color: var(--muted); font-size: .875rem; line-height: 1.45; }
+.astra-social-muted { margin: 0; }
+.astra-social-friends { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.astra-social-friends li { display: flex; align-items: flex-start; gap: 12px; padding: 12px; border-radius: 14px; background: var(--bg); }
+.astra-social-avatar { display: grid; place-items: center; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: .8125rem; font-weight: 850; }
+.astra-social-body { min-width: 0; flex: 1; }
+.astra-social-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.astra-social-who strong { font-size: .9375rem; }
+.astra-social-who span { color: var(--muted); font-size: .8125rem; }
+.astra-social-stars { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--muted); font-size: .8125rem; font-weight: 750; }
+.astra-social-review { display: block; margin: 6px 0 0; color: var(--text); font-size: .9375rem; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.astra-social-input { width: 100%; min-height: 84px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); color: var(--text); font: inherit; font-size: .9375rem; line-height: 1.5; resize: vertical; }
+.astra-social-input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.astra-social-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.astra-social-actions .astra-sheet-primary { flex: 0 0 auto; }
+
+.astra-friends { margin-top: 26px; }
+.astra-friends-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.astra-friends-head h2 { margin: 0; color: var(--text); font-size: var(--title-section); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); }
+.astra-friends-head span { min-width: 24px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: .75rem; font-weight: 850; text-align: center; }
+.astra-friends h3 { margin: 18px 0 8px; color: var(--muted); font-size: .6875rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.astra-friends-add { display: flex; gap: 8px; }
+.astra-friends-add input { flex: 1; min-width: 0; min-height: 46px; padding: 0 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; }
+.astra-friends-add input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.astra-friends-add + .astra-social-muted { min-height: 1.2em; margin: 6px 2px 0; }
+.astra-friends-list { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.astra-friends-list > li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.astra-friends-list > li:has(> .astra-friends-open) { padding: 0; }
+.astra-friends-open { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; border: 0; border-radius: 14px; background: transparent; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.astra-friends-open:hover { background: var(--accent-soft); }
+.astra-friends-open:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.astra-friends-chevron { color: var(--muted); font-size: 1.4rem; line-height: 1; }
+.astra-friends-person { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.astra-friends-name { display: flex; flex-direction: column; min-width: 0; }
+.astra-friends-name strong { overflow: hidden; font-size: .9375rem; text-overflow: ellipsis; white-space: nowrap; }
+.astra-friends-name small { color: var(--muted); font-size: .8125rem; }
+.astra-friends-buttons { display: flex; gap: 6px; }
+.astra-friends-list .astra-sheet-primary, .astra-friends-list .astra-sheet-secondary { padding: 10px 14px; }
+
+.astra-friend-titles { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.astra-friend-title { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.astra-friend-title:hover { border-color: var(--accent-line, var(--accent)); }
+.astra-friend-title:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.astra-friend-poster { display: grid; place-items: center; flex: 0 0 auto; width: 54px; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 8px; background: var(--poster-a); color: var(--muted); font-size: .75rem; font-weight: 800; }
+.astra-friend-poster img { width: 100%; height: 100%; object-fit: cover; }
+.astra-friend-copy { display: flex; flex-direction: column; min-width: 0; }
+.astra-friend-copy strong { font-size: .9375rem; }
+.astra-friend-copy small { margin-top: 4px; color: var(--muted); font-size: .8125rem; }
+.astra-friend-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.astra-friend-footer > span { flex: 1 1 100%; color: var(--muted); font-size: .875rem; text-align: end; }
+
+@media (min-width: 1024px) {
+  .astra-friend-titles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .px-profile .astra-friends { margin: 0; padding: 15px 16px; border-top: 1px solid var(--border); }
+}

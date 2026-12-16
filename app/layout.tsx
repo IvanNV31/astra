@@ -10,6 +10,7 @@ import "../styles/astra/search-bar.css";
 import "../styles/astra/desktop-layout.css";
 import "../styles/astra/pwa.css";
 import "../styles/astra/settings.css";
+import "../styles/astra/social.css";
 import { DEVICE_PREFERENCES_BOOT } from "@/lib/device-preferences";
 
 // Fuente del sistema con Inter de respaldo y la serif solo para el logotipo.

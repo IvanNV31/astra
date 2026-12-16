@@ -10,9 +10,10 @@ import { AuthShell } from "./auth-shell";
 import loginStyles from "./login.module.css";
 import { useT } from "./i18n";
 import { posterSize } from "@/lib/poster-size";
+import { FriendsSection } from "./friends";
 
 // Perfil propio: versión compacta en móvil y de dos columnas en PC.
-// Lo social (amigos, seguidores, reseñas) queda fuera de la entrega.
+// Amigos: notas y comentarios de amistades aceptadas. Feed y publicaciones quedan fuera de la entrega.
 const BANNER = "linear-gradient(120deg, var(--accent), var(--coral) 58%, var(--amber))";
 const TYPE_LABEL = { movie: "Películas", series: "Series", anime: "Animes" } as const;
 
@@ -95,6 +96,7 @@ export function AccountProfile({ name, username, onSettings, onOpenFavorites, on
       </div>
     </section>
     {year}
+    <FriendsSection />
     {editor}
   </section>;
 
@@ -122,6 +124,7 @@ export function AccountProfile({ name, username, onSettings, onOpenFavorites, on
         : <p className="px-muted">{t("Marca favoritas para mostrarlas aquí.")}</p>}
     </section>
     {year}
+    <FriendsSection />
     {editor}
   </section>;
 }

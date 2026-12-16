@@ -17,6 +17,7 @@ Alcance confirmado por Iván el 30 de noviembre de 2026: aplicación funcional e
 11. Perfil editable, avatar privado, ES/EN, claro/oscuro, seis temas de color y controles de accesibilidad incorporados en AST-058.
 12. Centro de avisos y soporte Web Push para estrenos, episodios e invitaciones, sujeto a permiso y configuración.
 13. Migraciones, RLS, pruebas, CI, despliegue y documentación coherente con lo ejecutado.
+14. Amigos por @usuario (solicitud, aceptar/rechazar, quitar), notas y comentarios de amistades aceptadas por título y en su perfil, comentario propio por título y nota general de Astra (media de todas las cuentas, un voto por persona) sin necesidad de amistad. Incorporado el 17 de diciembre por petición de Iván.
 
 Episodios, portadas, idiomas, avisos y opciones actuales se incorporaron después del alcance inicial en AST-058 por feedback de Iván. Las sinopsis de AniList y explicaciones de IA no se traducen íntegramente por el selector. La selección básica se identifica como tal; la observación real de IA y sus límites se registran en [aceptación](acceptance-criteria.md).
 
@@ -27,8 +28,8 @@ El anime se busca primero en TMDB, como una ficha con temporadas y episodios. So
 - Mundial, deportes y puntuación de partidos.
 - Reproductores, salas de cine, visionado en grupo, chat y planes de cine.
 - Ritmos para ponerse al día o reprogramación de planes.
-- Amigos/seguidores, feed, publicaciones, perfil público y privacidad social configurable.
-- Estadísticas de comunidad, resumen anual, rankings y tier lists.
+- Feed, publicaciones, seguidores, perfil público y privacidad social configurable.
+- Resumen anual, rankings y tier lists.
 - Administración, importaciones y ajustes adicionales no implementados del diseño original.
 - Plataformas de streaming y TVmaze.
 - Recordatorios arbitrarios, planes de cine y programación personalizada por usuario.

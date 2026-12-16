@@ -14,10 +14,11 @@ import { RatingCard, SeriesRatingsPanel } from "./series-ratings";
 import { RatingSheet } from "./rating-sheet";
 import { posterSize } from "@/lib/poster-size";
 import { TitleCredits } from "./title-credits";
+import { TitleSocialPanel } from "./title-social";
 
 // Ficha a pantalla completa: barra superior, fondo, identidad,
 // estado de visionado, panel de puntuación, historia y barra inferior en móvil.
-// Reseñas, comunidad, amigos, tráiler y cine quedan fuera de la entrega.
+// Tráiler, cine, feed y publicaciones quedan fuera de la entrega.
 const TYPE_LABEL = { movie: "Película", series: "Serie", anime: "Anime" } as const;
 const BOOKMARK = "M6 4.8A2.8 2.8 0 0 1 8.8 2h6.4A2.8 2.8 0 0 1 18 4.8V21l-6-3.6L6 21z";
 const HEART = "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z";
@@ -271,6 +272,7 @@ export function TitleDetail({ item, onClose }: { item: CatalogTitle; onClose: ()
             <div className="astra-detail-ratings" ref={ratingRef}>
               {!rateOpen && ratingPanels}
             </div>
+            {id && <TitleSocialPanel titleId={id} version={String(average ?? "")} />}
 
             <section className="astra-detail-story">
               <h2>{t("La historia")}</h2>

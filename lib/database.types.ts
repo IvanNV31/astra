@@ -194,6 +194,54 @@ export type Database = {
                     }
                 ];
             };
+            "friendships": {
+                Row: {
+                    "addressee_id": string;
+                    "created_at": string;
+                    "requester_id": string;
+                    "responded_at": string | null;
+                    "status": string;
+                };
+                ComputedFields: never;
+                Insert: {
+                    "addressee_id": string;
+                    "created_at"?: string;
+                    "requester_id": string;
+                    "responded_at"?: string | null;
+                    "status"?: string;
+                };
+                Update: {
+                    "addressee_id"?: string;
+                    "created_at"?: string;
+                    "requester_id"?: string;
+                    "responded_at"?: string | null;
+                    "status"?: string;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: "friendships_addressee_id_fkey";
+                        columns: [
+                            "addressee_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "profiles";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    },
+                    {
+                        foreignKeyName: "friendships_requester_id_fkey";
+                        columns: [
+                            "requester_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "profiles";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    }
+                ];
+            };
             "list_items": {
                 Row: {
                     "created_at": string;
@@ -580,6 +628,54 @@ export type Database = {
                     }
                 ];
             };
+            "reviews": {
+                Row: {
+                    "body": string;
+                    "created_at": string;
+                    "title_id": string;
+                    "updated_at": string;
+                    "user_id": string;
+                };
+                ComputedFields: never;
+                Insert: {
+                    "body": string;
+                    "created_at"?: string;
+                    "title_id": string;
+                    "updated_at"?: string;
+                    "user_id": string;
+                };
+                Update: {
+                    "body"?: string;
+                    "created_at"?: string;
+                    "title_id"?: string;
+                    "updated_at"?: string;
+                    "user_id"?: string;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: "reviews_title_id_fkey";
+                        columns: [
+                            "title_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "titles";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    },
+                    {
+                        foreignKeyName: "reviews_user_id_fkey";
+                        columns: [
+                            "user_id"
+                        ];
+                        isOneToOne: false;
+                        referencedRelation: "profiles";
+                        referencedColumns: [
+                            "id"
+                        ];
+                    }
+                ];
+            };
             "title_seasons": {
                 Row: {
                     "created_at": string;
@@ -691,6 +787,16 @@ export type Database = {
                 };
                 Returns: undefined;
             };
+            "get_friend_ratings": {
+                Args: {
+                    "p_user": string;
+                };
+                Returns: Json;
+            };
+            "get_friends": {
+                Args: Record<PropertyKey, never>;
+                Returns: Json;
+            };
             "get_list_access": {
                 Args: Record<PropertyKey, never>;
                 Returns: Json;
@@ -698,6 +804,12 @@ export type Database = {
             "get_list_detail": {
                 Args: {
                     "p_list": string;
+                };
+                Returns: Json;
+            };
+            "get_title_social": {
+                Args: {
+                    "p_title": string;
                 };
                 Returns: Json;
             };
@@ -725,6 +837,25 @@ export type Database = {
                 };
                 Returns: Json;
             };
+            "remove_friend": {
+                Args: {
+                    "p_user": string;
+                };
+                Returns: undefined;
+            };
+            "request_friend": {
+                Args: {
+                    "p_username": string;
+                };
+                Returns: string;
+            };
+            "respond_friend": {
+                Args: {
+                    "p_accept": boolean;
+                    "p_user": string;
+                };
+                Returns: undefined;
+            };
             "save_push_subscription": {
                 Args: {
                     "p_auth": string;
@@ -735,6 +866,13 @@ export type Database = {
                     "p_p256dh": string;
                     "p_premieres": boolean;
                     "p_time_zone": string;
+                };
+                Returns: undefined;
+            };
+            "save_review": {
+                Args: {
+                    "p_body": string;
+                    "p_title": string;
                 };
                 Returns: undefined;
             };
