@@ -15,3 +15,15 @@ __pycache__/
 *.pyc
 
 reports/
+
+# Local AI tool configuration
+/.agents/
+/.claude/
+/.codex/
+/.cursor/
+/.gemini/
+/.impeccable/
+/.cursorrules
+/.github/copilot-instructions.md
+/CLAUDE.md
+/GEMINI.md
