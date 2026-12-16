@@ -317,6 +317,7 @@ export type Database = {
             };
             "lists": {
                 Row: {
+                    "cover_path": string | null;
                     "created_at": string;
                     "description": string;
                     "id": string;
@@ -326,6 +327,7 @@ export type Database = {
                 };
                 ComputedFields: never;
                 Insert: {
+                    "cover_path"?: string | null;
                     "created_at"?: string;
                     "description"?: string;
                     "id"?: string;
@@ -334,6 +336,7 @@ export type Database = {
                     "updated_at"?: string;
                 };
                 Update: {
+                    "cover_path"?: string | null;
                     "created_at"?: string;
                     "description"?: string;
                     "id"?: string;

@@ -5,7 +5,7 @@ import { requestCatalog, CatalogRequestError } from "@/lib/catalog-client";
 import { buildAgenda, ReleaseScheduleLoader } from "@/lib/release-calendar";
 import { PersonalCollectionController, titleAverage, listValues, selectPersonalTitles, type PersonalTitle } from "@/lib/personal-collection";
 import { CatalogInformation } from "./catalog-search";
-import { ListDetail, ListsHub } from "./lists-screen";
+import { CoverArt, DEFAULT_COVER, ListDetail, ListsHub, useListCovers } from "./lists-screen";
 import { TitleCardScreen } from "./title-card-grid";
 import { BackButton, EmptyState, LoadingState, Modal } from "./ui";
 import { Check, X } from "lucide-react";
@@ -110,7 +110,7 @@ export const followedTitles = (state: ReturnType<PersonalCollectionController["g
   new Set(state.states.filter(row => row.is_following).map(row => row.title_id));
 
 function ListForm({ list, initialName = "", onClose, onSaved }: {
-  list?: { id: string; name: string; description: string }; initialName?: string;
+  list?: { id: string; name: string; description: string; cover_path?: string | null }; initialName?: string;
   onClose: () => void;
   onSaved: (id: string) => void;
 }) {
@@ -120,7 +120,13 @@ function ListForm({ list, initialName = "", onClose, onSaved }: {
   const [error, setError] = useState("");
   const [selecting, setSelecting] = useState(false);
   const [draft, setDraft] = useState<DraftTitle[]>([]);
+  // null: se conserva la portada guardada; "remove": se quita al guardar.
+  const [cover, setCover] = useState<File | "remove" | null>(null);
+  const preview = useMemo(() => cover instanceof File ? URL.createObjectURL(cover) : null, [cover]);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  const saved = useListCovers([list?.cover_path])(list?.cover_path);
   const { t } = useT();
+  const photo = cover === "remove" ? null : preview ?? saved;
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!listValues(name, description)) {
@@ -130,7 +136,12 @@ function ListForm({ list, initialName = "", onClose, onSaved }: {
     setError("");
     const id = list ? (await controller.editList(list.id, name, description) ? list.id : null)
       : await controller.createList(name, description, draft.map(title => title.id));
-    if (id) onSaved(id);
+    if (!id) return;
+    // Al editar, si la portada falla el formulario sigue abierto para reintentarla.
+    // Al crear, la lista ya existe: se abre y el error queda visible allí.
+    const coverSaved = cover === null || (cover === "remove" && !list?.cover_path)
+      || await controller.setListCover(id, cover === "remove" ? null : cover);
+    if (coverSaved || !list) onSaved(id);
   }
   return <Modal title={t(selecting ? "Seleccionar títulos al crear lista" : list ? "Editar lista" : "Nueva lista")} onClose={onClose} wide={selecting}>
     {selecting ? <>
@@ -139,6 +150,21 @@ function ListForm({ list, initialName = "", onClose, onSaved }: {
     </> : <form onSubmit={submit}>
       <label className="astra-sheet-field">{t("Nombre")}<input aria-label={t("Nombre de la lista")} required maxLength={50} value={name} onChange={event => setName(event.target.value)} /></label>
       <label className="astra-sheet-field">{t("Descripción")}<textarea maxLength={160} value={description} onChange={event => setDescription(event.target.value)} /></label>
+      <fieldset className="astra-list-cover">
+        <legend className="astra-sheet-label">{t("Portada")}</legend>
+        <span className="astra-list-cover-thumb" style={{ background: DEFAULT_COVER }} aria-hidden="true">
+          <CoverArt name={name || "·"} posters={[]} photo={photo} />
+        </span>
+        <span className="astra-list-cover-actions">
+          <label className="astra-sheet-secondary astra-pressable">
+            {t(photo ? "Cambiar foto" : "Subir foto")}
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only"
+              onChange={event => { const file = event.target.files?.[0]; if (file) setCover(file); event.target.value = ""; }} />
+          </label>
+          {photo && <button type="button" className="astra-sheet-secondary astra-pressable" onClick={() => setCover(list?.cover_path ? "remove" : null)}>{t("Quitar foto")}</button>}
+        </span>
+        <small>{t(cover === "remove" ? "Se quitará la portada al guardar." : "PNG, JPEG o WebP de hasta 2 MiB. Sin foto se usan los pósters de la lista.")}</small>
+      </fieldset>
       {!list && <button type="button" className="astra-sheet-secondary astra-sheet-select astra-pressable" onClick={() => setSelecting(true)}>{t("Seleccionar títulos ({count})", { count: draft.length })}</button>}
       {error && <p role="alert" className="astra-sheet-error">{t(error)}</p>}
       <PersonalFeedback />
