@@ -31,7 +31,7 @@ export function validateRecommendations(value: unknown): RecommendationResponse 
   const seen = new Set<string>();
   for (const row of body.data.items) {
     const item = row?.item;
-    if (!item || !((item.provider === "tmdb" && ["movie", "series"].includes(item.mediaType)) || (item.provider === "anilist" && item.mediaType === "anime"))
+    if (!item || !((item.provider === "tmdb" && ["movie", "series", "anime"].includes(item.mediaType)) || (item.provider === "anilist" && item.mediaType === "anime"))
       || !/^[1-9][0-9]{0,9}$/.test(item.externalId) || typeof item.name !== "string" || !item.name.trim()
       || !Array.isArray(item.genres) || !Array.isArray(item.seasons) || typeof row.explanation !== "string" || row.explanation.length < 15 || row.explanation.length > 400
       || !Array.isArray(row.basedOn) || !row.basedOn.length || row.basedOn.length > 3
