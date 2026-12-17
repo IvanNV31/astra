@@ -85,7 +85,8 @@ button.astra-person-main:focus-visible { outline: 3px solid var(--accent); outli
 .astra-friend-back { position: absolute; top: 12px; left: 12px; display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--surface) 86%, transparent); color: var(--text); cursor: pointer; backdrop-filter: blur(8px); }
 .astra-friend-back:focus-visible { outline: 3px solid var(--on-accent, #fff); outline-offset: 2px; }
 .astra-friend-identity { padding: 0 16px; }
-.astra-friend-avatar { display: inline-block; margin-top: -42px; border: 3px solid var(--surface); border-radius: 50%; background: var(--surface); box-shadow: 0 3px 12px rgba(36, 19, 16, .14); }
+/* La portada es posicionada: sin posición propia, el avatar quedaba debajo de ella. */
+.astra-friend-avatar { position: relative; z-index: 1; display: inline-block; margin-top: -42px; border: 4px solid var(--bg); border-radius: 50%; background: var(--bg); box-shadow: 0 3px 12px rgba(36, 19, 16, .14); }
 .astra-friend-identity h1 { margin: 10px 0 0; font-size: 1.375rem; font-weight: 900; }
 .astra-friend-identity > p:not(.astra-social-muted) { margin: 2px 0 0; color: var(--muted); font-size: .8125rem; font-weight: 700; }
 .astra-friend-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
