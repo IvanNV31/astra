@@ -6,6 +6,7 @@ import { eventLabel } from "@/lib/release-calendar";
 import { useT } from "./i18n";
 import { usePersonalCollection, useReleaseAgenda } from "./personal-collection";
 import { PosterFill } from "./ui";
+import { usePushRefresh } from "./notification-preferences";
 
 // AST-058 · Centro de avisos como en Astra original: pantalla completa con atrás, grupos con
 // contador, invitaciones que se aceptan ahí mismo y una campana que solo cuenta lo no visto.
@@ -40,6 +41,8 @@ export function NotificationBell({ navigate }: { navigate: (view: string) => voi
   const { t } = useT();
   const { controller, state } = usePersonalCollection();
   const { agenda } = useReleaseAgenda();
+  // Mantiene al día la suscripción push del dispositivo (idioma, zona, horarios y clave).
+  usePushRefresh(!!controller.userId);
   const [open, setOpen] = useState(false);
   const bell = useRef<HTMLButtonElement>(null);
   const seen = parseSeen(useSyncExternalStore(subscribeSeen, readSeen, () => "[]"));

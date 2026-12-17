@@ -116,3 +116,20 @@ dialog .astra-notice-toast { bottom: 24px; }
 @keyframes astra-notify-panel-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .astra-notify-screen { animation: none !important; } }
 :root[data-astra-reduce-motion="true"] .astra-notify-screen { animation: none !important; }
+
+/* AST-060 · Programar avisos (como en Astra original): varios avisos combinables por tipo y por título. */
+.astra-option-note-top { margin: 0 0 10px; }
+.astra-reminder-timing { display: grid; gap: 8px; margin: 10px 0 2px; }
+.astra-reminder-timing[data-disabled] { opacity: .48; }
+.astra-reminder-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.astra-reminder-timing .astra-filter-chip, .astra-reminder-chips .astra-filter-chip { min-height: 36px; padding: 7px 12px; font-size: 12px; box-shadow: none; }
+.astra-reminder-chips .astra-filter-chip:disabled, .astra-reminder-none:disabled { cursor: default; }
+.astra-reminder-none { justify-self: start; }
+.astra-reminder-titles { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12.5px; font-weight: 650; }
+.astra-reminder-modes { display: flex; gap: 3px; padding: 3px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); }
+.astra-reminder-modes button { flex: 1; min-width: 0; min-height: 38px; padding: 0 8px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.astra-reminder-modes button[aria-checked="true"] { background: var(--accent); color: var(--on-accent); }
+.astra-reminder-general { margin: 12px 0 0; padding: 16px; border-radius: 18px; background: var(--bg); color: var(--muted); font-size: 13px; font-weight: 800; text-align: center; }
+.astra-reminder-custom { margin-top: 12px; padding: 14px; border-radius: 18px; background: var(--bg); }
+.astra-reminder-custom .astra-filter-chip:not([aria-pressed="true"]) { background: var(--surface); }
+dialog.astra-sheet .astra-sheet-actions { margin-top: 20px; }

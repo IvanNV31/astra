@@ -1,14 +1,14 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { COLOR_THEME_PREVIEWS, updateDevicePreferences, type ColorTheme, type ColorVision, type TextScale } from "@/lib/device-preferences";
-import { browserPushEnvironment, disablePush, enablePush, NOTIFICATION_PREFERENCES_KEY, parseNotificationPreferences, pushSupport, syncPush,
-  type NotificationPreferences } from "@/lib/notifications";
+import { disablePush, enablePush, pushSupport, type NotificationPreferences, type ReminderCategory, type ReminderOffset } from "@/lib/notifications";
 import { getSupabaseClient } from "@/lib/supabase-client";
 import type { DemoState } from "@/lib/wireframe-state";
 import { runThemeWipe, type ThemePoint } from "@/lib/theme-wipe";
 import { LanguageToggle, useDevicePreferences, useT } from "./i18n";
 import { InstallGuide } from "./install-guide";
+import { ReminderChips, saveNotificationPreferences, useNotificationPreferences, usePushEnvironment, writeNotifications } from "./notification-preferences";
 import { ProfileForm } from "./profile-editor";
 import { BackButton } from "./ui";
 
@@ -53,23 +53,7 @@ function Card({ label, children }: { label?: string; children: ReactNode }) {
 }
 const BackPill = BackButton;
 
-// Preferencias de notificaciones del dispositivo (localStorage), como estado externo.
-const notificationListeners = new Set<() => void>();
-let notificationCache: { raw: string | null; value: NotificationPreferences } | null = null;
-function readNotifications(): NotificationPreferences {
-  let raw: string | null = null;
-  try { raw = window.localStorage.getItem(NOTIFICATION_PREFERENCES_KEY); } catch { raw = null; }
-  if (!notificationCache || notificationCache.raw !== raw) notificationCache = { raw, value: parseNotificationPreferences(raw) };
-  return notificationCache.value;
-}
-const SERVER_NOTIFICATIONS = parseNotificationPreferences(null);
-function writeNotifications(value: NotificationPreferences) {
-  try { window.localStorage.setItem(NOTIFICATION_PREFERENCES_KEY, JSON.stringify(value)); } catch { /* Sin almacenamiento: dura la sesión. */ }
-  notificationListeners.forEach(listener => listener());
-}
-export function useNotificationPreferences() {
-  return useSyncExternalStore(listener => { notificationListeners.add(listener); return () => notificationListeners.delete(listener); }, readNotifications, () => SERVER_NOTIFICATIONS);
-}
+export { useNotificationPreferences };
 
 export function Configuration({ screen, state, navigate, onSave, onSignOut }: {
   screen: SettingsScreen | null; state: DemoState; navigate: (view: string) => void;
@@ -196,18 +180,18 @@ function ColorVisionPicker({ value, theme, onChange }: { value: ColorVision; the
 function NotificationSettings() {
   const { t, lang } = useT();
   const prefs = useNotificationPreferences();
-  const [env] = useState(browserPushEnvironment);
+  const env = usePushEnvironment();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const support = pushSupport(env);
+  const support = env === undefined ? null : pushSupport(env);
   const enabled = prefs.enabled && support === "supported" && env?.permission() === "granted";
   const client = getSupabaseClient();
   async function toggle(next: boolean) {
-    if (busy || !client) return;
+    if (busy || !client || !env) return;
     setBusy(true); setMessage("");
     try {
       if (next) {
-        const result = await enablePush(client, env!, prefs, lang);
+        const result = await enablePush(client, env, { ...prefs, enabled: true }, lang);
         if (result.ok) { writeNotifications({ ...prefs, enabled: true }); setMessage("Las notificaciones están activas en este dispositivo."); }
         else setMessage(result.error);
       } else {
@@ -216,23 +200,22 @@ function NotificationSettings() {
       }
     } finally { setBusy(false); }
   }
-  async function category(change: Partial<NotificationPreferences>) {
-    const next = { ...prefs, ...change };
-    writeNotifications(next);
-    if (enabled && client) {
-      const result = await syncPush(client, env, next, lang).catch(() => ({ ok: false as const, error: "No pudimos guardar tus preferencias de notificaciones. Inténtalo de nuevo." }));
-      setMessage(result.ok ? "" : result.error);
-    }
+  async function change(update: Partial<NotificationPreferences>) {
+    const result = await saveNotificationPreferences({ ...prefs, ...update }, lang);
+    setMessage(result.ok ? "" : result.error);
   }
+  const timing = (category: ReminderCategory, offsets: ReminderOffset[]) => void change({ timing: { ...prefs.timing, [category]: offsets } });
   async function test() {
     const registration = await env?.registration();
     if (!registration) { setMessage("Las notificaciones necesitan la versión instalable de Astra (HTTPS)."); return; }
     await registration.showNotification("Astra", { body: t("Así se verán tus avisos de estrenos y episodios."), icon: "/icons/icon-192.png", tag: "astra-test", data: { url: "/#calendario" } });
   }
-  const hint = support === "unsupported" ? "Este navegador no admite notificaciones push. En iPhone, instala Astra en la pantalla de inicio primero."
-    : support === "unconfigured" ? "Las notificaciones push aún no están configuradas en este despliegue."
-      : support === "denied" ? "Bloqueaste las notificaciones. Puedes permitirlas en los ajustes del navegador."
-        : enabled ? "Las notificaciones están activas en este dispositivo." : "Permite que Astra envíe avisos de estrenos y próximos episodios del calendario.";
+  const hint = support === null ? "Comprobando este dispositivo…"
+    : support === "unsupported" ? "Este navegador no admite notificaciones push. En iPhone, instala Astra en la pantalla de inicio primero."
+      : support === "unconfigured" ? "Las notificaciones push aún no están configuradas en este despliegue."
+        : support === "denied" ? "Bloqueaste las notificaciones. Puedes permitirlas en los ajustes del navegador."
+          : enabled ? "Las notificaciones están activas en este dispositivo." : "Permite que Astra envíe avisos de estrenos y próximos episodios del calendario.";
+  const titleCount = Object.keys(prefs.byTitle).length;
   return <>
     <section className="astra-notify-card">
       <div className="astra-notify-head">
@@ -249,13 +232,32 @@ function NotificationSettings() {
         {enabled && <button type="button" className="astra-sheet-secondary astra-pressable" onClick={() => void test()}>{t("Enviar prueba")}</button>}
       </div>
     </section>
-    <Card label={t("Qué te avisamos")}>
-      <SettingsToggle label={t("Estrenos")} hint={t("Cuando se estrena una película o empieza una temporada que sigues.")} checked={prefs.premieres} onChange={premieres => void category({ premieres })} />
+    <Card label={t("Recordatorios del calendario")}>
+      <p className="astra-option-note astra-option-note-top">{t("Elige cuándo avisarte. Puedes combinar varios avisos; las fechas sin hora se avisan a las 9:00.")}</p>
+      <SettingsToggle label={t("Estrenos")} hint={t("Películas, series y temporadas que empiezan.")} checked={prefs.premieres} onChange={premieres => void change({ premieres })} />
+      <ReminderTiming category="premieres" value={prefs.timing.premieres} disabled={!prefs.premieres} onChange={timing} />
       <Divider />
-      <SettingsToggle label={t("Nuevos episodios")} hint={t("Series y anime que sigues en tu calendario.")} checked={prefs.episodes} onChange={episodes => void category({ episodes })} />
+      <SettingsToggle label={t("Nuevos episodios")} hint={t("Series y anime que sigues en tu calendario.")} checked={prefs.episodes} onChange={episodes => void change({ episodes })} />
+      <ReminderTiming category="episodes" value={prefs.timing.episodes} disabled={!prefs.episodes} onChange={timing} />
+      {titleCount > 0 && <div className="astra-reminder-titles">
+        <span>{t(titleCount === 1 ? "{count} título con aviso propio" : "{count} títulos con aviso propio", { count: titleCount })}</span>
+        <button type="button" className="astra-text-button" onClick={() => void change({ byTitle: {} })}>{t("Usar el ajuste general")}</button>
+      </div>}
+    </Card>
+    <Card label={t("Qué más te avisamos")}>
+      <SettingsToggle label={t("Listas compartidas")} hint={t("Cuando te invitan a una lista.")} checked={prefs.lists} onChange={lists => void change({ lists })} />
       <Divider />
-      <SettingsToggle label={t("Listas compartidas")} hint={t("Cuando te invitan a una lista.")} checked={prefs.lists} onChange={lists => void category({ lists })} />
+      <SettingsToggle label={t("Solicitudes de amistad")} hint={t("Cuando alguien quiere ser tu amigo en Astra.")} checked={prefs.friends} onChange={friends => void change({ friends })} />
       <p className="astra-option-note">{t("El centro de avisos de Inicio muestra lo de hoy y mañana aunque no actives las notificaciones push.")}</p>
     </Card>
   </>;
+}
+
+function ReminderTiming({ category, value, disabled, onChange }: { category: ReminderCategory; value: ReminderOffset[]; disabled: boolean; onChange(category: ReminderCategory, value: ReminderOffset[]): void }) {
+  const { t } = useT();
+  return <div className="astra-reminder-timing" data-disabled={disabled || undefined}>
+    <button type="button" className="astra-filter-chip astra-pressable astra-reminder-none" aria-pressed={value.length === 0} disabled={disabled}
+      onClick={() => onChange(category, [])}>{t("Sin aviso")}</button>
+    <ReminderChips value={value} disabled={disabled} onChange={next => onChange(category, next)} />
+  </div>;
 }

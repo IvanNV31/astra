@@ -1,25 +1,55 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPushHandler, dayIn, planNotifications, validPushEndpoint, type PushCandidate } from "../supabase/functions/_shared/push-handler.ts";
+import { createPushHandler, dayIn, planNotifications, validPushEndpoint, zonedInstant, type PushCandidate } from "../supabase/functions/_shared/push-handler.ts";
 
 const subscription = { id: "s1", userId: "u1", endpoint: "https://fcm.googleapis.com/fcm/send/fixture", p256dh: "p".repeat(20), auth: "a".repeat(10),
-  language: "es" as const, timeZone: "America/Mexico_City", premieres: true, episodes: true, lists: true };
+  language: "es" as const, timeZone: "America/Mexico_City", premieres: true, episodes: true, lists: true,
+  timing: { premieres: [0], episodes: [0] } };
 const candidate = (overrides: Partial<PushCandidate> = {}): PushCandidate => ({ subscription, invitations: [], titles: [{ id: "t1", name: "Serie", mediaType: "series", events: [
   { kind: "episode", date: "2026-12-13", airingAt: null, season: 2, episode: 4, name: null },
   { kind: "episode", date: "2026-12-14", airingAt: null, season: 2, episode: 5, name: null },
   { kind: "episode", date: "2026-12-13", airingAt: null, season: 3, episode: 1, name: null },
 ] }], ...overrides });
-const now = new Date("2026-12-13T18:00:00Z");
+// Date-only events are announced from 09:00 local: 15:00Z in Mexico City.
+const now = new Date("2026-12-13T15:05:00Z");
 
-test("push plans only today's events in the subscriber's time zone and respects categories", () => {
+test("push plans the reminders each device programmed, in its time zone and categories", () => {
   assert.equal(dayIn(new Date("2026-12-14T03:00:00Z"), "America/Mexico_City"), "2026-12-13");
   assert.equal(dayIn(now, "Not/AZone"), "2026-12-13");
-  assert.deepEqual(planNotifications(candidate(), now).map(message => message.body), ["Nuevo episodio hoy: T2 · E4", "Estreno de la T3 hoy"]);
-  assert.deepEqual(planNotifications(candidate({ subscription: { ...subscription, premieres: false } }), now).map(message => message.body), ["Nuevo episodio hoy: T2 · E4"]);
-  const english = planNotifications(candidate({ subscription: { ...subscription, language: "en", episodes: false }, invitations: [{ listId: "l1", name: "Finde" }] }), now);
-  assert.deepEqual(english.map(message => message.body), ["Season 3 premieres today", "You were invited to “Finde”."]);
-  const future = candidate({ titles: [{ id: "t2", name: "Anime", mediaType: "anime", events: [{ kind: "episode", date: "2026-12-13", airingAt: "2026-12-13T23:00:00Z", season: null, episode: 7, name: null }] }] });
-  assert.equal(planNotifications(future, now).length, 0, "exact times are announced once aired");
+  assert.equal(zonedInstant("2026-03-08", "09:00", "America/New_York")?.toISOString(), "2026-03-08T13:00:00.000Z", "daylight saving is applied");
+  assert.equal(zonedInstant("2026-12-13", "09:00", "Not/AZone")?.toISOString(), "2026-12-13T09:00:00.000Z");
+  const bodies = (value: PushCandidate, at = now) => planNotifications(value, at).map(message => message.body);
+  assert.deepEqual(bodies(candidate()), ["T2 · E4 · hoy", "Estreno de la T3 · hoy"]);
+  assert.deepEqual(bodies(candidate({ subscription: { ...subscription, premieres: false } })), ["T2 · E4 · hoy"]);
+  assert.deepEqual(bodies(candidate(), new Date("2026-12-13T15:30:00Z")), [], "late reminders are not sent");
+  // Default (1 hour before) when the device never chose a time; a day before announces tomorrow.
+  assert.deepEqual(bodies(candidate({ subscription: { ...subscription, timing: null } }), new Date("2026-12-13T14:01:00Z")), ["T2 · E4 · hoy", "Estreno de la T3 · hoy"]);
+  assert.deepEqual(bodies(candidate({ subscription: { ...subscription, timing: { premieres: [], episodes: [-1440] } } })), ["T2 · E5 · mañana"]);
+  // A title's own setting wins, and an empty list silences it.
+  assert.deepEqual(bodies(candidate({ subscription: { ...subscription, titleTiming: { t1: [] } } })), []);
+  assert.deepEqual(bodies(candidate({ subscription: { ...subscription, timing: { premieres: [], episodes: [] }, titleTiming: { t1: [0, -1440] } } })),
+    ["T2 · E4 · hoy", "T2 · E5 · mañana", "Estreno de la T3 · hoy"]);
+  const english = planNotifications(candidate({ subscription: { ...subscription, language: "en", episodes: false }, invitations: [{ listId: "l1", name: "Finde" }],
+    friendRequests: [{ userId: "u9", username: "ana" }] }), now);
+  assert.deepEqual(english.map(message => message.body), ["Season 3 premiere · today", "You were invited to “Finde”.", "@ana wants to be your friend on Astra."]);
+  assert.equal(planNotifications(candidate({ subscription: { ...subscription, friends: false }, friendRequests: [{ userId: "u9", username: "ana" }] }), now).length, 2);
+  const timed = (timing: number[]) => candidate({ subscription: { ...subscription, timing: { premieres: timing, episodes: timing } },
+    titles: [{ id: "t2", name: "Anime", mediaType: "anime", events: [{ kind: "episode", date: "2026-12-13", airingAt: "2026-12-13T23:00:00Z", season: null, episode: 7, name: null }] }] });
+  assert.deepEqual(bodies(timed([-30, -120]), new Date("2026-12-13T22:31:00Z")), ["Episodio 7 · en 30 min"]);
+  assert.deepEqual(bodies(timed([0]), new Date("2026-12-13T22:59:00Z")), [], "exact times are not announced early");
+  assert.deepEqual(bodies(timed([0]), new Date("2026-12-13T23:02:00Z")), ["Episodio 7 · ya disponible"]);
+  assert.deepEqual(bodies(timed([-120]), new Date("2026-12-13T21:00:00Z")), ["Episodio 7 · en 2 h"]);
+});
+
+test("push function publishes only its public key to the app", async () => {
+  const backend = { candidates: async () => [], claim: async () => true, release: async () => {}, remove: async () => {} };
+  const configured = createPushHandler({ secret: "s", publicKey: "BPublicKey", backend, send: async () => "sent" });
+  const response = await configured(new Request("https://f.example"));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("access-control-allow-origin"), "*");
+  assert.deepEqual(await response.json(), { publicKey: "BPublicKey" });
+  assert.equal((await createPushHandler({ backend, send: async () => "sent" })(new Request("https://f.example"))).status, 503);
+  assert.equal((await configured(new Request("https://f.example", { method: "PUT" }))).status, 405);
 });
 
 test("push handler requires the cron secret, sends once per device and drops expired endpoints", async () => {

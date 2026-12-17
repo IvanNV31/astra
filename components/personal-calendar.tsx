@@ -7,10 +7,13 @@ import { genreLabel } from "@/lib/i18n";
 import { CatalogInformation } from "./catalog-search";
 import { PersonalFeedback, useReleaseAgenda } from "./personal-collection";
 import { PosterFill } from "./ui";
+import { titleReminder } from "@/lib/notifications";
+import { reminderSummary, TitleReminderSheet, useNotificationPreferences } from "./notification-preferences";
 import { useT } from "./i18n";
 
 // AST-044: calendario mensual con agenda de episodios y estrenos reales (TMDB/AniList vía
-// el proxy de catálogo con caché) de los títulos que sigue la cuenta. Sin planes, ni push.
+// el proxy de catálogo con caché) de los títulos que sigue la cuenta. AST-060: cada serie o
+// anime tiene su aviso (por defecto, a medida o apagado), como en Astra original.
 const UPCOMING_DAYS = 20;
 const isoDay = (y: number, m: number, d: number) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 const parse = (iso: string) => new Date(`${iso}T00:00:00`);
@@ -28,6 +31,8 @@ export function PersonalCalendar({ navigate }: { navigate: (view: string) => voi
   const [cursor, setCursor] = useState(() => ({ y: today.getFullYear(), m: today.getMonth() }));
   const [selectedState, setSelected] = useState<string | null | undefined>(undefined);
   const [opened, setOpened] = useState<PersonalTitle | null>(null);
+  const [reminderFor, setReminderFor] = useState<PersonalTitle | null>(null);
+  const notificationPrefs = useNotificationPreferences();
 
   const byDate = agenda.byDay;
   const loading = state.status === "loading" || (agenda.pending > 0 && agenda.days.length === 0);
@@ -61,6 +66,16 @@ export function PersonalCalendar({ navigate }: { navigate: (view: string) => voi
       </span>
       <span className="ac-open-arrow" aria-hidden="true">↗</span>
     </button>
+    {title.mediaType !== "movie" && (() => {
+      const reminder = titleReminder(notificationPrefs, title.id, "episodes");
+      const summary = reminder.state === "default" ? t("Por defecto") : reminderSummary(reminder.offsets, t);
+      return <button type="button" className={`ac-reminder is-${reminder.state}`} onClick={() => setReminderFor(title)}
+        aria-label={`${t("Aviso")}: ${title.name} · ${summary}`}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" />{reminder.state === "off" && <path d="M4 4l16 16" />}</svg>
+        <span>{t("Aviso")}</span><strong>{summary}</strong><span aria-hidden="true">›</span>
+      </button>;
+    })()}
   </article>;
 
   return <div className="astra-calendar" role="region" aria-label={t("Calendario personal")}>
@@ -146,5 +161,6 @@ export function PersonalCalendar({ navigate }: { navigate: (view: string) => voi
       <ul>{agenda.undated.map(title => <li key={title.id}><button type="button" onClick={() => setOpened(title)} aria-label={t("Ver ficha de {name}", { name: title.name })}>{title.name}<small>{t(kindLabel(title))}</small></button></li>)}</ul>
     </section>}
     {opened && <CatalogInformation key={opened.id} item={opened} onClose={() => setOpened(null)} />}
+    {reminderFor && <TitleReminderSheet key={reminderFor.id} titleId={reminderFor.id} name={reminderFor.name} category="episodes" onClose={() => setReminderFor(null)} />}
   </div>;
 }
